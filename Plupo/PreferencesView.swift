@@ -249,84 +249,121 @@ struct PreferencesView: View {
     }
 
     private var shortcutSettings: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 12) {
             GroupBox("Global") {
-                VStack(alignment: .leading, spacing: 8) {
-                    Toggle("Show shelf while holding Fn", isOn: $shelfShortcut.showShelfWhileHoldingFn)
-
-                    Picker("Toggle Shelf Shortcut", selection: Binding(
-                        get: { shelfShortcut.choice },
-                        set: { shelfShortcut.apply($0) }
-                    )) {
-                        ForEach(ShelfShortcutChoice.allCases.filter { $0 != .custom || shelfShortcut.customShelf != nil }) { choice in
-                            Text(choice == .custom ? shelfShortcut.customShelf?.title ?? choice.rawValue : choice.rawValue).tag(choice)
+                VStack(spacing: 6) {
+                    bindingRow("Toggle Shelf", primary: shelfShortcut.choice == .custom
+                               ? shelfShortcut.customShelf?.title ?? "Off" : shelfShortcut.choice.rawValue,
+                               id: 4, record: { shelfShortcut.recordCustom(clipboard: false) },
+                               clear: { shelfShortcut.apply(.disabled) })
+                    bindingRow("Add from Clipboard", primary: shelfShortcut.clipboardChoice == .custom
+                               ? shelfShortcut.customClipboard?.title ?? "Off" : shelfShortcut.clipboardChoice.title,
+                               id: 5, record: { shelfShortcut.recordCustom(clipboard: true) },
+                               clear: { shelfShortcut.applyClipboard(.disabled) })
+                    bindingRow("Show near pointer during drag", primary: shelfShortcut.pointerShortcut?.title ?? "Off",
+                               id: 6, record: { shelfShortcut.recordPointerShortcut() },
+                               clear: { shelfShortcut.clearPointerShortcut() })
+                    HStack(spacing: 8) {
+                        Text("Show shelf while holding Fn").frame(maxWidth: .infinity, alignment: .leading)
+                        Button(shelfShortcut.showShelfWhileHoldingFn ? "On" : "Off") {
+                            shelfShortcut.showShelfWhileHoldingFn.toggle()
                         }
+                        .accessibilityLabel("Show shelf while holding Fn")
+                        .accessibilityValue(shelfShortcut.showShelfWhileHoldingFn ? "On" : "Off")
+                        .frame(width: 224)
                     }
-                    Button("Record Shelf Shortcut…") { shelfShortcut.recordCustom(clipboard: false) }
-                    if let error = shelfShortcut.errorMessage {
-                        Text(error).font(.caption).foregroundStyle(.red)
-                    }
-                    Picker("Add from Clipboard", selection: Binding(
-                        get: { shelfShortcut.clipboardChoice },
-                        set: { shelfShortcut.applyClipboard($0) }
-                    )) {
-                        ForEach(ClipboardShortcutChoice.allCases.filter { $0 != .custom || shelfShortcut.customClipboard != nil }) { choice in
-                            Text(choice == .custom ? shelfShortcut.customClipboard?.title ?? choice.title : choice.title).tag(choice)
-                        }
-                    }
-                    Button("Record Clipboard Shortcut…") { shelfShortcut.recordCustom(clipboard: true) }
-                    if let error = shelfShortcut.clipboardError {
+                    ForEach([shelfShortcut.errorMessage, shelfShortcut.clipboardError,
+                             shelfShortcut.pointerShortcutError, shelfShortcut.alternateShortcutError]
+                        .compactMap { $0 }, id: \.self) { error in
                         Text(error).font(.caption).foregroundStyle(.red)
                     }
                     HStack {
-                        shortcutRow("Show near pointer during drag", keys: shelfShortcut.pointerShortcut?.title ?? "Off")
-                        Button("Record…") { shelfShortcut.recordPointerShortcut() }
-                        Button("Off") { shelfShortcut.clearPointerShortcut() }
-                            .disabled(shelfShortcut.pointerShortcut == nil)
-                    }
-                    if let error = shelfShortcut.pointerShortcutError {
-                        Text(error).font(.caption).foregroundStyle(.red)
-                    }
-                    if shelfShortcut.choice == .yoink || shelfShortcut.clipboardChoice == .doubleF5 {
-                        Text("If F5 controls a system feature, press Fn–F5.")
-                            .font(.caption).foregroundStyle(.secondary)
+                        Button("Restore Global Defaults") {
+                            shelfShortcut.clearPointerShortcut()
+                            for id in UInt32(4)...UInt32(6) { shelfShortcut.clearAlternate(id) }
+                            shelfShortcut.applyClipboard(.disabled)
+                            shelfShortcut.apply(.yoink)
+                            shelfShortcut.applyClipboard(.doubleF5)
+                            shelfShortcut.showShelfWhileHoldingFn = false
+                        }
+                        .buttonStyle(.link)
+                        Spacer()
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(8)
             }
 
             GroupBox("Menu and Preferences") {
-                VStack(spacing: 8) {
+                VStack(spacing: 6) {
                     ForEach(MenuShortcutAction.allCases) { action in
                         let disabled = shelfShortcut.disabledMenuShortcuts.contains(action.rawValue)
-                        HStack {
-                            shortcutRow(action.rawValue, keys: disabled ? "Off" :
-                                (shelfShortcut.menuShortcuts[action.rawValue]?.title ?? "⌘" + action.defaultKey.uppercased()))
-                            Menu("Change") {
-                                Button("Record…") { shelfShortcut.recordMenuShortcut(action) }
-                                Button("Off") { shelfShortcut.disabledMenuShortcuts.insert(action.rawValue) }
-                                Button("Use Default") {
-                                    shelfShortcut.menuShortcuts.removeValue(forKey: action.rawValue)
-                                    shelfShortcut.disabledMenuShortcuts.remove(action.rawValue)
-                                }
-                            }
-                            .fixedSize()
+                        HStack(spacing: 8) {
+                            Text(action.rawValue).frame(maxWidth: .infinity, alignment: .leading)
+                            keyButton(disabled ? "Off" : (shelfShortcut.menuShortcuts[action.rawValue]?.title
+                                      ?? "⌘" + action.defaultKey.uppercased()),
+                                      record: { shelfShortcut.recordMenuShortcut(action) },
+                                      clear: { shelfShortcut.disabledMenuShortcuts.insert(action.rawValue) })
+                            keyButton(shelfShortcut.menuShortcuts[action.alternateKey]?.title ?? "Not set",
+                                      record: {
+                                          if let shortcut = RecordedShortcut.record() {
+                                              shelfShortcut.menuShortcuts[action.alternateKey] = shortcut
+                                          }
+                                      },
+                                      clear: { shelfShortcut.menuShortcuts.removeValue(forKey: action.alternateKey) })
                         }
                     }
-                    shortcutRow("Close Preferences", keys: "Return")
+                    HStack {
+                        Button("Restore Menu Defaults") {
+                            shelfShortcut.menuShortcuts.removeAll()
+                            shelfShortcut.disabledMenuShortcuts.removeAll()
+                        }
+                        .buttonStyle(.link)
+                        Spacer()
+                    }
                 }
                 .padding(8)
             }
 
             GroupBox("Shelf gestures") {
-                VStack(spacing: 8) {
-                    shortcutRow("Select multiple cards", keys: "⌘-click")
-                    shortcutRow("Move original files", keys: "⌘ during drag")
-                    shortcutRow("Copy files", keys: "⌥ during drag")
+                VStack(spacing: 6) {
+                    fixedBindingRow("Select multiple cards", "⌘-click")
+                    fixedBindingRow("Move original files", "⌘ during drag")
+                    fixedBindingRow("Copy files", "⌥ during drag")
                 }
                 .padding(8)
             }
+        }
+    }
+
+    private func bindingRow(_ action: String, primary: String, id: UInt32,
+                            record: @escaping () -> Void, clear: @escaping () -> Void) -> some View {
+        HStack(spacing: 8) {
+            Text(action).frame(maxWidth: .infinity, alignment: .leading)
+            keyButton(primary, record: record, clear: clear)
+            keyButton(shelfShortcut.alternateShortcuts[id]?.title ?? "Not set",
+                      record: { shelfShortcut.recordAlternate(id) },
+                      clear: { shelfShortcut.clearAlternate(id) })
+        }
+    }
+
+    private func keyButton(_ title: String, record: @escaping () -> Void,
+                           clear: @escaping () -> Void) -> some View {
+        HStack(spacing: 3) {
+            Button(action: record) {
+                Text(title).lineLimit(1).frame(maxWidth: .infinity)
+            }
+            Button(action: clear) { Image(systemName: "xmark.circle") }
+                .buttonStyle(.borderless)
+                .disabled(title == "Off" || title == "Not set")
+                .accessibilityLabel("Clear shortcut")
+        }
+        .frame(width: 108)
+    }
+
+    private func fixedBindingRow(_ action: String, _ keys: String) -> some View {
+        HStack(spacing: 8) {
+            Text(action).frame(maxWidth: .infinity, alignment: .leading)
+            Text(keys).foregroundStyle(.secondary).frame(width: 224)
         }
     }
 
@@ -339,11 +376,7 @@ struct PreferencesView: View {
         prefs.excludedDragApps[id] = url.deletingPathExtension().lastPathComponent
     }
 
-    private func shortcutRow(_ action: String, keys: String) -> some View {
-        LabeledContent(action) {
-            Text(keys).monospaced()
-        }
-    }
+
 }
 
 #Preview {

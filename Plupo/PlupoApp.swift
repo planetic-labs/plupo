@@ -91,6 +91,20 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
                     let custom = overrides[action.rawValue]
                     item.keyEquivalent = disabled.contains(action.rawValue) ? "" : (custom?.character ?? action.defaultKey)
                     item.keyEquivalentModifierMask = custom?.appKitModifiers ?? .command
+                    let alternateTag = 100 + (MenuShortcutAction.allCases.firstIndex(of: action) ?? 0)
+                    if let alternate = overrides[action.alternateKey] {
+                        let alternateItem = menu?.item(withTag: alternateTag)
+                            ?? NSMenuItem(title: item.title, action: selector, keyEquivalent: "")
+                        alternateItem.target = item.target
+                        alternateItem.tag = alternateTag
+                        alternateItem.isHidden = true
+                        alternateItem.allowsKeyEquivalentWhenHidden = true
+                        alternateItem.keyEquivalent = alternate.character
+                        alternateItem.keyEquivalentModifierMask = alternate.appKitModifiers
+                        if alternateItem.menu == nil { menu?.addItem(alternateItem) }
+                    } else if let alternateItem = menu?.item(withTag: alternateTag) {
+                        menu?.removeItem(alternateItem)
+                    }
                 }
             }
     }

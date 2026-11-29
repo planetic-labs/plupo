@@ -114,6 +114,8 @@ enum MenuShortcutAction: String, CaseIterable, Identifiable {
 
     var id: Self { self }
 
+    var alternateKey: String { rawValue + ".alternate" }
+
     var defaultKey: String {
         switch self {
         case .toggleShelf: return "y"
@@ -218,6 +220,50 @@ final class ShelfShortcut: ObservableObject {
         return true
     }
 
+    @Published private(set) var alternateShortcuts: [UInt32: RecordedShortcut] = {
+        guard let data = UserDefaults.standard.data(forKey: "alternateShortcuts") else { return [:] }
+        return (try? JSONDecoder().decode([UInt32: RecordedShortcut].self, from: data)) ?? [:]
+    }()
+    @Published private(set) var alternateShortcutError: String?
+    private var alternateHotKeys: [UInt32: EventHotKeyRef] = [:]
+
+    func recordAlternate(_ id: UInt32) {
+        guard let shortcut = RecordedShortcut.record() else { return }
+        if alternateShortcuts[id] == shortcut, alternateHotKeys[id] != nil { return }
+        guard registerAlternate(shortcut, id: id) else { return }
+        alternateShortcuts[id] = shortcut
+        saveAlternates()
+    }
+
+    func clearAlternate(_ id: UInt32) {
+        if let key = alternateHotKeys.removeValue(forKey: id) { UnregisterEventHotKey(key) }
+        alternateShortcuts.removeValue(forKey: id)
+        alternateShortcutError = nil
+        saveAlternates()
+    }
+
+    private func saveAlternates() {
+        UserDefaults.standard.set(try? JSONEncoder().encode(alternateShortcuts), forKey: "alternateShortcuts")
+    }
+
+    @discardableResult
+    private func registerAlternate(_ shortcut: RecordedShortcut, id: UInt32) -> Bool {
+        var registered: EventHotKeyRef?
+        let identifier = EventHotKeyID(signature: 0x504C5550, id: id)
+        guard installHandler(),
+              RegisterEventHotKey(shortcut.key, shortcut.modifiers, identifier,
+                                  GetApplicationEventTarget(), 0, &registered) == noErr,
+              let registered else {
+            alternateShortcutError = "Shortcut unavailable: \(shortcut.title)."
+            return false
+        }
+        if let previous = alternateHotKeys.updateValue(registered, forKey: id) {
+            UnregisterEventHotKey(previous)
+        }
+        alternateShortcutError = nil
+        return true
+    }
+
     private let clipboardPreferenceKey = "clipboardGlobalShortcut"
     private var clipboardHotKey: EventHotKeyRef?
     private var pendingF5: Task<Void, Never>?
@@ -261,10 +307,11 @@ final class ShelfShortcut: ObservableObject {
     }
 
     func start() {
-        defer { if let pointerShortcut { registerPointerShortcut(pointerShortcut) } }
         refreshFnMonitor()
         apply(choice)
         refreshClipboardRegistration()
+        if let pointerShortcut { registerPointerShortcut(pointerShortcut) }
+        for (id, shortcut) in alternateShortcuts { registerAlternate(shortcut, id: id) }
     }
 
     func apply(_ newChoice: ShelfShortcutChoice, rebind: Bool = false) {
@@ -344,6 +391,15 @@ final class ShelfShortcut: ObservableObject {
     }
 
     private func handleHotKey(_ id: UInt32) {
+        if (4...6).contains(id) {
+            guard alternateHotKeys[id] != nil else { return }
+            switch id {
+            case 4: WindowManager.shared.toggleShelfWindow()
+            case 5: WindowManager.shared.addFromClipboard()
+            default: DragDetector.shared.invokePointerShelfShortcut()
+            }
+            return
+        }
         if id == 3 {
             if pointerHotKey != nil { DragDetector.shared.invokePointerShelfShortcut() }
             return
@@ -372,6 +428,8 @@ final class ShelfShortcut: ObservableObject {
     }
 
     func stop() {
+        for key in alternateHotKeys.values { UnregisterEventHotKey(key) }
+        alternateHotKeys.removeAll()
         if let pointerHotKey { UnregisterEventHotKey(pointerHotKey) }
         pointerHotKey = nil
         stopFnMonitor()
@@ -391,7 +449,7 @@ final class ShelfShortcut: ObservableObject {
             let status = GetEventParameter(event, EventParamName(kEventParamDirectObject),
                                            EventParamType(typeEventHotKeyID), nil,
                                            MemoryLayout<EventHotKeyID>.size, nil, &id)
-            guard status == noErr, id.signature == 0x504C5550, (1...3).contains(id.id) else {
+            guard status == noErr, id.signature == 0x504C5550, (1...6).contains(id.id) else {
                 return OSStatus(eventNotHandledErr)
             }
             let hotKeyID = id.id
