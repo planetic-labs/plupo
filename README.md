@@ -2,9 +2,7 @@
 
 *Drag. Drop. Keep moving.*
 
-Plupo is a free, open-source macOS drag-and-drop shelf for Apple Silicon and Intel. It gives files a temporary home while you work: drag items into the shelf, switch between apps, and drop them wherever you need them.
-
-No complicated workflows. Just drag, drop, and keep moving.
+Plupo is a free, open-source drag-and-drop shelf for macOS. Park files on the side shelf or drop them into a small square near your pointer. Then switch to another window or app and drag the files out from the side shelf.
 
 [**Download for Mac ↓**](https://github.com/planetic-labs/plupo/releases/latest/download/Plupo-universal.dmg) · [Release notes](https://github.com/planetic-labs/plupo/releases/latest) · [Website](https://planetic-labs.github.io/plupo/)
 
@@ -18,21 +16,17 @@ Apple Silicon & Intel · macOS 14.0 or later · Free and open source
 
 ## Overview
 
-Keep a few files close at hand while finding a destination in another window or application. Plupo lives in the menu bar and provides a small floating shelf at the edge of your screen.
-
-The shelf is temporary, not a backup or file manager. File items reference their original locations, and the shelf is not restored after quitting.
+Plupo lives in the menu bar. File items reference their original locations. To restore the shelf when you reopen Plupo, enable **Remember Shelf Between Launches** from the menu bar.
 
 ## Features
 
-The current source implements:
+- **Two drop targets.** Set when the side shelf and the square near your pointer appear. Drag the side shelf by its header to move it, or adjust the square’s position with presets and X/Y offsets.
+- **Customizable shortcuts.** Set primary and additional bindings for showing the shelf, adding clipboard contents, and calling up the square during a drag.
+- **Automatic imports.** Watch Downloads or another folder for new files, and choose a separate folder for macOS screenshots.
+- **Batch dragging.** Drop multiple files at once, select several cards, and drag them out together. Plupo also accepts links, text, and images when the source app provides a supported format.
+- **Reusable items.** Lock items to keep them handy, or enable **Keep items on shelf after dragging them out** for the whole shelf.
 
-- Automatic shelf appearance when a drag starts, with hiding when the shelf is empty.
-- File drops, including multiple items. Links, plain text, and image data are also handled when the source app supplies a supported representation.
-- Native dragging from the shelf to other applications.
-- Left or right positioning, with top, center, or bottom alignment.
-- Individual removal, item locking, and clearing all unlocked items.
-- A preference to keep items after dragging them out, plus three item sizes.
-- A menu bar command to show or hide the shelf and open preferences.
+The pointer drop target, free vertical positioning, and redesigned shortcut settings are available in the current source and will ship in a release after v0.1.9.
 
 Compatibility depends on the representations supplied by the source app and accepted by the destination. Interactive testing across applications and displays is still needed.
 
@@ -104,6 +98,16 @@ Universal Release builds target both Apple Silicon and Intel with a minimum of m
 4. Drag the item from Plupo to its destination.
 
 Use the item's lock button or enable **Keep items on shelf after dragging them out** in preferences when you need to reuse an item. The trash button clears unlocked items; an item's remove button removes it individually.
+
+### Configure the shelf near your pointer
+
+In **Preferences → Shelf → Shelf Near Pointer**, choose when the square should appear. Its triggers are off by default. The side shelf has its own settings in **Side Shelf**. In **Preferences → Shortcuts**, assign **Show near pointer during drag** to call up the square with a key.
+
+Choose **Above**, **Below**, **Left**, or **Right** to fill in the offset fields, or enter your own values in points. For example, **X = −100, Y = 100** puts the center of the square 100 points left and 100 points below the pointer. Drop a file into the square to add it to the side shelf.
+
+### Add downloads and screenshots automatically
+
+In **Preferences → Monitoring**, choose a folder under **Folder Monitoring**, then enable **Add new files to the shelf**. Under **Screenshots**, choose the folder where macOS saves your screenshots and enable **Add new screenshots to the shelf**.
 
 ### Add files from the Share menu
 
