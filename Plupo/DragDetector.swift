@@ -61,7 +61,7 @@ class DragDetector {
             WindowManager.shared.armDragEdge()
         }
         if isDraggingActive {
-            if allowsAutomaticShow && PreferencesStore.shared.showOnShake {
+            if allowsAutomaticShow && PreferencesStore.shared.anyShelfShowsOnShake {
                 if shake.sample(location, time: ProcessInfo.processInfo.systemUptime,
                                 minimumDistance: PreferencesStore.shared.shakeSensitivity.minimumDistance) {
                     WindowManager.shared.dragDidShake()
@@ -84,11 +84,13 @@ class DragDetector {
         return PreferencesStore.shared.excludedDragApps[dragAppID] == nil
     }
 
-    func invokePointerShelfShortcut() {
-        guard NSEvent.pressedMouseButtons & 1 != 0 else { return }
+    @discardableResult
+    func invokePointerShelfShortcut() -> Bool {
+        guard NSEvent.pressedMouseButtons & 1 != 0 else { return false }
         checkDrag()
-        guard isDraggingActive else { return }
+        guard isDraggingActive else { return false }
         WindowManager.shared.showDropShelfNearPointer()
+        return true
     }
 
     func reachedScreenEdge() {

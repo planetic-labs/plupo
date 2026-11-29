@@ -20,7 +20,7 @@ struct PreferencesView: View {
         VStack(spacing: 0) {
             TabView {
                 preferencesPage {
-                    GroupBox(label: Text("Position & Behavior").font(.system(size: 11, weight: .bold))) {
+                    GroupBox(label: Text("Side Shelf").font(.system(size: 11, weight: .bold))) {
                         VStack(alignment: .leading, spacing: 12) {
                             HStack {
                                 Text("Screen Edge:")
@@ -50,14 +50,13 @@ struct PreferencesView: View {
                                 .disabled(prefs.showBehavior != .dragStarts)
                             Toggle("Show when shaking while dragging", isOn: $prefs.showOnShake)
                                 .disabled(prefs.showBehavior != .dragStarts)
-                            Toggle("Show near pointer when shaking", isOn: $prefs.showNearPointerOnShake)
-                                .disabled(prefs.showBehavior != .dragStarts || !prefs.showOnShake)
+                            Toggle("Show while holding Fn", isOn: $shelfShortcut.showShelfWhileHoldingFn)
                             Picker("Shake sensitivity", selection: $prefs.shakeSensitivity) {
                                 ForEach(ShakeSensitivity.allCases, id: \.self) { level in
                                     Text(level.rawValue).tag(level)
                                 }
                             }
-                            .disabled(prefs.showBehavior != .dragStarts || !prefs.showOnShake)
+                            .disabled(prefs.showBehavior != .dragStarts || !prefs.anyShelfShowsOnShake)
                             Toggle("Drop files near the camera notch", isOn: $prefs.dropToNotch)
                             Text("On MacBooks with a notch, drag files to the strip just below the camera.")
                                 .font(.caption).foregroundStyle(.secondary)
@@ -66,6 +65,7 @@ struct PreferencesView: View {
                         .padding(.vertical, 8)
                         .padding(.horizontal, 4)
                     }
+                    pointerPlacementSettings
                     GroupBox("Excluded Apps") {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("Skip automatic shelf activation when a drag starts in these apps.")
@@ -248,6 +248,60 @@ struct PreferencesView: View {
         }
     }
 
+    private var pointerPlacementSettings: some View {
+        let distance = PreferencesStore.pointerShelfPresetDistance
+        return GroupBox("Shelf Near Pointer") {
+            VStack(alignment: .leading, spacing: 8) {
+                Toggle("Show when a drag starts", isOn: $prefs.showPointerOnDragStart)
+                    .disabled(prefs.showBehavior != .dragStarts)
+                Toggle("Show when shaking while dragging", isOn: $prefs.showNearPointerOnShake)
+                    .disabled(prefs.showBehavior != .dragStarts)
+                Toggle("Show while holding Fn", isOn: $shelfShortcut.showPointerShelfWhileHoldingFn)
+                if (prefs.showOnDragStart && prefs.showPointerOnDragStart)
+                    || (prefs.showOnShake && prefs.showNearPointerOnShake)
+                    || (shelfShortcut.showShelfWhileHoldingFn && shelfShortcut.showPointerShelfWhileHoldingFn) {
+                    Text("When both shelves use the same trigger, the shelf near the pointer takes priority.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                HStack {
+                    pointerPlacementPreset("Above", x: 0, y: -distance)
+                    pointerPlacementPreset("Below", x: 0, y: distance)
+                    pointerPlacementPreset("Left", x: -distance, y: 0)
+                    pointerPlacementPreset("Right", x: distance, y: 0)
+                }
+                HStack(spacing: 16) {
+                    LabeledContent("X") {
+                        TextField("X", value: $prefs.pointerShelfOffsetX, format: .number.grouping(.never))
+                            .labelsHidden()
+                            .frame(width: 68)
+                    }
+                    .fixedSize()
+                    LabeledContent("Y") {
+                        TextField("Y", value: $prefs.pointerShelfOffsetY, format: .number.grouping(.never))
+                            .labelsHidden()
+                            .frame(width: 68)
+                    }
+                    .fixedSize()
+                    Text("pt")
+                        .foregroundStyle(.secondary)
+                }
+                Text("Offsets from the pointer to the shelf center. Positive X moves right, positive Y moves down.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(8)
+        }
+    }
+
+    private func pointerPlacementPreset(_ title: String, x: Int, y: Int) -> some View {
+        Button(title) {
+            prefs.pointerShelfOffsetX = x
+            prefs.pointerShelfOffsetY = y
+        }
+    }
+
     private var shortcutSettings: some View {
         VStack(alignment: .leading, spacing: 12) {
             GroupBox("Global") {
@@ -260,18 +314,9 @@ struct PreferencesView: View {
                                ? shelfShortcut.customClipboard?.title ?? "Off" : shelfShortcut.clipboardChoice.title,
                                id: 5, record: { shelfShortcut.recordCustom(clipboard: true) },
                                clear: { shelfShortcut.applyClipboard(.disabled) })
-                    bindingRow("Show near pointer during drag", primary: shelfShortcut.pointerShortcut?.title ?? "Off",
+                    bindingRow("Show near pointer during drag", primary: shelfShortcut.pointerShortcutTitle,
                                id: 6, record: { shelfShortcut.recordPointerShortcut() },
                                clear: { shelfShortcut.clearPointerShortcut() })
-                    HStack(spacing: 8) {
-                        Text("Show shelf while holding Fn").frame(maxWidth: .infinity, alignment: .leading)
-                        Button(shelfShortcut.showShelfWhileHoldingFn ? "On" : "Off") {
-                            shelfShortcut.showShelfWhileHoldingFn.toggle()
-                        }
-                        .accessibilityLabel("Show shelf while holding Fn")
-                        .accessibilityValue(shelfShortcut.showShelfWhileHoldingFn ? "On" : "Off")
-                        .frame(width: 224)
-                    }
                     ForEach([shelfShortcut.errorMessage, shelfShortcut.clipboardError,
                              shelfShortcut.pointerShortcutError, shelfShortcut.alternateShortcutError]
                         .compactMap { $0 }, id: \.self) { error in
@@ -284,7 +329,6 @@ struct PreferencesView: View {
                             shelfShortcut.applyClipboard(.disabled)
                             shelfShortcut.apply(.yoink)
                             shelfShortcut.applyClipboard(.doubleF5)
-                            shelfShortcut.showShelfWhileHoldingFn = false
                         }
                         .buttonStyle(.link)
                         Spacer()

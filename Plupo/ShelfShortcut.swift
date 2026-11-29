@@ -184,14 +184,28 @@ final class ShelfShortcut: ObservableObject {
     }
 
     @Published private(set) var pointerShortcut = ShelfShortcut.loadRecorded("pointerShelfShortcut")
+    @Published private(set) var pointerShortcutDisabled =
+        UserDefaults.standard.object(forKey: "pointerShelfShortcutDisabled") as? Bool ?? true
     @Published private(set) var pointerShortcutError: String?
     private var pointerHotKey: EventHotKeyRef?
+    private var defaultPointerHotKey: EventHotKeyRef?
+
+    var pointerShortcutTitle: String {
+        pointerShortcut?.title ?? (pointerShortcutDisabled ? "Off" : "F5")
+    }
 
     func recordPointerShortcut() {
         guard let shortcut = RecordedShortcut.record() else { return }
+        if shortcut.key == UInt32(kVK_F5), shortcut.modifiers == 0 {
+            restorePointerShortcut()
+            return
+        }
         if registerPointerShortcut(shortcut) {
             pointerShortcut = shortcut
+            pointerShortcutDisabled = false
+            UserDefaults.standard.removeObject(forKey: "pointerShelfShortcutDisabled")
             UserDefaults.standard.set(try? JSONEncoder().encode(shortcut), forKey: "pointerShelfShortcut")
+            refreshDefaultPointerRegistration()
         }
     }
 
@@ -199,8 +213,38 @@ final class ShelfShortcut: ObservableObject {
         if let pointerHotKey { UnregisterEventHotKey(pointerHotKey) }
         pointerHotKey = nil
         pointerShortcut = nil
+        pointerShortcutDisabled = true
         pointerShortcutError = nil
         UserDefaults.standard.removeObject(forKey: "pointerShelfShortcut")
+        UserDefaults.standard.set(true, forKey: "pointerShelfShortcutDisabled")
+        refreshDefaultPointerRegistration()
+    }
+
+    func restorePointerShortcut() {
+        clearPointerShortcut()
+        pointerShortcutDisabled = false
+        UserDefaults.standard.set(false, forKey: "pointerShelfShortcutDisabled")
+        refreshDefaultPointerRegistration()
+    }
+
+    private func releaseDefaultPointerRegistration() {
+        if let defaultPointerHotKey { UnregisterEventHotKey(defaultPointerHotKey) }
+        defaultPointerHotKey = nil
+    }
+
+    private func refreshDefaultPointerRegistration() {
+        releaseDefaultPointerRegistration()
+        guard pointerShortcut == nil, !pointerShortcutDisabled else { return }
+        pointerShortcutError = nil
+        guard !(choice == .yoink && hotKey != nil),
+              !(clipboardChoice == .doubleF5 && clipboardHotKey != nil) else { return }
+        let id = EventHotKeyID(signature: 0x504C5550, id: 7)
+        guard installHandler(),
+              RegisterEventHotKey(UInt32(kVK_F5), 0, id, GetApplicationEventTarget(), 0, &defaultPointerHotKey) == noErr,
+              defaultPointerHotKey != nil else {
+            pointerShortcutError = "F5 is unavailable. Choose another shortcut."
+            return
+        }
     }
 
     @discardableResult
@@ -274,14 +318,25 @@ final class ShelfShortcut: ObservableObject {
             refreshFnMonitor()
         }
     }
+    @Published var showPointerShelfWhileHoldingFn = UserDefaults.standard.bool(forKey: "showPointerShelfWhileHoldingFn") {
+        didSet {
+            UserDefaults.standard.set(showPointerShelfWhileHoldingFn, forKey: "showPointerShelfWhileHoldingFn")
+            refreshFnMonitor()
+        }
+    }
     private var fnMonitor: Timer?
 
     private func refreshFnMonitor() {
         stopFnMonitor()
-        guard showShelfWhileHoldingFn else { return }
-        let timer = Timer(timeInterval: 0.05, repeats: true) { _ in
+        guard showShelfWhileHoldingFn || showPointerShelfWhileHoldingFn else { return }
+        let timer = Timer(timeInterval: 0.05, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
-                WindowManager.shared.setFnShelfVisible(NSEvent.modifierFlags.contains(.function))
+                guard let self else { return }
+                let held = NSEvent.modifierFlags.contains(.function)
+                WindowManager.shared.setFnShelvesVisible(
+                    side: held && self.showShelfWhileHoldingFn,
+                    pointer: held && self.showPointerShelfWhileHoldingFn
+                )
             }
         }
         RunLoop.main.add(timer, forMode: .common)
@@ -292,7 +347,7 @@ final class ShelfShortcut: ObservableObject {
         guard let fnMonitor else { return }
         fnMonitor.invalidate()
         self.fnMonitor = nil
-        WindowManager.shared.setFnShelfVisible(false)
+        WindowManager.shared.setFnShelvesVisible(side: false, pointer: false)
     }
 
     private let preferenceKey = "shelfGlobalShortcut"
@@ -311,12 +366,15 @@ final class ShelfShortcut: ObservableObject {
         apply(choice)
         refreshClipboardRegistration()
         if let pointerShortcut { registerPointerShortcut(pointerShortcut) }
+        refreshDefaultPointerRegistration()
         for (id, shortcut) in alternateShortcuts { registerAlternate(shortcut, id: id) }
     }
 
     func apply(_ newChoice: ShelfShortcutChoice, rebind: Bool = false) {
         errorMessage = nil
         if !rebind, newChoice == choice, hotKey != nil { return }
+        releaseDefaultPointerRegistration()
+        defer { refreshDefaultPointerRegistration() }
 
         if newChoice == .yoink && clipboardChoice == .doubleF5 {
             unregisterClipboard()
@@ -347,6 +405,8 @@ final class ShelfShortcut: ObservableObject {
     }
 
     func applyClipboard(_ newChoice: ClipboardShortcutChoice, rollback: () -> Void = {}) {
+        releaseDefaultPointerRegistration()
+        defer { refreshDefaultPointerRegistration() }
         let previous = clipboardChoice
         clipboardChoice = newChoice
         refreshClipboardRegistration()
@@ -391,6 +451,10 @@ final class ShelfShortcut: ObservableObject {
     }
 
     private func handleHotKey(_ id: UInt32) {
+        if id == 7 {
+            if defaultPointerHotKey != nil { DragDetector.shared.invokePointerShelfShortcut() }
+            return
+        }
         if (4...6).contains(id) {
             guard alternateHotKeys[id] != nil else { return }
             switch id {
@@ -407,6 +471,12 @@ final class ShelfShortcut: ObservableObject {
         let togglesShelf = id == 1
         guard togglesShelf ? hotKey != nil : clipboardHotKey != nil else { return }
         let isF5 = togglesShelf ? choice == .yoink : clipboardChoice == .doubleF5
+        if isF5, pointerShortcut == nil, !pointerShortcutDisabled,
+           DragDetector.shared.invokePointerShelfShortcut() {
+            pendingF5?.cancel()
+            pendingF5 = nil
+            return
+        }
         guard isF5 && clipboardChoice == .doubleF5 else {
             if togglesShelf { WindowManager.shared.toggleShelfWindow() }
             else { WindowManager.shared.addFromClipboard() }
@@ -428,6 +498,7 @@ final class ShelfShortcut: ObservableObject {
     }
 
     func stop() {
+        releaseDefaultPointerRegistration()
         for key in alternateHotKeys.values { UnregisterEventHotKey(key) }
         alternateHotKeys.removeAll()
         if let pointerHotKey { UnregisterEventHotKey(pointerHotKey) }
@@ -449,7 +520,7 @@ final class ShelfShortcut: ObservableObject {
             let status = GetEventParameter(event, EventParamName(kEventParamDirectObject),
                                            EventParamType(typeEventHotKeyID), nil,
                                            MemoryLayout<EventHotKeyID>.size, nil, &id)
-            guard status == noErr, id.signature == 0x504C5550, (1...6).contains(id.id) else {
+            guard status == noErr, id.signature == 0x504C5550, (1...7).contains(id.id) else {
                 return OSStatus(eventNotHandledErr)
             }
             let hotKeyID = id.id

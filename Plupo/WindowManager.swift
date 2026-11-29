@@ -28,6 +28,8 @@ class WindowManager: NSObject {
     private var needsUpdate = false
     private var visibility = ShelfVisibilityState()
     private var fnShelfVisible = false
+    private var fnPointerRequested = false
+    private var pointerShelfOpenedByFn = false
     private var subscriptions = Set<AnyCancellable>()
     private var autoHideTask: DispatchWorkItem?
     private var hideGeneration = 0
@@ -85,15 +87,20 @@ class WindowManager: NSObject {
             guard let self, generation == self.hideGeneration else { return }
             self.refreshVisibilityInputs()
             guard self.canAutoHideShelf else { return }
-            self.hideShelfWindow()
+            if self.pointerShelfPanel != nil && !self.visibility.canAutoHide {
+                self.dismissPointerShelf()
+                self.updateShelfPosition()
+            } else {
+                self.hideShelfWindow()
+            }
         }
         autoHideTask = task
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: task)
     }
 
     private var canAutoHideShelf: Bool {
-        visibility.canAutoHide || (pointerShelfPanel != nil && visibility.dragSources.isEmpty
-            && shelfViewModel.usesCompactLayout && !shelfViewModel.isLoadingDrop)
+        !pointerShelfOpenedByFn && (visibility.canAutoHide || (pointerShelfPanel != nil && visibility.dragSources.isEmpty
+            && !shelfViewModel.isLoadingDrop))
     }
 
     func armDragEdge() {
@@ -138,7 +145,12 @@ class WindowManager: NSObject {
     func dragDidBegin(source: String = "monitor", allowAutomaticShow: Bool = true) {
         cancelAutoHide()
         visibility.dragSources.insert(source)
-        if allowAutomaticShow && visibility.mode == .dragStarts && PreferencesStore.shared.showOnDragStart {
+        guard allowAutomaticShow, visibility.mode == .dragStarts,
+              !visibility.dragSources.contains("shelf") else { return }
+        let prefs = PreferencesStore.shared
+        if prefs.showPointerOnDragStart {
+            showDropShelfNearPointer()
+        } else if prefs.showOnDragStart {
             showShelfWindow()
         }
     }
@@ -152,32 +164,33 @@ class WindowManager: NSObject {
 
     func dragDidShake() {
         let prefs = PreferencesStore.shared
-        guard visibility.mode == .dragStarts, prefs.showOnShake else { return }
+        guard visibility.mode == .dragStarts else { return }
         if prefs.showNearPointerOnShake {
             showDropShelfNearPointer()
-        } else {
+        } else if prefs.showOnShake {
             showShelfWindow()
         }
     }
 
-    func showDropShelfNearPointer() {
+    func showDropShelfNearPointer(whileHoldingFn: Bool = false) {
         guard pointerShelfPanel == nil else { return }
-        guard visibility.mode != .always, shelfViewModel.usesCompactLayout, !shelfViewModel.isLoadingDrop else {
-            showShelfWindow()
+        guard visibility.mode != .always, !shelfViewModel.isLoadingDrop else {
+            if !whileHoldingFn { showShelfWindow() }
             return
         }
         let pointer = NSEvent.mouseLocation
         let visible = getActiveScreen().visibleFrame
-        let x = max(visible.minX, min(pointer.x - pointerShelfSize / 2, visible.maxX - pointerShelfSize))
-        let below = pointer.y - pointerShelfSize - 16
-        let preferredY = below < visible.minY ? pointer.y + 16 : below
+        let prefs = PreferencesStore.shared
+        let preferredX = pointer.x + CGFloat(prefs.pointerShelfOffsetX) - pointerShelfSize / 2
+        let preferredY = pointer.y - CGFloat(prefs.pointerShelfOffsetY) - pointerShelfSize / 2
+        let x = max(visible.minX, min(preferredX, visible.maxX - pointerShelfSize))
         let y = max(visible.minY, min(preferredY, visible.maxY - pointerShelfSize))
         let frame = NSRect(x: x, y: y, width: pointerShelfSize, height: pointerShelfSize)
         let panel = makeShelfPanel(frame: frame, isPointerDropTarget: true)
         pointerShelfPanel = panel
+        pointerShelfOpenedByFn = whileHoldingFn
         disarmDragEdge()
         cancelAutoHide()
-        shelfPanel?.orderOut(nil)
         panel.orderFrontRegardless()
     }
 
@@ -210,11 +223,15 @@ class WindowManager: NSObject {
         if let pointerShelfPanel {
             let frame = pointerShelfPanel.frame
             dismissPointerShelf()
-            if shelfPanel == nil { createShelfPanel() }
-            if let shelfPanel {
-                shelfPanel.setFrame(frame, display: true)
-                shelfPanel.alphaValue = 1
-                shelfPanel.orderFrontRegardless()
+            let sideShelfIsOpen = (visibility.desiredVisible || fnShelfVisible)
+                && shelfPanel?.isVisible == true && (shelfPanel?.alphaValue ?? 0) > 0
+            if !sideShelfIsOpen {
+                if shelfPanel == nil { createShelfPanel() }
+                if let shelfPanel {
+                    shelfPanel.setFrame(frame, display: true)
+                    shelfPanel.alphaValue = 1
+                    shelfPanel.orderFrontRegardless()
+                }
             }
         }
         cancelAutoHide()
@@ -236,6 +253,7 @@ class WindowManager: NSObject {
     private func dismissPointerShelf() {
         pointerShelfPanel?.orderOut(nil)
         pointerShelfPanel = nil
+        pointerShelfOpenedByFn = false
     }
 
     private func createShelfPanel() {
@@ -263,10 +281,19 @@ class WindowManager: NSObject {
         return panel
     }
 
-    func setFnShelfVisible(_ visible: Bool) {
-        guard fnShelfVisible != visible else { return }
-        fnShelfVisible = visible
-        if visible { disarmDragEdge() }
+    func setFnShelvesVisible(side: Bool, pointer: Bool) {
+        guard fnShelfVisible != side || fnPointerRequested != pointer else { return }
+        let pointerChanged = fnPointerRequested != pointer
+        fnShelfVisible = side
+        fnPointerRequested = pointer
+        if side { disarmDragEdge() }
+        if pointerChanged {
+            if pointer {
+                showDropShelfNearPointer(whileHoldingFn: true)
+            } else if pointerShelfOpenedByFn {
+                dismissPointerShelf()
+            }
+        }
         updateShelfPosition()
     }
 

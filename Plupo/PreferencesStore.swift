@@ -81,13 +81,30 @@ class PreferencesStore: ObservableObject {
         didSet { defaults.set(excludedDragApps, forKey: "excludedDragApps") }
     }
 
-    @Published var showNearPointerOnShake = UserDefaults.standard.bool(forKey: "showNearPointerOnShake") {
-        didSet { defaults.set(showNearPointerOnShake, forKey: "showNearPointerOnShake") }
+    @Published var showPointerOnDragStart = UserDefaults.standard.bool(forKey: "showPointerOnDragStart") {
+        didSet { defaults.set(showPointerOnDragStart, forKey: "showPointerOnDragStart") }
+    }
+
+    @Published var showNearPointerOnShake: Bool {
+        didSet { defaults.set(showNearPointerOnShake, forKey: "showPointerOnShake") }
+    }
+
+    static let pointerShelfPresetDistance = 150
+
+    @Published var pointerShelfOffsetX = UserDefaults.standard.integer(forKey: "pointerShelfOffsetX") {
+        didSet { defaults.set(pointerShelfOffsetX, forKey: "pointerShelfOffsetX") }
+    }
+
+    @Published var pointerShelfOffsetY = UserDefaults.standard.object(forKey: "pointerShelfOffsetY") as? Int
+        ?? pointerShelfPresetDistance {
+        didSet { defaults.set(pointerShelfOffsetY, forKey: "pointerShelfOffsetY") }
     }
 
     @Published var showOnShake: Bool {
-        didSet { defaults.set(showOnShake, forKey: "showOnShake") }
+        didSet { defaults.set(showOnShake, forKey: "showSideShelfOnShake") }
     }
+
+    var anyShelfShowsOnShake: Bool { showOnShake || showNearPointerOnShake }
 
     @Published var shakeSensitivity: ShakeSensitivity {
         didSet { defaults.set(shakeSensitivity.rawValue, forKey: "shakeSensitivity") }
@@ -141,7 +158,12 @@ class PreferencesStore: ObservableObject {
         self.showOnDragStart = defaults.object(forKey: "showOnDragStart") as? Bool ?? true
         self.shakeSensitivity = ShakeSensitivity(rawValue: defaults.string(forKey: "shakeSensitivity") ?? "") ?? .medium
         self.excludedDragApps = defaults.dictionary(forKey: "excludedDragApps") as? [String: String] ?? [:]
-        self.showOnShake = defaults.object(forKey: "showOnShake") as? Bool ?? false
+        let legacyShake = defaults.bool(forKey: "showOnShake")
+        let legacyPointer = defaults.bool(forKey: "showNearPointerOnShake")
+        self.showOnShake = defaults.object(forKey: "showSideShelfOnShake") as? Bool
+            ?? (legacyShake && !legacyPointer)
+        self.showNearPointerOnShake = defaults.object(forKey: "showPointerOnShake") as? Bool
+            ?? (legacyShake && legacyPointer)
         self.keepItemsAfterDrag = defaults.object(forKey: "keepItemsAfterDrag") as? Bool ?? false
         self.iconSize = IconSize(rawValue: defaults.string(forKey: "iconSize") ?? "") ?? .medium
         defaults.set(edgeActivation, forKey: "showNearScreenEdge")
