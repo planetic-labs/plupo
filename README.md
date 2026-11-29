@@ -11,7 +11,7 @@ No complicated workflows. Just drag, drop, and keep moving.
 Apple Silicon & Intel · macOS 14.0 or later · Free and open source
 
 <p align="center">
-  <img src="docs/assets/plupo-workflow.png" alt="Drag a file from Downloads to the side shelf, then into your project folder. You can also drop a file onto the square near the pointer and pick it up from the side shelf." width="1200">
+  <img src="docs/assets/plupo-workflow.webp" alt="Drag a file from Downloads to the side shelf, then into your project folder. You can also drop a file onto the square near the pointer and pick it up from the side shelf." width="1200">
   <br>
   <sub>Illustrated workflow, not a screenshot. Park a file, switch windows, and drag it where it belongs.</sub>
 </p>
