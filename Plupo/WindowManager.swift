@@ -265,8 +265,15 @@ class WindowManager: NSObject {
     }
 
     private func makeShelfPanel(frame: NSRect, isPointerDropTarget: Bool) -> NSPanel {
-        let panel = NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel],
-                            backing: .buffered, defer: false)
+        let style: NSWindow.StyleMask = [.borderless, .nonactivatingPanel]
+        let panel: NSPanel
+        if isPointerDropTarget {
+            panel = NSPanel(contentRect: frame, styleMask: style, backing: .buffered, defer: false)
+        } else {
+            let sidePanel = ShelfKeyboardPanel(contentRect: frame, styleMask: style, backing: .buffered, defer: false)
+            sidePanel.shelf = shelfViewModel
+            panel = sidePanel
+        }
         panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.isOpaque = false
@@ -331,6 +338,7 @@ class WindowManager: NSObject {
         guard let panel = shelfPanel else { return }
         let target = getTargetFrame(for: getActiveScreen(), isVisibleState: showPanel)
         if showPanel && !panel.isVisible { panel.orderFrontRegardless() }
+        if !showPanel && panel.isKeyWindow { panel.resignKey() }
         let alpha: CGFloat = showPanel ? 1 : 0
         guard panel.frame != target || panel.alphaValue != alpha else { return }
         isAnimating = true
@@ -452,5 +460,29 @@ private final class DragEdgeView: NSView {
             DragDetector.shared.reachedScreenEdge()
         }
         return []
+    }
+}
+
+private final class ShelfKeyboardPanel: NSPanel {
+    weak var shelf: ShelfViewModel?
+
+    override var canBecomeKey: Bool { true }
+
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        guard isKeyWindow, alphaValue > 0, let shelf,
+              event.modifierFlags.intersection([.command, .control, .option, .shift]) == .command else {
+            return super.performKeyEquivalent(with: event)
+        }
+        switch event.charactersIgnoringModifiers?.lowercased() {
+        case "a":
+            shelf.selectAll()
+            return true
+        case "c":
+            return shelf.copySelection(to: .general) || super.performKeyEquivalent(with: event)
+        case "v":
+            return shelf.importClipboard(.general) || super.performKeyEquivalent(with: event)
+        default:
+            return super.performKeyEquivalent(with: event)
+        }
     }
 }

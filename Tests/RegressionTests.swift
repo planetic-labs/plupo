@@ -181,6 +181,17 @@ struct RegressionTests {
         if let path = writer?.string(forType: .fileURL).flatMap(URL.init(string:)) {
             try? FileManager.default.removeItem(at: path.deletingLastPathComponent())
         }
+        let clipboardShelf = ShelfViewModel()
+        let clipboard = NSPasteboard.withUniqueName()
+        defer { clipboard.releaseGlobally() }
+        let clip = ShelfItem(content: .text("Shelf clipboard test"))
+        clipboardShelf.addItems([clip, ShelfItem(content: .text("Unselected"))])
+        clipboardShelf.select(clip.id, extending: false)
+        expect(clipboardShelf.copySelection(to: clipboard), "Copy must publish the selected card")
+        expect(clipboard.pasteboardItems?.compactMap { $0.string(forType: .string) } == ["Shelf clipboard test"],
+               "Copy must preserve text and exclude unselected cards")
+        clipboardShelf.selectAll()
+        expect(clipboardShelf.selectedIDs.count == 2, "Select All must include every card")
         print("Passed \(checks) regression checks")
     }
 }

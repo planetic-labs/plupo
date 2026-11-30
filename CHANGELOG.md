@@ -5,6 +5,7 @@
 ### Added
 
 - **File actions from the shelf.** Reveal selected files in Finder, copy their paths, or copy and move them to a chosen or recent folder.
+- **Keyboard controls on the shelf.** Use ⌘A to select all cards, ⌘C to copy the selection, and ⌘V to add clipboard contents.
 
 ## 0.1.10
 

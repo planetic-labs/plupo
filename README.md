@@ -99,7 +99,7 @@ Universal Release builds target both Apple Silicon and Intel with a minimum of m
 
 Use the item's lock button or enable **Keep items on shelf after dragging them out** in preferences when you need to reuse an item. The trash button clears unlocked items; an item's remove button removes it individually.
 
-Right-click a file, stack, or selected card to reveal files in Finder, copy their paths, or send them to a chosen or recent folder.
+With the side shelf focused, use **⌘A** to select all cards, **⌘C** to copy the selection, or **⌘V** to add items from the clipboard. Right-click a file, stack, or selected card to reveal files in Finder, copy their paths, or send them to a chosen or recent folder.
 
 ### Configure the shelf near your pointer
 

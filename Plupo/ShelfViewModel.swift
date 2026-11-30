@@ -142,6 +142,29 @@ class ShelfViewModel: ObservableObject {
         }
     }
 
+    func selectAll() {
+        selectedIDs = Set(items.map(\.id))
+    }
+
+    @discardableResult
+    func copySelection(to pasteboard: NSPasteboard) -> Bool {
+        let writers: [NSPasteboardWriting] = items.compactMap { item in
+            guard selectedIDs.contains(item.id) else { return nil }
+            switch item.content {
+            case .text(let text): return text as NSString
+            case .image(let data, _):
+                let entry = NSPasteboardItem()
+                guard let image = NSImage(data: data), let tiff = image.tiffRepresentation else { return nil }
+                entry.setData(tiff, forType: .tiff)
+                return entry
+            default: return item.pasteboardWriter()
+            }
+        }
+        guard !writers.isEmpty else { return false }
+        pasteboard.clearContents()
+        return pasteboard.writeObjects(writers)
+    }
+
     func itemsForDrag(startingAt id: UUID) -> [ShelfItem] {
         items.filter { selectedIDs.contains(id) ? selectedIDs.contains($0.id) : $0.id == id }
     }
