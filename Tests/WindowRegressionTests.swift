@@ -7,7 +7,15 @@ struct WindowRegressionTests {
         NSApp.setActivationPolicy(.prohibited)
         let preferences = PreferencesStore.shared
         let originalMode = preferences.showBehavior
-        defer { preferences.showBehavior = originalMode }
+        let originalSideDragStart = preferences.showOnDragStart
+        let originalPointerDragStart = preferences.showPointerOnDragStart
+        defer {
+            preferences.showBehavior = originalMode
+            preferences.showOnDragStart = originalSideDragStart
+            preferences.showPointerOnDragStart = originalPointerDragStart
+        }
+        preferences.showOnDragStart = true
+        preferences.showPointerOnDragStart = false
         preferences.showBehavior = .shortcut
         let manager = WindowManager.shared
         var checks = 0
@@ -105,7 +113,8 @@ struct WindowRegressionTests {
         let square = NSApp.windows.compactMap { $0 as? NSPanel }.first {
             $0 !== panel && $0.isVisible && $0.frame.size == NSSize(width: 84, height: 84)
         }
-        expect(square != nil && !panel.isVisible, "The cursor target must use a separate panel")
+        expect(square != nil, "The cursor target must use a separate panel")
+        expect(panel.alphaValue == 0, "Opening the cursor target must leave a hidden side shelf hidden")
         expect(manager.shelfViewModel.handleDroppedProviders(statusProviders), "The first drop must start importing")
         try await settle()
         expect(square?.isVisible == false && panel.isVisible && panel.frame.width == 150,
@@ -113,6 +122,18 @@ struct WindowRegressionTests {
         expect(manager.shelfViewModel.handleDroppedProviders(statusProviders), "A second drop must start importing")
         try await settle()
         expect(manager.shelfViewModel.items.count == 2, "Both drops must reach the shelf")
+        let sideFrame = panel.frame
+        manager.dragDidBegin(source: "regression")
+        manager.showDropShelfNearPointer()
+        let nextSquare = NSApp.windows.compactMap { $0 as? NSPanel }.first {
+            $0 !== panel && $0.isVisible && $0.frame.size == NSSize(width: 84, height: 84)
+        }
+        expect(nextSquare != nil && panel.isVisible && panel.alphaValue == 1 && panel.frame == sideFrame,
+               "The cursor target must leave a populated side shelf visible at its original position")
+        manager.dragDidEnd(source: "regression")
+        try await settle()
+        expect(nextSquare?.isVisible == false && panel.isVisible && panel.alphaValue == 1,
+               "Ending the drag must dismiss the cursor target while keeping the populated side shelf visible")
         manager.shelfViewModel.clearAll()
 
         let screenshotFolder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
