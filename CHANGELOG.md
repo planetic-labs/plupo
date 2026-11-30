@@ -4,14 +4,14 @@
 
 ### Added
 
-- Drop files into a small square near your pointer and pick them up from the side shelf. Set independent drag-start, shake, and Fn triggers for each shelf, and position the square with presets or custom X/Y offsets.
+- **Drop near your pointer.** Catch a file in a small square, then pick it up from the side shelf. Choose how each shelf opens and place the square with a preset or your own X/Y offsets.
 
 ### Changed
 
-- Drag the side shelf by its header to place it anywhere along the screen edge. Plupo remembers its position. You can also turn off automatic activation at the edge.
-- Set primary and additional shortcuts directly in the redesigned Shortcuts tab.
-- Refresh the README illustration and guide to show both ways to drop files.
+- **Move the side shelf.** Drag its header to place it anywhere along the screen edge. Plupo remembers the position. You can also turn off activation near the edge.
+- **Set two shortcuts per action.** Click a binding in the redesigned Shortcuts tab to record a primary or additional shortcut for supported actions.
+- **Updated quick-start guide.** The README illustrates both ways to drop files.
 
 ### Fixed
 
-- Arrow keys no longer trigger the side shelf’s hold-Fn shortcut.
+- **Hold Fn to show the shelf.** Arrow keys no longer trigger this shortcut.
