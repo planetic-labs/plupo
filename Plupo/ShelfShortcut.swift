@@ -1,6 +1,7 @@
 import AppKit
 import Carbon
 import Combine
+import CoreGraphics
 import Foundation
 
 struct RecordedShortcut: Codable, Equatable {
@@ -332,7 +333,8 @@ final class ShelfShortcut: ObservableObject {
         let timer = Timer(timeInterval: 0.05, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
-                let held = NSEvent.modifierFlags.contains(.function)
+                // Special keys can carry the function flag without Fn being held.
+                let held = CGEventSource.keyState(.hidSystemState, key: CGKeyCode(kVK_Function))
                 WindowManager.shared.setFnShelvesVisible(
                     side: held && self.showShelfWhileHoldingFn,
                     pointer: held && self.showPointerShelfWhileHoldingFn
