@@ -169,14 +169,30 @@ struct WindowRegressionTests {
             ScreenshotMonitor.shared.stop()
             ScreenshotMonitor.downloads.stop()
         }
+        let exportsFolder = screenshotFolder.appendingPathComponent("Exports", isDirectory: true)
+        try FileManager.default.createDirectory(at: exportsFolder, withIntermediateDirectories: false)
+        let filterDefaultsID = UUID().uuidString
+        let filterDefaults = UserDefaults(suiteName: filterDefaultsID)!
+        defer { filterDefaults.removePersistentDomain(forName: filterDefaultsID) }
+        var exports: [ShelfItem] = []
+        let exportsMonitor = ScreenshotMonitor(defaults: filterDefaults, screenshotsOnly: false) {
+            exports.append(contentsOf: $0)
+        }
+        exportsMonitor.extensions = ".PDF"
+        try exportsMonitor.start(in: exportsFolder)
+        defer { exportsMonitor.stop() }
         try ScreenshotMonitor.shared.start(in: screenshotFolder)
         try ScreenshotMonitor.downloads.start(in: screenshotFolder)
         try writeScreenshot("Shared screenshot.png")
         try Data([1]).write(to: screenshotFolder.appendingPathComponent("Incomplete.zip.crdownload"))
         try Data([1]).write(to: screenshotFolder.appendingPathComponent("Finished.zip"))
+        try Data([1]).write(to: exportsFolder.appendingPathComponent("Report.pdf"))
+        try Data([1]).write(to: exportsFolder.appendingPathComponent("Notes.txt"))
         try await Task.sleep(for: .milliseconds(3500))
         expect(manager.shelfViewModel.items.map(\.title).sorted() == ["Finished.zip", "Shared screenshot.png"],
                "A shared folder must import a screenshot once, include finished files and skip temporary files")
+        expect(exports.map(\.title) == ["Report.pdf"],
+               "A second monitor must apply its own extension filter while the first monitor runs")
         manager.shelfViewModel.clearAll()
         manager.hideShelfWindow()
         print("Passed \(checks) window and menu regression checks")

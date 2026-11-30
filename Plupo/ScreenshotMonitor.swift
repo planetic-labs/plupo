@@ -16,11 +16,22 @@ final class ScreenshotMonitor: ObservableObject {
     @Published private(set) var detectedScreenshot = false
     @Published private(set) var errorMessage: String?
 
+    @Published var extensions = "" {
+        didSet { defaults.set(extensions, forKey: "\(bookmarkKey).extensions") }
+    }
+
+    private let folderID: UUID?
     private let screenshotsOnly: Bool
     private let defaults: UserDefaults
     private let onImport: ([ShelfItem]) -> Void
-    private var bookmarkKey: String { screenshotsOnly ? "screenshotFolderBookmark" : "monitoredFolderBookmark" }
-    private var enabledKey: String { screenshotsOnly ? "screenshotMonitoringEnabled" : "folderMonitoringEnabled" }
+    private var bookmarkKey: String {
+        if let folderID { return "monitoredFolderBookmark.\(folderID)" }
+        return screenshotsOnly ? "screenshotFolderBookmark" : "monitoredFolderBookmark"
+    }
+    private var enabledKey: String {
+        if let folderID { return "folderMonitoringEnabled.\(folderID)" }
+        return screenshotsOnly ? "screenshotMonitoringEnabled" : "folderMonitoringEnabled"
+    }
     private var timer: Timer?
     private var hasFolderAccess = false
     private var knownFiles = Set<URL>()
@@ -33,13 +44,15 @@ final class ScreenshotMonitor: ObservableObject {
         let modified: Date?
     }
 
-    init(defaults: UserDefaults = .standard, screenshotsOnly: Bool = true, onImport: @escaping ([ShelfItem]) -> Void) {
+    init(defaults: UserDefaults = .standard, screenshotsOnly: Bool = true, folderID: UUID? = nil, onImport: @escaping ([ShelfItem]) -> Void) {
+        self.folderID = folderID
         self.screenshotsOnly = screenshotsOnly
         self.defaults = defaults
         self.onImport = onImport
     }
 
     func restore() {
+        extensions = defaults.string(forKey: "\(bookmarkKey).extensions") ?? ""
         guard let bookmark = defaults.data(forKey: bookmarkKey) else { return }
         do {
             var stale = false
@@ -57,7 +70,8 @@ final class ScreenshotMonitor: ObservableObject {
         }
     }
 
-    func chooseFolder() {
+    @discardableResult
+    func chooseFolder(excluding folders: [URL] = []) -> Bool {
         let panel = NSOpenPanel()
         panel.title = screenshotsOnly ? "Choose the Folder Where macOS Saves Screenshots" : "Choose a Folder to Monitor"
         panel.prompt = "Monitor Folder"
@@ -65,7 +79,11 @@ final class ScreenshotMonitor: ObservableObject {
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
         panel.directoryURL = folder ?? FileManager.default.urls(for: screenshotsOnly ? .desktopDirectory : .downloadsDirectory, in: .userDomainMask).first
-        guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard panel.runModal() == .OK, let url = panel.url else { return false }
+        guard !folders.contains(where: { Self.sameFolder($0, url) }) else {
+            errorMessage = "That folder is already configured."
+            return false
+        }
 
         do {
             let bookmark = try makeBookmark(for: url)
@@ -76,8 +94,10 @@ final class ScreenshotMonitor: ObservableObject {
             stop()
             folder = resolved
             setEnabled(true)
+            return true
         } catch {
             errorMessage = "Plupo could not save access to that folder. Choose it again."
+            return false
         }
     }
 
@@ -125,6 +145,16 @@ final class ScreenshotMonitor: ObservableObject {
         importedURLs.removeAll()
     }
 
+    func removeFolder() {
+        stop()
+        folder = nil
+        extensions = ""
+        errorMessage = nil
+        for key in [bookmarkKey, enabledKey, "\(bookmarkKey).extensions"] {
+            defaults.removeObject(forKey: key)
+        }
+    }
+
     private func makeBookmark(for url: URL) throws -> Data {
         try url.bookmarkData(options: [.withSecurityScope, .securityScopeAllowOnlyReadAccess])
     }
@@ -145,15 +175,23 @@ final class ScreenshotMonitor: ObservableObject {
             knownFiles = currentFiles
 
             importedURLs.formIntersection(currentFiles)
-            let other = screenshotsOnly ? Self.downloads : Self.shared
-            let sharedFolder = other.isMonitoring && other.folder.map { Self.sameFolder($0, folder) } == true
+            let otherMonitors = screenshotsOnly
+                ? FolderMonitors.shared.monitors
+                : [Self.shared] + FolderMonitors.shared.monitors
+            let sameFolderMonitors = otherMonitors.filter {
+                $0 !== self && $0.isMonitoring && $0.folder.map { Self.sameFolder($0, folder) } == true
+            }
+            let sharedScreenshotFolder = sameFolderMonitors.contains { $0 === Self.shared }
+            let allowedExtensions = Set(extensions.lowercased().split(whereSeparator: {
+                $0.isWhitespace || $0 == "," || $0 == ";"
+            }).map { $0.trimmingCharacters(in: CharacterSet(charactersIn: ".")) }.filter { !$0.isEmpty })
             var imported: [ShelfItem] = []
             // A file can appear before macOS finishes writing its image and metadata.
             for (url, deadline) in pendingFiles.sorted(by: { $0.key.lastPathComponent < $1.key.lastPathComponent }) {
                 if !currentFiles.contains(url)
-                    || (sharedFolder && other.importedURLs.contains(where: {
-                        $0.lastPathComponent == url.lastPathComponent
-                    })) {
+                    || sameFolderMonitors.contains(where: { monitor in
+                        monitor.importedURLs.contains { $0.lastPathComponent == url.lastPathComponent }
+                    }) {
                     pendingFiles[url] = nil
                     fileSnapshots[url] = nil
                 } else if screenshotsOnly, let screenshot = Self.readScreenshot(at: url) {
@@ -161,7 +199,10 @@ final class ScreenshotMonitor: ObservableObject {
                     importedURLs.insert(url)
                     imported.append(screenshot)
                 } else if !screenshotsOnly {
-                    if let file = readyFile(at: url, deferScreenshotsToOtherMonitor: sharedFolder) {
+                    if !allowedExtensions.isEmpty && !allowedExtensions.contains(url.pathExtension.lowercased()) {
+                        pendingFiles[url] = nil
+                        fileSnapshots[url] = nil
+                    } else if let file = readyFile(at: url, deferScreenshotsToOtherMonitor: sharedScreenshotFolder) {
                         pendingFiles[url] = nil
                         fileSnapshots[url] = nil
                         importedURLs.insert(url)
@@ -225,5 +266,67 @@ final class ScreenshotMonitor: ObservableObject {
               let source = CGImageSourceCreateWithData(data as CFData, nil),
               CGImageSourceGetStatusAtIndex(source, 0) == .statusComplete else { return nil }
         return ShelfItem(content: .image(data, name: url.lastPathComponent))
+    }
+}
+
+final class FolderMonitors: ObservableObject {
+    static let shared = FolderMonitors()
+
+    struct Entry: Identifiable {
+        let id: UUID
+        let monitor: ScreenshotMonitor
+    }
+
+    @Published private(set) var entries: [Entry] = []
+    @Published private(set) var errorMessage: String?
+    let legacy = ScreenshotMonitor.downloads
+    private let idsKey = "monitoredFolderIDs"
+
+    var monitors: [ScreenshotMonitor] { [legacy] + entries.map(\.monitor) }
+
+    func restore() {
+        legacy.restore()
+        entries = (UserDefaults.standard.stringArray(forKey: idsKey) ?? [])
+            .compactMap(UUID.init(uuidString:))
+            .map { id in
+                let entry = makeEntry(id)
+                entry.monitor.restore()
+                return entry
+            }
+    }
+
+    func stop() {
+        monitors.forEach { $0.stop() }
+    }
+
+    func add() {
+        let entry = makeEntry(UUID())
+        errorMessage = nil
+        guard entry.monitor.chooseFolder(excluding: monitors.compactMap(\.folder)) else {
+            errorMessage = entry.monitor.errorMessage
+            return
+        }
+        entries.append(entry)
+        saveIDs()
+    }
+
+    func remove(_ monitor: ScreenshotMonitor) {
+        monitor.removeFolder()
+        entries.removeAll { $0.monitor === monitor }
+        saveIDs()
+    }
+
+    func otherFolders(than monitor: ScreenshotMonitor) -> [URL] {
+        monitors.filter { $0 !== monitor }.compactMap(\.folder)
+    }
+
+    private func saveIDs() {
+        UserDefaults.standard.set(entries.map { $0.id.uuidString }, forKey: idsKey)
+    }
+
+    private func makeEntry(_ id: UUID) -> Entry {
+        Entry(id: id, monitor: ScreenshotMonitor(screenshotsOnly: false, folderID: id) { files in
+            WindowManager.shared.addMonitoredItems(files)
+        })
     }
 }

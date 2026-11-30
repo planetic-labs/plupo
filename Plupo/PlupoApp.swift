@@ -38,7 +38,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         _ = savedShelf
         ShelfShortcut.shared.start()
         ScreenshotMonitor.shared.restore()
-        ScreenshotMonitor.downloads.restore()
+        FolderMonitors.shared.restore()
         UpdateChecker.shared.start()
     }
     
@@ -50,7 +50,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     func applicationWillTerminate(_ notification: Notification) {
         savedShelf.close()
         ShelfShortcut.shared.stop()
-        ScreenshotMonitor.downloads.stop()
+        FolderMonitors.shared.stop()
         ScreenshotMonitor.shared.stop()
         DragDetector.shared.stopMonitoring()
         PlupoTemporaryFiles.cleanup()

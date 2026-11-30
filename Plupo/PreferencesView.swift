@@ -12,7 +12,8 @@ import UniformTypeIdentifiers
 struct PreferencesView: View {
     @EnvironmentObject var prefs: PreferencesStore
     @ObservedObject private var shelfShortcut = ShelfShortcut.shared
-    @ObservedObject private var downloads = ScreenshotMonitor.downloads
+    @ObservedObject private var monitoredFolders = FolderMonitors.shared
+    @ObservedObject private var legacyFolder = ScreenshotMonitor.downloads
     @ObservedObject private var screenshots = ScreenshotMonitor.shared
     @ObservedObject private var updates = UpdateChecker.shared
 
@@ -151,25 +152,15 @@ struct PreferencesView: View {
                     }
                     GroupBox(label: Text("Folder Monitoring").font(.system(size: 11, weight: .bold))) {
                         VStack(alignment: .leading, spacing: 10) {
-                            Toggle("Add new files to the shelf", isOn: Binding(
-                                get: { downloads.isMonitoring },
-                                set: { downloads.setEnabled($0) }
-                            ))
-                            .disabled(downloads.folder == nil)
-
-                            HStack {
-                                Button(downloads.folder == nil ? "Choose Folder…" : "Change Folder…") {
-                                    downloads.chooseFolder()
-                                }
-                                if let folder = downloads.folder {
-                                    Text(folder.lastPathComponent).lineLimit(1).help(folder.path)
-                                }
+                            if legacyFolder.folder != nil || legacyFolder.errorMessage != nil {
+                                MonitoredFolderSettings(monitor: legacyFolder, folders: monitoredFolders)
                             }
-                            if let error = downloads.errorMessage {
+                            ForEach(monitoredFolders.entries) { entry in
+                                MonitoredFolderSettings(monitor: entry.monitor, folders: monitoredFolders)
+                            }
+                            Button("Add Folder…") { monitoredFolders.add() }
+                            if let error = monitoredFolders.errorMessage {
                                 Text(error).font(.caption).foregroundStyle(.red)
-                            } else {
-                                Text("Choose Downloads or another folder. Only newly added files appear on the shelf.")
-                                    .font(.caption).foregroundStyle(.secondary)
                             }
                         }
                         .padding(8)
@@ -426,4 +417,37 @@ struct PreferencesView: View {
 #Preview {
     PreferencesView()
         .environmentObject(PreferencesStore.shared)
+}
+
+private struct MonitoredFolderSettings: View {
+    @ObservedObject var monitor: ScreenshotMonitor
+    let folders: FolderMonitors
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Toggle(monitor.folder?.lastPathComponent ?? "Unavailable Folder", isOn: Binding(
+                    get: { monitor.isMonitoring },
+                    set: { monitor.setEnabled($0) }
+                ))
+                .disabled(monitor.folder == nil)
+                .help(monitor.folder?.path ?? "")
+                Spacer()
+                Button("Change…") { monitor.chooseFolder(excluding: folders.otherFolders(than: monitor)) }
+                Button {
+                    folders.remove(monitor)
+                } label: {
+                    Image(systemName: "minus.circle")
+                }
+                .accessibilityLabel("Remove monitored folder")
+            }
+            TextField("File Extensions", text: $monitor.extensions, prompt: Text("All files"))
+            Text("Separate extensions with commas, for example pdf, png.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            if let error = monitor.errorMessage {
+                Text(error).font(.caption).foregroundStyle(.red)
+            }
+        }
+    }
 }

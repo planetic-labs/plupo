@@ -22,11 +22,11 @@ Plupo lives in the menu bar. File items reference their original locations. To r
 
 - **Two drop targets.** Set when the side shelf and the square near your pointer appear. Drag the side shelf by its header to move it, or adjust the square’s position with presets and X/Y offsets.
 - **Customizable shortcuts.** Set primary and additional bindings for showing the shelf, adding clipboard contents, and calling up the square during a drag.
-- **Automatic imports.** Watch Downloads or another folder for new files, and choose a separate folder for macOS screenshots.
+- **Automatic imports.** Watch Downloads and other folders for new files, set extension filters per folder, and choose a separate folder for macOS screenshots.
 - **Batch dragging.** Drop multiple files at once, select several cards, and drag them out together. Plupo also accepts links, text, and images when the source app provides a supported format.
 - **Reusable items.** Lock items to keep them handy, or enable **Keep items on shelf after dragging them out** for the whole shelf.
 
-The pointer drop target, free vertical positioning, and redesigned shortcut settings are available in the current source and will ship in a release after v0.1.9.
+File actions, shelf keyboard controls, and multiple monitored folders are available in the current source and will ship in a release after v0.1.10.
 
 Compatibility depends on the representations supplied by the source app and accepted by the destination. Interactive testing across applications and displays is still needed.
 
@@ -109,7 +109,7 @@ Choose **Above**, **Below**, **Left**, or **Right** to fill in the offset fields
 
 ### Add downloads and screenshots automatically
 
-In **Preferences → Monitoring**, choose a folder under **Folder Monitoring**, then enable **Add new files to the shelf**. Under **Screenshots**, choose the folder where macOS saves your screenshots and enable **Add new screenshots to the shelf**.
+In **Preferences → Monitoring**, use **Add Folder…** under **Folder Monitoring**. Each folder has its own switch and an optional list of file extensions, such as `pdf, png`. Under **Screenshots**, choose the folder where macOS saves your screenshots and enable **Add new screenshots to the shelf**.
 
 ### Add files from the Share menu
 
