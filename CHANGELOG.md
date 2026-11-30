@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.10
+
 ### Added
 
 - **Drop near your pointer.** Catch a file in a small square, then pick it up from the side shelf. Choose how each shelf opens and place the square with a preset or your own X/Y offsets.
