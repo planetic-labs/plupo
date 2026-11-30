@@ -70,7 +70,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # The changelog needs the ancestry between release tags.
+          # Release notes use the tagged changelog and link to the previous tag.
           fetch-depth: 0
       - name: Download packaged app
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -119,13 +119,19 @@ jobs:
           The DMG and its SHA-256 checksum are built automatically on GitHub. No Apple account or personal signing certificate is used.
           NOTES
           previous_tag=$(git tag --merged "$RELEASE_TAG" --sort=-version:refname | awk -v current="$RELEASE_TAG" '$0 != current && /^v[0-9]+\.[0-9]+\.[0-9]+$/ { print; exit }')
-          if [[ -n "$previous_tag" ]]; then
-            gh api "repos/$GH_REPO/compare/$previous_tag...$RELEASE_TAG" --paginate \
-              --jq '.commits[] | (.commit.message | split("\n")[0]) as $subject | select($subject | test("^Release v[0-9]+[.][0-9]+[.][0-9]+$") | not) | "- " + $subject + " ([" + (.sha[0:7]) + "](" + .html_url + "))"' > commit-notes.md
-            { printf "## Changes\n\n"; cat commit-notes.md; printf "\n**Full Changelog**: https://github.com/%s/compare/%s...%s\n\n" "$GH_REPO" "$previous_tag" "$RELEASE_TAG"; cat release-notes.md; } > combined-notes.md
-            mv combined-notes.md release-notes.md
-          fi
+          {
+            if git cat-file -e "$RELEASE_TAG:CHANGELOG.md" 2>/dev/null; then
+              notes=$(git show "$RELEASE_TAG:CHANGELOG.md" | python3 scripts/changelog.py "${RELEASE_TAG#v}")
+              if [[ -n "$notes" ]]; then
+                printf '## Changes\n\n%s\n\n' "$notes"
+              fi
+            fi
+            if [[ -n "$previous_tag" ]]; then
+              printf '**Full Changelog**: https://github.com/%s/compare/%s...%s\n\n' "$GH_REPO" "$previous_tag" "$RELEASE_TAG"
+            fi
+            cat release-notes.md
+          } > combined-notes.md
           gh release create "$RELEASE_TAG" \
             distribution/Plupo-universal.dmg distribution/SHA256SUMS.txt \
             --verify-tag --title "Plupo $RELEASE_TAG" \
-            --notes-file release-notes.md --latest
+            --notes-file combined-notes.md --latest

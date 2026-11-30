@@ -73,20 +73,16 @@ PY
 version=${plan%%$'\n'*}
 tag="v$version"
 printf '%s\n' "${plan#*$'\n'}"
+notes=$(python3 scripts/changelog.py Unreleased < CHANGELOG.md) || fail 'Review CHANGELOG.md before releasing.'
 if [[ "$dry_run" == true ]]; then
-  previous_tag=$(git tag --merged HEAD --sort=-version:refname | awk '/^v[0-9]+\.[0-9]+\.[0-9]+$/ && !printed { print; printed = 1 }')
-  if [[ -n "$previous_tag" ]]; then
-    printf '\nRelease notes preview (%s → %s)\n\n## Changes\n\n' "$previous_tag" "$tag"
-    git log --reverse --topo-order --format='%h%x09%s' "$previous_tag..HEAD" |
-      awk -F '\t' '$2 !~ /^Release v[0-9]+\.[0-9]+\.[0-9]+$/ {
-        printf "- %s (%s)\n", substr($0, length($1) + 2), $1
-      }'
+  printf '\nRelease notes preview (%s)\n\n' "$tag"
+  if [[ -n "$notes" ]]; then
+    printf '## Changes\n\n%s\n\n' "$notes"
   else
-    printf '\nNo previous version tag found in local history. The release workflow adds a Changes section only when a previous tag exists.\n'
+    printf 'No user-facing entries in CHANGELOG.md.\n\n'
   fi
-  printf '\n'
   if [[ -n "$(git status --porcelain --untracked-files=all)" ]]; then
-    echo 'Uncommitted changes are excluded from this preview. Commit or set them aside before releasing.'
+    echo 'This preview uses the working copy of CHANGELOG.md. Commit or set aside changes before releasing.'
   fi
   echo 'Dry run passed. No tests, builds, commits, tags, or pushes were performed.'
   echo 'A real run will test, build, update the Xcode version, commit if needed, and atomically push main and the new tag.'
@@ -101,17 +97,16 @@ xcodebuild -project Plupo.xcodeproj -scheme Plupo \
   -derivedDataPath build/release-check ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO \
   MARKETING_VERSION="$version" build
 [[ -z "$(git status --porcelain --untracked-files=all)" ]] || fail 'Files changed during verification. Review and commit them before retrying.'
+python3 scripts/changelog.py "$version" --finalize CHANGELOG.md
 RELEASE_VERSION="$version" python3 - <<'PY'
 import os, re
 from pathlib import Path
 p = Path('Plupo.xcodeproj/project.pbxproj')
 p.write_text(re.sub(r'MARKETING_VERSION = [0-9]+\.[0-9]+(?:\.[0-9]+)?;', f'MARKETING_VERSION = {os.environ["RELEASE_VERSION"]};', p.read_text()))
 PY
-if ! git diff --quiet -- "$project"; then
-  git add -- "$project"
-  git -c user.name='Plupo Contributors' -c user.email='contributors@plupo.invalid' \
-    commit -m "Release $tag" -- "$project"
-fi
+git add -- "$project" CHANGELOG.md
+git -c user.name='Plupo Contributors' -c user.email='contributors@plupo.invalid' \
+  commit -m "chore: prepare release $tag" -- "$project" CHANGELOG.md
 git -c user.name='Plupo Contributors' -c user.email='contributors@plupo.invalid' \
   tag -a "$tag" -m "Plupo $version"
 # If the branch cannot be updated, the tag must not start a release by itself.
