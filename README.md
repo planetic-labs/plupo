@@ -37,7 +37,7 @@ Compatibility depends on the representations supplied by the source app and acce
 
 One universal DMG runs natively on Apple Silicon (`arm64`) and Intel (`x86_64`). Intel and macOS 14 runtime behavior still needs testing on those systems.
 
-The app uses macOS drag-and-drop integration and sandboxed, read-only access to user-selected files. There is no explicit Accessibility or Input Monitoring permission request in the current source; cross-application drag detection has not been verified interactively.
+The app uses macOS drag-and-drop integration and sandboxed access to user-selected files and destinations. There is no explicit Accessibility or Input Monitoring permission request in the current source; cross-application drag detection has not been verified interactively.
 
 ## Installation
 
@@ -98,6 +98,8 @@ Universal Release builds target both Apple Silicon and Intel with a minimum of m
 4. Drag the item from Plupo to its destination.
 
 Use the item's lock button or enable **Keep items on shelf after dragging them out** in preferences when you need to reuse an item. The trash button clears unlocked items; an item's remove button removes it individually.
+
+Right-click a file, stack, or selected card to reveal files in Finder, copy their paths, or send them to a chosen or recent folder.
 
 ### Configure the shelf near your pointer
 

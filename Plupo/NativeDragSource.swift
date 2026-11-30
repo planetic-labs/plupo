@@ -116,6 +116,7 @@ struct NativeDragSource: NSViewRepresentable {
                 let entry = NSMenuItem(title: "Split Stack", action: #selector(splitStack), keyEquivalent: "")
                 entry.target = self
                 menu.addItem(entry)
+                appendFileActions(to: menu)
                 return menu
             }
             for (title, action) in [(item.isLocked ? "Unlock Item" : "Lock Item", #selector(toggleLock)),
@@ -124,7 +125,123 @@ struct NativeDragSource: NSViewRepresentable {
                 entry.target = self
                 menu.addItem(entry)
             }
+            appendFileActions(to: menu)
             return menu
+        }
+
+        private var fileItems: [(id: UUID, url: URL)] {
+            guard let item, let viewModel else { return [] }
+            let items = stack.map { stack in viewModel.items.filter { stack.members.contains($0.id) } }
+                ?? viewModel.itemsForDrag(startingAt: item.id)
+            return items.compactMap {
+                guard case .file(let url) = $0.content else { return nil }
+                return ($0.id, url)
+            }
+        }
+
+        private func appendFileActions(to menu: NSMenu) {
+            guard !fileItems.isEmpty else { return }
+            menu.addItem(.separator())
+            for (title, action) in [("Show in Finder", #selector(revealFiles)), ("Copy Path", #selector(copyPaths))] {
+                let entry = NSMenuItem(title: title, action: action, keyEquivalent: "")
+                entry.target = self
+                menu.addItem(entry)
+            }
+            for (title, move) in [("Copy to", false), ("Move to", true)] {
+                let submenu = NSMenu(title: title)
+                for bookmark in UserDefaults.standard.array(forKey: "recentFileDestinations") as? [Data] ?? [] {
+                    var stale = false
+                    guard let url = try? URL(resolvingBookmarkData: bookmark, options: [.withSecurityScope, .withoutUI],
+                                             relativeTo: nil, bookmarkDataIsStale: &stale) else { continue }
+                    let entry = NSMenuItem(title: url.lastPathComponent, action: #selector(transferFiles(_:)), keyEquivalent: "")
+                    entry.toolTip = url.path
+                    entry.target = self
+                    entry.representedObject = url
+                    entry.tag = move ? 1 : 0
+                    submenu.addItem(entry)
+                }
+                if !submenu.items.isEmpty { submenu.addItem(.separator()) }
+                let choose = NSMenuItem(title: "Choose Folder…", action: #selector(transferFiles(_:)), keyEquivalent: "")
+                choose.target = self
+                choose.tag = move ? 1 : 0
+                submenu.addItem(choose)
+                let entry = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+                entry.submenu = submenu
+                menu.addItem(entry)
+            }
+        }
+
+        @objc private func revealFiles() {
+            NSWorkspace.shared.activateFileViewerSelecting(fileItems.map(\.url))
+        }
+
+        @objc private func copyPaths() {
+            let paths = fileItems.map { $0.url.path }.joined(separator: "\n")
+            guard !paths.isEmpty else { return }
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(paths, forType: .string)
+        }
+
+        @objc private func transferFiles(_ sender: NSMenuItem) {
+            let files = fileItems
+            guard !files.isEmpty else { return }
+            let destination: URL
+            if let recent = sender.representedObject as? URL {
+                destination = recent
+            } else {
+                let picker = NSOpenPanel()
+                picker.canChooseFiles = false
+                picker.canChooseDirectories = true
+                picker.canCreateDirectories = true
+                picker.prompt = sender.tag == 1 ? "Move" : "Copy"
+                guard picker.runModal() == .OK, let selected = picker.url else { return }
+                destination = selected
+            }
+
+            let accessing = destination.startAccessingSecurityScopedResource()
+            defer { if accessing { destination.stopAccessingSecurityScopedResource() } }
+            let move = sender.tag == 1
+            var moved: [UUID: URL] = [:]
+            var transferred = false
+            var errors: [String] = []
+            for file in files {
+                let accessingSource = file.url.startAccessingSecurityScopedResource()
+                defer { if accessingSource { file.url.stopAccessingSecurityScopedResource() } }
+                let target = destination.appendingPathComponent(file.url.lastPathComponent)
+                do {
+                    if move {
+                        try FileManager.default.moveItem(at: file.url, to: target)
+                        moved[file.id] = target
+                    } else {
+                        try FileManager.default.copyItem(at: file.url, to: target)
+                    }
+                    transferred = true
+                } catch {
+                    errors.append("\(file.url.lastPathComponent): \(error.localizedDescription)")
+                }
+            }
+            if !moved.isEmpty {
+                viewModel?.finishFileMove(itemIDs: Set(moved.keys),
+                                          references: moved.mapValues { $0 as NSURL },
+                                          keepItems: PreferencesStore.shared.keepItemsAfterDrag)
+            }
+            if transferred, let bookmark = try? destination.bookmarkData(options: .withSecurityScope) {
+                let defaults = UserDefaults.standard
+                let recent = defaults.array(forKey: "recentFileDestinations") as? [Data] ?? []
+                let previous = recent.filter {
+                    var stale = false
+                    let url = try? URL(resolvingBookmarkData: $0, options: [.withSecurityScope, .withoutUI],
+                                       relativeTo: nil, bookmarkDataIsStale: &stale)
+                    return url?.standardizedFileURL != destination.standardizedFileURL
+                }
+                defaults.set(Array(([bookmark] + previous).prefix(5)), forKey: "recentFileDestinations")
+            }
+            if !errors.isEmpty {
+                let alert = NSAlert()
+                alert.messageText = move ? "Some files couldn’t be moved" : "Some files couldn’t be copied"
+                alert.informativeText = errors.joined(separator: "\n")
+                alert.runModal()
+            }
         }
 
         @objc private func splitStack() { if let stack { viewModel?.splitStack(stack.id) } }
