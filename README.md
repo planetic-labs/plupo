@@ -115,6 +115,10 @@ In **Preferences → Monitoring**, use **Add Folder…** under **Folder Monitori
 
 Select one or more files in Finder and choose **Share → Add to Plupo**. Plupo adds the files to the shelf as soon as you choose the action. If the action is hidden, enable it under **More…** in the Share menu.
 
+### Add files with a Finder Quick Action
+
+Choose **Install Finder Quick Action…** in Plupo’s menu bar and confirm the installation. Then select one or more files or folders in Finder, right-click, and choose **Quick Actions → Add to Plupo**. If it is hidden, use **Quick Actions → Customize…** to enable it.
+
 ### Add files from Terminal
 
 Use macOS’s `open` command to add files or folders to the shelf:

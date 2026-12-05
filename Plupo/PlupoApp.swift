@@ -70,6 +70,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         menu.addItem(NSMenuItem(title: "Add from Clipboard", action: #selector(addFromClipboard), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "Restore Last Removed", action: #selector(restoreLastRemoved), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "Remember Shelf Between Launches", action: #selector(toggleSavedShelf), keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: "Install Finder Quick Action…", action: #selector(installFinderQuickAction), keyEquivalent: ""))
         menu.addItem(NSMenuItem.separator())
         menu.addItem(NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "Preferences...", action: #selector(showPreferences), keyEquivalent: ","))
@@ -146,6 +147,25 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     @objc func restoreLastRemoved() {
         let manager = WindowManager.shared
         if manager.shelfViewModel.restoreLastRemoved() { manager.showShelfWindow() }
+    }
+
+    @objc func installFinderQuickAction() {
+        guard let workflow = Bundle.main.url(forResource: "Add to Plupo", withExtension: "workflow"),
+              let installer = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.AutomatorInstaller") else {
+            showQuickActionInstallError()
+            return
+        }
+        NSWorkspace.shared.open([workflow], withApplicationAt: installer, configuration: .init()) { _, error in
+            guard error != nil else { return }
+            Task { @MainActor in self.showQuickActionInstallError() }
+        }
+    }
+
+    private func showQuickActionInstallError() {
+        let alert = NSAlert()
+        alert.messageText = "Could not open the Finder Quick Action installer"
+        alert.informativeText = "You can still add selected files from Finder using Share → Add to Plupo."
+        alert.runModal()
     }
 
     @objc func showPreferences() {
