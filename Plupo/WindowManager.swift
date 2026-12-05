@@ -41,8 +41,10 @@ class WindowManager: NSObject {
     
     private func setupPreferencesObserver() {
         shelfViewModel.onItemsChanged = { [weak self] in
-            self?.updateShelfPosition()
-            self?.scheduleAutoHide()
+            guard let self else { return }
+            if self.shelfViewModel.items.isEmpty { self.shelfViewModel.isCollapsed = false }
+            self.updateShelfPosition()
+            self.scheduleAutoHide()
         }
         shelfViewModel.onDropStarted = { [weak self] in self?.cancelAutoHide() }
         shelfViewModel.onDropFinished = { [weak self] in
@@ -243,11 +245,32 @@ class WindowManager: NSObject {
         dismissPointerShelf()
         cancelAutoHide()
         visibility.desiredVisible = false
+        shelfViewModel.isCollapsed = false
         updateShelfPosition()
     }
 
     func toggleShelfWindow() {
+        if shelfViewModel.isCollapsed {
+            expandShelf()
+            return
+        }
         visibility.desiredVisible ? hideShelfWindow() : showShelfWindow()
+    }
+
+    func minimizeShelf() {
+        guard !shelfViewModel.items.isEmpty else {
+            hideShelfWindow()
+            return
+        }
+        disarmDragEdge()
+        visibility.desiredVisible = true
+        shelfViewModel.isCollapsed = true
+        updateShelfPosition()
+    }
+
+    func expandShelf() {
+        shelfViewModel.isCollapsed = false
+        updateShelfPosition()
     }
 
     private func dismissPointerShelf() {
@@ -336,9 +359,11 @@ class WindowManager: NSObject {
         let showPanel = visibility.desiredVisible || fnShelfVisible
         if showPanel && shelfPanel == nil { createShelfPanel() }
         guard let panel = shelfPanel else { return }
-        let target = getTargetFrame(for: getActiveScreen(), isVisibleState: showPanel)
+        let collapsed = showPanel && shelfViewModel.isCollapsed
+        let screen = collapsed ? panel.screen ?? getActiveScreen() : getActiveScreen()
+        let target = getTargetFrame(for: screen, isVisibleState: showPanel, collapsed: collapsed)
         if showPanel && !panel.isVisible { panel.orderFrontRegardless() }
-        if !showPanel && panel.isKeyWindow { panel.resignKey() }
+        if (!showPanel || collapsed) && panel.isKeyWindow { panel.resignKey() }
         let alpha: CGFloat = showPanel ? 1 : 0
         guard panel.frame != target || panel.alphaValue != alpha else { return }
         isAnimating = true
@@ -355,7 +380,7 @@ class WindowManager: NSObject {
     }
 
     // Calculates the window frame based on active screen and settings
-    private func getTargetFrame(for screen: NSScreen, isVisibleState: Bool) -> NSRect {
+    private func getTargetFrame(for screen: NSScreen, isVisibleState: Bool, collapsed: Bool = false) -> NSRect {
         let prefs = PreferencesStore.shared
         let screenFrame = screen.visibleFrame
         
@@ -388,6 +413,14 @@ class WindowManager: NSObject {
             }
         }
 
+        if collapsed {
+            let width: CGFloat = 22
+            let height: CGFloat = 74
+            let edge = prefs.position == .left ? screenFrame.minX : screenFrame.maxX - width
+            let center = y + windowHeight / 2
+            let origin = max(screenFrame.minY, min(center - height / 2, screenFrame.maxY - height))
+            return NSRect(x: edge, y: origin, width: width, height: height)
+        }
         return NSRect(x: x, y: y, width: windowWidth, height: windowHeight)
     }
     
@@ -469,7 +502,7 @@ private final class ShelfKeyboardPanel: NSPanel {
     override var canBecomeKey: Bool { true }
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        guard isKeyWindow, alphaValue > 0, let shelf,
+        guard isKeyWindow, alphaValue > 0, let shelf, !shelf.isCollapsed,
               event.modifierFlags.intersection([.command, .control, .option, .shift]) == .command else {
             return super.performKeyEquivalent(with: event)
         }

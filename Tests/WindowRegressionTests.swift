@@ -43,6 +43,13 @@ struct WindowRegressionTests {
                "The shelf must accept the test drop")
         try await settle()
         expect(panel.frame.width == 150, "Adding the first item must expand the shelf")
+        manager.minimizeShelf()
+        try await settle()
+        expect(panel.frame.width == 22 && panel.alphaValue == 1 && manager.shelfViewModel.items.count == 1,
+               "Minimizing a populated shelf must show a handle and preserve the cards")
+        manager.expandShelf()
+        try await settle()
+        expect(panel.frame.width == 150 && panel.alphaValue == 1, "Expanding the handle must reopen the shelf")
         manager.shelfViewModel.clearAll()
         try await settle()
         expect(panel.frame.width == 64, "Removing the last item must restore the compact width")

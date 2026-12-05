@@ -26,6 +26,18 @@ struct ShelfView: View {
                     .foregroundStyle(isTargeted ? Color.accentColor : Color.primary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .accessibilityLabel("Drop onto Plupo")
+            } else if viewModel.isCollapsed {
+                Button {
+                    WindowManager.shared.expandShelf()
+                } label: {
+                    Image(systemName: prefs.position == .left ? "chevron.right" : "chevron.left")
+                        .font(.system(size: 10, weight: .semibold))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Expand Plupo Shelf")
+                .help("Expand Plupo Shelf")
             } else {
                 VStack(spacing: 0) {
                     // Header (App Name / Controls)
@@ -215,7 +227,7 @@ struct ShelfView: View {
             
             // Hide Panel Button
             Button(action: {
-                WindowManager.shared.hideShelfWindow()
+                WindowManager.shared.minimizeShelf()
             }) {
                 Image(systemName: "chevron.right.2")
                     .font(.system(size: 11))

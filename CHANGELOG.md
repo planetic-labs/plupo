@@ -14,6 +14,7 @@
 - **Manage selected cards together.** Lock, unlock, or remove multiple selected cards from the shelf.
 - **Create ZIP archives.** Pack shelf items, including screenshots, into a ZIP and drag the resulting archive to its destination.
 - **Share from the shelf.** Send a card, stack, or selection with the macOS sharing menu.
+- **Collapse the shelf to an edge handle.** Minimize a populated shelf to a slim handle and click it to reopen your cards.
 
 ## 0.1.10
 

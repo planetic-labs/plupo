@@ -21,6 +21,7 @@ class ShelfViewModel: ObservableObject {
 
     @Published private(set) var stacks: [Stack] = []
     @Published private(set) var expandedStacks = Set<UUID>()
+    @Published var isCollapsed = false
 
     func toggleStack(_ id: UUID) {
         if expandedStacks.remove(id) == nil { expandedStacks.insert(id) }
