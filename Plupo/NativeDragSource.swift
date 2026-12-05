@@ -126,7 +126,55 @@ struct NativeDragSource: NSViewRepresentable {
                 menu.addItem(entry)
             }
             appendFileActions(to: menu)
+            if case .file(let file) = item.content {
+                appendOpenWith(to: menu, file: file)
+            }
             return menu
+        }
+
+        private func appendOpenWith(to menu: NSMenu, file: URL) {
+            let workspace = NSWorkspace.shared
+            let defaultApp = workspace.urlForApplication(toOpen: file)
+            let alternatives = workspace.urlsForApplications(toOpen: file).sorted {
+                FileManager.default.displayName(atPath: $0.path)
+                    .localizedStandardCompare(FileManager.default.displayName(atPath: $1.path)) == .orderedAscending
+            }
+            let apps = (defaultApp.map { [$0] } ?? []) + alternatives
+            guard !apps.isEmpty else { return }
+
+            let submenu = NSMenu(title: "Open With")
+            var seen = Set<URL>()
+            for app in apps where seen.insert(app.standardizedFileURL).inserted {
+                let name = FileManager.default.displayName(atPath: app.path)
+                let title = app == defaultApp ? "\(name) (Default)" : name
+                let entry = NSMenuItem(title: title, action: #selector(openWith(_:)), keyEquivalent: "")
+                entry.target = self
+                entry.representedObject = app
+                entry.toolTip = app.path
+                let icon = workspace.icon(forFile: app.path)
+                icon.size = NSSize(width: 16, height: 16)
+                entry.image = icon
+                submenu.addItem(entry)
+            }
+            let entry = NSMenuItem(title: "Open With", action: nil, keyEquivalent: "")
+            entry.submenu = submenu
+            menu.insertItem(entry, at: 2)
+        }
+
+        @objc private func openWith(_ sender: NSMenuItem) {
+            guard let item, case .file(let file) = item.content,
+                  let app = sender.representedObject as? URL else { return }
+            let accessing = file.startAccessingSecurityScopedResource()
+            NSWorkspace.shared.open([file], withApplicationAt: app, configuration: .init()) { _, error in
+                if accessing { file.stopAccessingSecurityScopedResource() }
+                guard let error else { return }
+                Task { @MainActor in
+                    let alert = NSAlert()
+                    alert.messageText = "Could not open \(file.lastPathComponent)"
+                    alert.informativeText = error.localizedDescription
+                    alert.runModal()
+                }
+            }
         }
 
         private var fileItems: [(id: UUID, url: URL)] {

@@ -8,6 +8,7 @@
 - **Keyboard controls on the shelf.** Use ⌘A to select all cards, ⌘C to copy the selection, and ⌘V to add clipboard contents.
 - **Monitor multiple folders.** Give each folder its own extension filter and keep a separate screenshot folder.
 - **Add files from Finder Quick Actions.** Install **Add to Plupo** from the menu bar to send selected files and folders straight to the shelf.
+- **Open files with another app.** Choose a compatible app from the file’s **Open With** menu.
 
 ## 0.1.10
 
