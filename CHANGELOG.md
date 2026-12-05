@@ -17,6 +17,7 @@
 - **Collapse the shelf to an edge handle.** Minimize a populated shelf to a slim handle and click it to reopen your cards.
 - **Rename a file from the shelf.** Use **Rename…** to change the original filename in place.
 - **Group monitored arrivals.** Files that arrive close together form a stack. Enable **Keep all arrivals in one stack** for a watched folder to keep adding to its stack across batches.
+- **Copy new screenshots automatically.** Enable clipboard copying in **Preferences → Monitoring**.
 
 ## 0.1.10
 

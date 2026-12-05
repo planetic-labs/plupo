@@ -123,6 +123,8 @@ struct PreferencesView: View {
                                 set: { screenshots.setEnabled($0) }
                             ))
                             .disabled(screenshots.folder == nil)
+                            Toggle("Copy new screenshots to the clipboard", isOn: $prefs.copyNewScreenshots)
+                                .disabled(!screenshots.isMonitoring)
 
                             HStack {
                                 Button(screenshots.folder == nil ? "Choose Folder…" : "Change Folder…") {

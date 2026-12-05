@@ -64,6 +64,10 @@ class PreferencesStore: ObservableObject {
     
     private let defaults = UserDefaults.standard
 
+    @Published var copyNewScreenshots = UserDefaults.standard.bool(forKey: "copyNewScreenshots") {
+        didSet { defaults.set(copyNewScreenshots, forKey: "copyNewScreenshots") }
+    }
+
     @Published var shelfSortOrder = UserDefaults.standard.string(forKey: "shelfSortOrder")
         .flatMap(ShelfSortOrder.init(rawValue:)) ?? .oldestFirst {
         didSet { defaults.set(shelfSortOrder.rawValue, forKey: "shelfSortOrder") }

@@ -258,7 +258,17 @@ final class ScreenshotMonitor: ObservableObject {
                 }
             }
             if screenshotsOnly {
-                if !imported.isEmpty {
+                if let latest = imported.last {
+                    if PreferencesStore.shared.copyNewScreenshots,
+                       case .image(let data, _) = latest.content,
+                       let source = CGImageSourceCreateWithData(data as CFData, nil),
+                       let type = CGImageSourceGetType(source) {
+                        let entry = NSPasteboardItem()
+                        if entry.setData(data, forType: NSPasteboard.PasteboardType(type as String)) {
+                            NSPasteboard.general.clearContents()
+                            NSPasteboard.general.writeObjects([entry])
+                        }
+                    }
                     detectedScreenshot = true
                     onImport(imported)
                 }
