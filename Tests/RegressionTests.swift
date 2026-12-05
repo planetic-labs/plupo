@@ -221,6 +221,27 @@ struct RegressionTests {
         expect(clipboardShelf.items.isEmpty && clipboardShelf.restoreLastRemoved() && clipboardShelf.items.count == 2,
                "Remove Selected must be restorable as one batch")
 
+        let archiveRoot = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: archiveRoot) }
+        let sources = try ["First", "Second"].map { name in
+            let folder = archiveRoot.appendingPathComponent(name)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let file = folder.appendingPathComponent("Report.txt")
+            try Data(name.utf8).write(to: file)
+            return file
+        }
+        let archive = try PlupoTemporaryFiles.createZIP(from: sources, in: archiveRoot.appendingPathComponent("Output"))
+        let extracted = archiveRoot.appendingPathComponent("Extracted")
+        let unzip = Process()
+        unzip.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
+        unzip.arguments = ["-q", archive.path, "-d", extracted.path]
+        try unzip.run()
+        unzip.waitUntilExit()
+        let archivedNames = try FileManager.default.contentsOfDirectory(atPath: extracted.path).sorted()
+        expect(unzip.terminationStatus == 0 && archivedNames == ["Report 2.txt", "Report.txt"],
+               "ZIP must preserve both files when names collide")
+        expect(sources.allSatisfy { FileManager.default.fileExists(atPath: $0.path) },
+               "ZIP creation must preserve the original files")
         print("Passed \(checks) regression checks")
     }
 }

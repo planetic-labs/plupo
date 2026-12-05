@@ -117,6 +117,7 @@ struct NativeDragSource: NSViewRepresentable {
                 entry.target = self
                 menu.addItem(entry)
                 appendFileActions(to: menu)
+                appendZIPAction(to: menu)
                 return menu
             }
             for (title, action) in [(item.isLocked ? "Unlock Item" : "Lock Item", #selector(toggleLock)),
@@ -127,6 +128,7 @@ struct NativeDragSource: NSViewRepresentable {
             }
             appendSelectionActions(to: menu, clickedID: item.id)
             appendFileActions(to: menu)
+            appendZIPAction(to: menu)
             if case .file(let file) = item.content {
                 appendOpenWith(to: menu, file: file)
             }
@@ -198,11 +200,13 @@ struct NativeDragSource: NSViewRepresentable {
             }
         }
 
-        private var fileItems: [(id: UUID, url: URL)] {
+        private var contextItems: [ShelfItem] {
             guard let item, let viewModel else { return [] }
-            let items = stack.map { stack in viewModel.items.filter { stack.members.contains($0.id) } }
-                ?? viewModel.itemsForDrag(startingAt: item.id)
-            return items.compactMap {
+            return stack.map { viewModel.stackItems($0) } ?? viewModel.itemsForDrag(startingAt: item.id)
+        }
+
+        private var fileItems: [(id: UUID, url: URL)] {
+            contextItems.compactMap {
                 guard case .file(let url) = $0.content else { return nil }
                 return ($0.id, url)
             }
@@ -237,6 +241,44 @@ struct NativeDragSource: NSViewRepresentable {
                 let entry = NSMenuItem(title: title, action: nil, keyEquivalent: "")
                 entry.submenu = submenu
                 menu.addItem(entry)
+            }
+        }
+
+        private func appendZIPAction(to menu: NSMenu) {
+            guard !contextItems.isEmpty else { return }
+            let zip = NSMenuItem(title: "Create ZIP", action: #selector(createZIP), keyEquivalent: "")
+            zip.target = self
+            menu.addItem(zip)
+        }
+
+        @objc private func createZIP() {
+            let items = contextItems
+            guard !items.isEmpty else { return }
+            let folder = PlupoTemporaryFiles.directory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+            Task {
+                do {
+                    let sources = try items.map { item -> URL in
+                        let source: URL?
+                        if case .link(let link, _) = item.content {
+                            let data = try PropertyListSerialization.data(fromPropertyList: ["URL": link.absoluteString],
+                                                                          format: .xml, options: 0)
+                            source = PlupoTemporaryFiles.writeExport(data, itemID: item.id, fileName: "Link.webloc")
+                        } else {
+                            source = item.exportURL
+                        }
+                        guard let source else { throw CocoaError(.fileWriteUnknown) }
+                        return source
+                    }
+                    let archive = try await Task.detached(priority: .userInitiated) {
+                        try PlupoTemporaryFiles.createZIP(from: sources, in: folder)
+                    }.value
+                    WindowManager.shared.addOpenedFiles([archive])
+                } catch {
+                    let alert = NSAlert()
+                    alert.messageText = "Could not create ZIP"
+                    alert.informativeText = error.localizedDescription
+                    alert.runModal()
+                }
             }
         }
 

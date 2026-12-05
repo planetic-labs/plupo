@@ -12,6 +12,7 @@
 - **Sort the shelf.** Order cards by name, type, size, or when they were added. Stacks stay together.
 - **Keep items for one drag.** Hold ⇧ as you drop items into another app to keep their cards on the shelf.
 - **Manage selected cards together.** Lock, unlock, or remove multiple selected cards from the shelf.
+- **Create ZIP archives.** Pack shelf items, including screenshots, into a ZIP and drag the resulting archive to its destination.
 
 ## 0.1.10
 

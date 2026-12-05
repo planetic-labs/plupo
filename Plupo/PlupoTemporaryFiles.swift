@@ -35,4 +35,46 @@ enum PlupoTemporaryFiles {
     static func cleanup() {
         try? FileManager.default.removeItem(at: directory)
     }
+
+    nonisolated static func createZIP(from sources: [URL], in folder: URL) throws -> URL {
+        let files = FileManager.default
+        try files.createDirectory(at: folder, withIntermediateDirectories: true,
+                                  attributes: [.posixPermissions: 0o700])
+        let contents = folder.appendingPathComponent("Contents", isDirectory: true)
+        let archive = folder.appendingPathComponent("Archive.zip")
+        do {
+            try files.createDirectory(at: contents, withIntermediateDirectories: false)
+            defer { try? files.removeItem(at: contents) }
+            var usedNames = Set<String>()
+            for source in sources {
+                let accessing = source.startAccessingSecurityScopedResource()
+                defer { if accessing { source.stopAccessingSecurityScopedResource() } }
+                let original = source.lastPathComponent
+                guard !original.isEmpty, original != ".", original != "..", !original.contains("/") else {
+                    throw CocoaError(.fileReadInvalidFileName)
+                }
+                let ext = (original as NSString).pathExtension
+                let stem = (original as NSString).deletingPathExtension
+                var name = original
+                var suffix = 2
+                while !usedNames.insert(name.precomposedStringWithCanonicalMapping.lowercased()).inserted {
+                    name = "\(stem) \(suffix)" + (ext.isEmpty ? "" : ".\(ext)")
+                    suffix += 1
+                }
+                try files.copyItem(at: source, to: contents.appendingPathComponent(name))
+            }
+            let zipper = Process()
+            zipper.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
+            zipper.arguments = ["-c", "-k", "--norsrc", contents.path, archive.path]
+            zipper.standardError = FileHandle.nullDevice
+            try zipper.run()
+            zipper.waitUntilExit()
+            guard zipper.terminationStatus == 0 else { throw CocoaError(.fileWriteUnknown) }
+            try files.setAttributes([.posixPermissions: 0o600], ofItemAtPath: archive.path)
+            return archive
+        } catch {
+            try? files.removeItem(at: folder)
+            throw error
+        }
+    }
 }
