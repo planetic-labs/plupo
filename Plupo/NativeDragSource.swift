@@ -25,6 +25,7 @@ struct NativeDragSource: NSViewRepresentable {
         private var draggedIDs = Set<UUID>()
         private var extendsSelection = false
         private var canMoveOriginals = false
+        private var sharingPicker: NSSharingServicePicker?
         private var fileReferences: [UUID: NSURL] = [:]
 
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
@@ -116,6 +117,7 @@ struct NativeDragSource: NSViewRepresentable {
                 let entry = NSMenuItem(title: "Split Stack", action: #selector(splitStack), keyEquivalent: "")
                 entry.target = self
                 menu.addItem(entry)
+                appendShareAction(to: menu)
                 appendFileActions(to: menu)
                 appendZIPAction(to: menu)
                 return menu
@@ -127,12 +129,31 @@ struct NativeDragSource: NSViewRepresentable {
                 menu.addItem(entry)
             }
             appendSelectionActions(to: menu, clickedID: item.id)
+            appendShareAction(to: menu)
             appendFileActions(to: menu)
             appendZIPAction(to: menu)
             if case .file(let file) = item.content {
                 appendOpenWith(to: menu, file: file)
             }
             return menu
+        }
+
+        private func appendShareAction(to menu: NSMenu) {
+            let entry = NSMenuItem(title: "Share…", action: #selector(shareItems), keyEquivalent: "")
+            entry.target = self
+            menu.addItem(entry)
+        }
+
+        @objc private func shareItems() {
+            guard window != nil else { return }
+            let payload: [Any] = contextItems.compactMap { item -> Any? in
+                if case .text(let text) = item.content { return text }
+                return item.exportURL
+            }
+            guard !payload.isEmpty else { return }
+            let picker = NSSharingServicePicker(items: payload)
+            sharingPicker = picker
+            picker.show(relativeTo: bounds, of: self, preferredEdge: .minY)
         }
 
         private func appendSelectionActions(to menu: NSMenu, clickedID: UUID) {
