@@ -10,6 +10,7 @@
 - **Add files from Finder Quick Actions.** Install **Add to Plupo** from the menu bar to send selected files and folders straight to the shelf.
 - **Open files with another app.** Choose a compatible app from the file’s **Open With** menu.
 - **Sort the shelf.** Order cards by name, type, size, or when they were added. Stacks stay together.
+- **Keep items for one drag.** Hold ⇧ as you drop items into another app to keep their cards on the shelf.
 
 ## 0.1.10
 

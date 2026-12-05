@@ -97,7 +97,7 @@ struct NativeDragSource: NSViewRepresentable {
         }
 
         func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
-            let keepItems = PreferencesStore.shared.keepItemsAfterDrag
+            let keepItems = PreferencesStore.shared.keepItemsAfterDrag || NSEvent.modifierFlags.contains(.shift)
             if operation.contains(.move) {
                 viewModel?.finishFileMove(itemIDs: draggedIDs, references: fileReferences, keepItems: keepItems)
             } else {

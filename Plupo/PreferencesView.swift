@@ -364,6 +364,7 @@ struct PreferencesView: View {
                     fixedBindingRow("Select multiple cards", "⌘-click")
                     fixedBindingRow("Move original files", "⌘ during drag")
                     fixedBindingRow("Copy files", "⌥ during drag")
+                    fixedBindingRow("Keep items on shelf", "⇧ at drop")
                 }
                 .padding(8)
             }
