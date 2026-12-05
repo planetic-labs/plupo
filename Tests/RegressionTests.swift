@@ -70,6 +70,21 @@ struct RegressionTests {
                "Newest first must preserve order within the stack")
         expect(sortModel.items.map(\.title) == ["One.pdf", "Two.pdf", "Alpha"],
                "Display sorting must preserve stored order")
+        let folderShelf = ShelfViewModel()
+        let first = ShelfItem(content: .text("Folder first"))
+        let unrelated = ShelfItem(content: .text("Other folder"))
+        let secondArrival = ShelfItem(content: .text("Folder second"))
+        let previous = folderShelf.addItemsToFolderStack([first], continuing: [])
+        folderShelf.addItems([unrelated])
+        let continued = folderShelf.addItemsToFolderStack([secondArrival], continuing: previous)
+        expect(folderShelf.stacks.first?.members == [first.id, secondArrival.id],
+               "Later folder arrivals must join their original stack")
+        expect(folderShelf.displayItems(sortedBy: .oldestFirst).map(\.id) == [first.id, secondArrival.id, unrelated.id],
+               "A continued folder stack must render together despite interleaved arrivals")
+        if let stack = folderShelf.stacks.first { folderShelf.splitStack(stack.id) }
+        let fresh = ShelfItem(content: .text("After split"))
+        expect(folderShelf.addItemsToFolderStack([fresh], continuing: continued) == [fresh.id],
+               "Splitting a folder stack must start a fresh group on the next arrival")
         let sizeModel = ShelfViewModel()
         sizeModel.addItems([
             ShelfItem(content: .text("Small")),

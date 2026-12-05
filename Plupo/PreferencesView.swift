@@ -446,6 +446,7 @@ private struct MonitoredFolderSettings: View {
             Text("Separate extensions with commas, for example pdf, png.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            Toggle("Keep all arrivals in one stack", isOn: $monitor.useSingleStack)
             if let error = monitor.errorMessage {
                 Text(error).font(.caption).foregroundStyle(.red)
             }

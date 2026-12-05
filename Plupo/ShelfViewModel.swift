@@ -139,9 +139,28 @@ class ShelfViewModel: ObservableObject {
         onItemsChanged?()
     }
 
-    func addItems(_ newItems: [ShelfItem]) {
+    func addItems(_ newItems: [ShelfItem], asStack: Bool = false) {
         items.append(contentsOf: newItems)
+        if asStack && newItems.count > 1 {
+            stacks.append(Stack(id: UUID(), members: newItems.map(\.id)))
+        }
         onItemsChanged?()
+    }
+
+    func addItemsToFolderStack(_ newItems: [ShelfItem], continuing previousIDs: [UUID]) -> [UUID] {
+        let previous = Set(previousIDs)
+        let remaining = items.map(\.id).filter { previous.contains($0) }
+        let existing = stacks.firstIndex { $0.members.count == remaining.count && Set($0.members) == Set(remaining) }
+        let singleton = remaining.count == 1 && !stacks.contains { $0.members.contains(remaining[0]) }
+        let members = (existing != nil || singleton ? remaining : []) + newItems.map(\.id)
+        items.append(contentsOf: newItems)
+        if let existing {
+            stacks[existing] = Stack(id: stacks[existing].id, members: members)
+        } else if members.count > 1 {
+            stacks.append(Stack(id: UUID(), members: members))
+        }
+        onItemsChanged?()
+        return members
     }
 
     func renameFile(_ id: UUID, to name: String) throws -> URL? {

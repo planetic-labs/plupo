@@ -48,10 +48,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        savedShelf.close()
-        ShelfShortcut.shared.stop()
         FolderMonitors.shared.stop()
         ScreenshotMonitor.shared.stop()
+        savedShelf.close()
+        ShelfShortcut.shared.stop()
         DragDetector.shared.stopMonitoring()
         PlupoTemporaryFiles.cleanup()
     }

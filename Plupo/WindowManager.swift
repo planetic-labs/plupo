@@ -215,9 +215,15 @@ class WindowManager: NSObject {
         showShelfWindow()
     }
 
-    func addMonitoredItems(_ items: [ShelfItem]) {
-        shelfViewModel.addItems(items)
+    func addMonitoredItems(_ items: [ShelfItem], asStack: Bool = false) {
+        shelfViewModel.addItems(items, asStack: asStack)
         showShelfWindow()
+    }
+
+    func addToMonitoredFolderStack(_ items: [ShelfItem], continuing previousIDs: [UUID]) -> [UUID] {
+        let members = shelfViewModel.addItemsToFolderStack(items, continuing: previousIDs)
+        showShelfWindow()
+        return members
     }
 
     func showShelfWindow() {

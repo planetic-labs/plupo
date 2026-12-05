@@ -7,8 +7,14 @@ final class ScreenshotMonitor: ObservableObject {
         WindowManager.shared.addMonitoredItems(screenshots)
     }
 
-    static let downloads = ScreenshotMonitor(screenshotsOnly: false) { files in
-        WindowManager.shared.addMonitoredItems(files)
+    static let downloads = folderMonitor()
+
+    static func folderMonitor(id: UUID? = nil) -> ScreenshotMonitor {
+        ScreenshotMonitor(screenshotsOnly: false, folderID: id, onGroupedImport: { files, previous in
+            WindowManager.shared.addToMonitoredFolderStack(files, continuing: previous)
+        }) { files in
+            WindowManager.shared.addMonitoredItems(files, asStack: true)
+        }
     }
 
     @Published private(set) var folder: URL?
@@ -19,11 +25,19 @@ final class ScreenshotMonitor: ObservableObject {
     @Published var extensions = "" {
         didSet { defaults.set(extensions, forKey: "\(bookmarkKey).extensions") }
     }
+    @Published var useSingleStack = false {
+        didSet {
+            defaults.set(useSingleStack, forKey: "\(bookmarkKey).singleStack")
+            if !useSingleStack { defaults.removeObject(forKey: stackMembersKey) }
+        }
+    }
 
     private let folderID: UUID?
     private let screenshotsOnly: Bool
     private let defaults: UserDefaults
     private let onImport: ([ShelfItem]) -> Void
+    private let onGroupedImport: (([ShelfItem], [UUID]) -> [UUID])?
+    private var stackMembersKey: String { "\(bookmarkKey).stackMembers" }
     private var bookmarkKey: String {
         if let folderID { return "monitoredFolderBookmark.\(folderID)" }
         return screenshotsOnly ? "screenshotFolderBookmark" : "monitoredFolderBookmark"
@@ -38,21 +52,27 @@ final class ScreenshotMonitor: ObservableObject {
     private var pendingFiles: [URL: Date] = [:]
     private var importedURLs = Set<URL>()
     private var fileSnapshots: [URL: FileSnapshot] = [:]
+    private var readyBatch: [ShelfItem] = []
+    private var batchDeadline: Date?
 
     private struct FileSnapshot: Equatable {
         let size: Int
         let modified: Date?
     }
 
-    init(defaults: UserDefaults = .standard, screenshotsOnly: Bool = true, folderID: UUID? = nil, onImport: @escaping ([ShelfItem]) -> Void) {
+    init(defaults: UserDefaults = .standard, screenshotsOnly: Bool = true, folderID: UUID? = nil,
+         onGroupedImport: (([ShelfItem], [UUID]) -> [UUID])? = nil,
+         onImport: @escaping ([ShelfItem]) -> Void) {
         self.folderID = folderID
         self.screenshotsOnly = screenshotsOnly
         self.defaults = defaults
         self.onImport = onImport
+        self.onGroupedImport = onGroupedImport
     }
 
     func restore() {
         extensions = defaults.string(forKey: "\(bookmarkKey).extensions") ?? ""
+        useSingleStack = defaults.bool(forKey: "\(bookmarkKey).singleStack")
         guard let bookmark = defaults.data(forKey: bookmarkKey) else { return }
         do {
             var stale = false
@@ -92,6 +112,9 @@ final class ScreenshotMonitor: ObservableObject {
                                    relativeTo: nil, bookmarkDataIsStale: &stale)
             defaults.set(bookmark, forKey: bookmarkKey)
             stop()
+            if folder.map({ !Self.sameFolder($0, resolved) }) ?? true {
+                defaults.removeObject(forKey: stackMembersKey)
+            }
             folder = resolved
             setEnabled(true)
             return true
@@ -136,6 +159,7 @@ final class ScreenshotMonitor: ObservableObject {
     func stop() {
         timer?.invalidate()
         timer = nil
+        flushBatch()
         if hasFolderAccess { folder?.stopAccessingSecurityScopedResource() }
         hasFolderAccess = false
         isMonitoring = false
@@ -143,6 +167,20 @@ final class ScreenshotMonitor: ObservableObject {
         pendingFiles.removeAll()
         fileSnapshots.removeAll()
         importedURLs.removeAll()
+    }
+
+    private func flushBatch() {
+        let batch = readyBatch
+        readyBatch = []
+        batchDeadline = nil
+        guard !batch.isEmpty else { return }
+        if useSingleStack, let onGroupedImport {
+            let previous = (defaults.stringArray(forKey: stackMembersKey) ?? []).compactMap(UUID.init(uuidString:))
+            let members = onGroupedImport(batch, previous)
+            defaults.set(members.map(\.uuidString), forKey: stackMembersKey)
+        } else {
+            onImport(batch)
+        }
     }
 
     func ignoreRename(to url: URL) {
@@ -155,8 +193,9 @@ final class ScreenshotMonitor: ObservableObject {
         stop()
         folder = nil
         extensions = ""
+        useSingleStack = false
         errorMessage = nil
-        for key in [bookmarkKey, enabledKey, "\(bookmarkKey).extensions"] {
+        for key in [bookmarkKey, enabledKey, "\(bookmarkKey).extensions", "\(bookmarkKey).singleStack", stackMembersKey] {
             defaults.removeObject(forKey: key)
         }
     }
@@ -218,9 +257,17 @@ final class ScreenshotMonitor: ObservableObject {
                     pendingFiles[url] = nil
                 }
             }
-            if !imported.isEmpty {
-                detectedScreenshot = screenshotsOnly
-                onImport(imported)
+            if screenshotsOnly {
+                if !imported.isEmpty {
+                    detectedScreenshot = true
+                    onImport(imported)
+                }
+            } else {
+                if !imported.isEmpty {
+                    readyBatch.append(contentsOf: imported)
+                    if batchDeadline == nil { batchDeadline = now.addingTimeInterval(0.8) }
+                }
+                if let batchDeadline, now >= batchDeadline { flushBatch() }
             }
         } catch {
             stop()
@@ -331,8 +378,6 @@ final class FolderMonitors: ObservableObject {
     }
 
     private func makeEntry(_ id: UUID) -> Entry {
-        Entry(id: id, monitor: ScreenshotMonitor(screenshotsOnly: false, folderID: id) { files in
-            WindowManager.shared.addMonitoredItems(files)
-        })
+        Entry(id: id, monitor: ScreenshotMonitor.folderMonitor(id: id))
     }
 }
