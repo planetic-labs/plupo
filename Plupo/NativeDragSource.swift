@@ -134,8 +134,54 @@ struct NativeDragSource: NSViewRepresentable {
             appendZIPAction(to: menu)
             if case .file(let file) = item.content {
                 appendOpenWith(to: menu, file: file)
+                let rename = NSMenuItem(title: "Rename…", action: #selector(renameFile), keyEquivalent: "")
+                rename.target = self
+                menu.insertItem(rename, at: 2)
             }
             return menu
+        }
+
+        @objc private func renameFile() {
+            guard let item, case .file(let file) = item.content else { return }
+            let alert = NSAlert()
+            alert.messageText = "Rename File"
+            let field = NSTextField(string: file.lastPathComponent)
+            field.frame.size.width = 280
+            alert.accessoryView = field
+            alert.window.initialFirstResponder = field
+            alert.addButton(withTitle: "Rename")
+            alert.addButton(withTitle: "Cancel")
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+            do {
+                let renamed: URL?
+                do {
+                    renamed = try viewModel?.renameFile(item.id, to: field.stringValue)
+                } catch let error as CocoaError where error.code == .fileWriteNoPermission || error.code == .fileReadNoPermission {
+                    let parent = file.deletingLastPathComponent()
+                    let picker = NSOpenPanel()
+                    picker.title = "Allow Access to the File’s Folder"
+                    picker.message = "Select the folder containing the file to allow Plupo to rename it."
+                    picker.directoryURL = parent
+                    picker.canChooseFiles = false
+                    picker.canChooseDirectories = true
+                    guard picker.runModal() == .OK, let folder = picker.url else { return }
+                    guard folder.resolvingSymlinksInPath().standardizedFileURL.path
+                        == parent.resolvingSymlinksInPath().standardizedFileURL.path else { throw error }
+                    let accessing = folder.startAccessingSecurityScopedResource()
+                    defer { if accessing { folder.stopAccessingSecurityScopedResource() } }
+                    renamed = try viewModel?.renameFile(item.id, to: field.stringValue)
+                }
+                if let renamed {
+                    for monitor in FolderMonitors.shared.monitors + [ScreenshotMonitor.shared] {
+                        monitor.ignoreRename(to: renamed)
+                    }
+                }
+            } catch {
+                let failure = NSAlert()
+                failure.messageText = "Could not rename the file"
+                failure.informativeText = error.localizedDescription
+                failure.runModal()
+            }
         }
 
         private func appendShareAction(to menu: NSMenu) {

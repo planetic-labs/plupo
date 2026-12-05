@@ -144,6 +144,24 @@ class ShelfViewModel: ObservableObject {
         onItemsChanged?()
     }
 
+    func renameFile(_ id: UUID, to name: String) throws -> URL? {
+        guard let index = items.firstIndex(where: { $0.id == id }),
+              case .file(let source) = items[index].content else { return nil }
+        guard !name.isEmpty, name != ".", name != "..", !name.contains("/"), !name.contains("\0") else {
+            throw CocoaError(.fileWriteInvalidFileName)
+        }
+        guard source.lastPathComponent != name else { return nil }
+        let destination = source.deletingLastPathComponent().appendingPathComponent(name)
+        let accessing = source.startAccessingSecurityScopedResource()
+        defer { if accessing { source.stopAccessingSecurityScopedResource() } }
+        try FileManager.default.moveItem(at: source, to: destination)
+        var renamed = ShelfItem(id: id, content: .file(destination))
+        renamed.isLocked = items[index].isLocked
+        items[index] = renamed
+        onItemsChanged?()
+        return destination
+    }
+
     func toggleLock(for item: ShelfItem, allItems: Bool = false) {
         guard let index = items.firstIndex(where: { $0.id == item.id }) else { return }
         let shouldLock = !items[index].isLocked

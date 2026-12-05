@@ -15,6 +15,7 @@
 - **Create ZIP archives.** Pack shelf items, including screenshots, into a ZIP and drag the resulting archive to its destination.
 - **Share from the shelf.** Send a card, stack, or selection with the macOS sharing menu.
 - **Collapse the shelf to an edge handle.** Minimize a populated shelf to a slim handle and click it to reopen your cards.
+- **Rename a file from the shelf.** Use **Rename…** to change the original filename in place.
 
 ## 0.1.10
 

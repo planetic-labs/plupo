@@ -145,6 +145,12 @@ final class ScreenshotMonitor: ObservableObject {
         importedURLs.removeAll()
     }
 
+    func ignoreRename(to url: URL) {
+        if isMonitoring, let folder, Self.sameFolder(folder, url.deletingLastPathComponent()) {
+            knownFiles.insert(folder.appendingPathComponent(url.lastPathComponent))
+        }
+    }
+
     func removeFolder() {
         stop()
         folder = nil
