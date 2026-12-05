@@ -125,12 +125,33 @@ struct NativeDragSource: NSViewRepresentable {
                 entry.target = self
                 menu.addItem(entry)
             }
+            appendSelectionActions(to: menu, clickedID: item.id)
             appendFileActions(to: menu)
             if case .file(let file) = item.content {
                 appendOpenWith(to: menu, file: file)
             }
             return menu
         }
+
+        private func appendSelectionActions(to menu: NSMenu, clickedID: UUID) {
+            guard let viewModel, viewModel.selectedIDs.contains(clickedID), viewModel.selectedIDs.count > 1 else { return }
+            let selected = viewModel.itemsForDrag(startingAt: clickedID)
+            menu.addItem(.separator())
+            let actions: [(String, Selector, Bool)] = [
+                ("Lock Selected", #selector(lockSelected), selected.contains { !$0.isLocked }),
+                ("Unlock Selected", #selector(unlockSelected), selected.contains { $0.isLocked }),
+                ("Remove Selected", #selector(removeSelected), true)
+            ]
+            for (title, action, available) in actions where available {
+                let entry = NSMenuItem(title: title, action: action, keyEquivalent: "")
+                entry.target = self
+                menu.addItem(entry)
+            }
+        }
+
+        @objc private func lockSelected() { viewModel?.setSelectionLocked(true) }
+        @objc private func unlockSelected() { viewModel?.setSelectionLocked(false) }
+        @objc private func removeSelected() { viewModel?.removeSelection() }
 
         private func appendOpenWith(to menu: NSMenu, file: URL) {
             let workspace = NSWorkspace.shared

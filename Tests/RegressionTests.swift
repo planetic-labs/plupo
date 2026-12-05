@@ -213,6 +213,14 @@ struct RegressionTests {
                "Copy must preserve text and exclude unselected cards")
         clipboardShelf.selectAll()
         expect(clipboardShelf.selectedIDs.count == 2, "Select All must include every card")
+        clipboardShelf.setSelectionLocked(true)
+        expect(clipboardShelf.items.allSatisfy(\.isLocked), "Lock Selected must lock every selected card")
+        clipboardShelf.setSelectionLocked(false)
+        expect(clipboardShelf.items.allSatisfy { !$0.isLocked }, "Unlock Selected must unlock every selected card")
+        clipboardShelf.removeSelection()
+        expect(clipboardShelf.items.isEmpty && clipboardShelf.restoreLastRemoved() && clipboardShelf.items.count == 2,
+               "Remove Selected must be restorable as one batch")
+
         print("Passed \(checks) regression checks")
     }
 }

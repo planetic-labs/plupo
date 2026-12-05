@@ -182,6 +182,22 @@ class ShelfViewModel: ObservableObject {
         selectedIDs = Set(items.map(\.id))
     }
 
+    func setSelectionLocked(_ locked: Bool) {
+        let selection = selectedIDs
+        guard !selection.isEmpty else { return }
+        items = items.map { item in
+            guard selection.contains(item.id) else { return item }
+            var updated = item
+            updated.isLocked = locked
+            return updated
+        }
+    }
+
+    func removeSelection() {
+        let selection = selectedIDs
+        removeItems { selection.contains($0.id) }
+    }
+
     @discardableResult
     func copySelection(to pasteboard: NSPasteboard) -> Bool {
         let writers: [NSPasteboardWriting] = items.compactMap { item in
