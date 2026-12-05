@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.11
+
 ### Added
 
 - **File actions from the shelf.** Reveal selected files in Finder, copy their paths, or copy and move them to a chosen or recent folder.
