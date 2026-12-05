@@ -15,6 +15,7 @@ struct ShelfItem: Identifiable {
     let title: String
     let subtitle: String
     let thumbnail: NSImage
+    let byteCount: Int?
 
     init(id: UUID = UUID(), content: Content) {
         self.id = id
@@ -23,19 +24,24 @@ struct ShelfItem: Identifiable {
         case .file(let url):
             title = url.lastPathComponent
             // Metadata is a snapshot at drop time; rendering never reads the file again.
-            let size = try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize
+            let values = try? url.resourceValues(forKeys: [.fileSizeKey, .isDirectoryKey])
+            let size = values?.isDirectory == true ? nil : values?.fileSize
+            byteCount = size
             subtitle = size.map { ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file) } ?? "Local File"
             thumbnail = NSWorkspace.shared.icon(forFile: url.path)
         case .text(let text):
+            byteCount = text.utf8.count
             let firstLine = text.prefix(while: { !$0.isNewline })
             title = firstLine.count > 30 ? String(firstLine.prefix(30)) + "…" : String(firstLine)
             subtitle = "\(text.count) characters"
             thumbnail = NSImage(systemSymbolName: "doc.text", accessibilityDescription: "Text") ?? NSImage()
         case .link(let url, let name):
+            byteCount = nil
             title = name ?? url.absoluteString
             subtitle = url.host ?? "Link"
             thumbnail = NSImage(systemSymbolName: "link", accessibilityDescription: "Link") ?? NSImage()
         case .image(let data, let name):
+            byteCount = data.count
             title = name
             let source = CGImageSourceCreateWithData(data as CFData, nil)
             let properties = source.flatMap { CGImageSourceCopyPropertiesAtIndex($0, 0, nil) as? [CFString: Any] }
@@ -53,6 +59,17 @@ struct ShelfItem: Identifiable {
             } else {
                 thumbnail = NSImage(systemSymbolName: "photo", accessibilityDescription: "Image") ?? NSImage()
             }
+        }
+    }
+
+    var sortType: String {
+        switch content {
+        case .file(let url):
+            if url.hasDirectoryPath { return "Folder" }
+            return url.pathExtension.isEmpty ? "File" : url.pathExtension.lowercased()
+        case .text: return "Text"
+        case .link: return "Link"
+        case .image: return "Image"
         }
     }
 

@@ -9,6 +9,7 @@
 - **Monitor multiple folders.** Give each folder its own extension filter and keep a separate screenshot folder.
 - **Add files from Finder Quick Actions.** Install **Add to Plupo** from the menu bar to send selected files and folders straight to the shelf.
 - **Open files with another app.** Choose a compatible app from the file’s **Open With** menu.
+- **Sort the shelf.** Order cards by name, type, size, or when they were added. Stacks stay together.
 
 ## 0.1.10
 

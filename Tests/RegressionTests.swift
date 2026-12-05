@@ -59,6 +59,27 @@ struct RegressionTests {
         expect(acceptedStack && stackModel.stacks.count == 1, "One drop of multiple files should create one stack")
         let stack = stackModel.stacks[0]
         expect(stackModel.stackItems(stack).map(\.title) == ["One.pdf", "Two.pdf"], "Stack drag preserves original drop order")
+        let sortModel = ShelfViewModel()
+        sortModel.restoreSavedItems(stackModel.items, stacks: [stack])
+        sortModel.addItems([ShelfItem(content: .text("Alpha"))])
+        expect(sortModel.displayItems(sortedBy: .name).map(\.title) == ["Alpha", "One.pdf", "Two.pdf"],
+               "Name sorting must move the stack as a group")
+        expect(sortModel.displayItems(sortedBy: .type).map(\.title) == ["One.pdf", "Two.pdf", "Alpha"],
+               "Type sorting must group items by type")
+        expect(sortModel.displayItems(sortedBy: .newestFirst).map(\.title) == ["Alpha", "One.pdf", "Two.pdf"],
+               "Newest first must preserve order within the stack")
+        expect(sortModel.items.map(\.title) == ["One.pdf", "Two.pdf", "Alpha"],
+               "Display sorting must preserve stored order")
+        let sizeModel = ShelfViewModel()
+        sizeModel.addItems([
+            ShelfItem(content: .text("Small")),
+            ShelfItem(content: .link(URL(string: "https://example.com")!, title: "Unknown")),
+            ShelfItem(content: .text("Larger item"))
+        ])
+        expect(sizeModel.displayItems(sortedBy: .largestFirst).map(\.title) == ["Larger item", "Small", "Unknown"],
+               "Largest First must put unknown sizes last")
+        expect(sizeModel.displayItems(sortedBy: .smallestFirst).map(\.title) == ["Small", "Larger item", "Unknown"],
+               "Smallest First must reverse the known sizes")
         stackModel.toggleStack(stack.id)
         expect(stackModel.expandedStacks.contains(stack.id), "A stack can expand")
         stackModel.removeItem(stackModel.items[0])

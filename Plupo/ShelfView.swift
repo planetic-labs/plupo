@@ -43,7 +43,7 @@ struct ShelfView: View {
                         ScrollView(.vertical, showsIndicators: false) {
                             ScrollViewReader { proxy in
                                 LazyVStack(spacing: 8) {
-                                    ForEach(viewModel.items) { item in
+                                    ForEach(viewModel.displayItems(sortedBy: prefs.shelfSortOrder)) { item in
                                         if let stack = viewModel.stacks.first(where: { $0.members.contains(item.id) }) {
                                             if stack.members.first == item.id {
                                                 stackHeader(stack, first: item)
@@ -69,7 +69,12 @@ struct ShelfView: View {
                                             let target = stack.flatMap {
                                                 viewModel.expandedStacks.contains($0.id) ? nil : $0.id
                                             } ?? lastItem.id
-                                            proxy.scrollTo(target, anchor: .bottom)
+                                            let anchor: UnitPoint? = switch prefs.shelfSortOrder {
+                                            case .oldestFirst: .bottom
+                                            case .newestFirst: .top
+                                            case .name, .type, .largestFirst, .smallestFirst: nil
+                                            }
+                                            proxy.scrollTo(target, anchor: anchor)
                                         }
                                     }
                                 }
@@ -152,6 +157,23 @@ struct ShelfView: View {
 
             // Clear All Button
             if !viewModel.items.isEmpty {
+                Menu {
+                    Picker("Sort by", selection: $prefs.shelfSortOrder) {
+                        ForEach(ShelfSortOrder.allCases, id: \.self) { order in
+                            Text(order.rawValue).tag(order)
+                        }
+                    }
+                } label: {
+                    Image(systemName: "arrow.up.arrow.down")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                }
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .accessibilityLabel("Sort shelf")
+                .help("Sort shelf")
+
                 Button(action: {
                     withAnimation(.spring()) {
                         viewModel.clearAll()

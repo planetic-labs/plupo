@@ -14,6 +14,15 @@ enum ShelfPosition: String, CaseIterable {
     case right = "Right"
 }
 
+enum ShelfSortOrder: String, CaseIterable {
+    case oldestFirst = "Oldest First"
+    case newestFirst = "Newest First"
+    case name = "Name"
+    case type = "Type"
+    case largestFirst = "Largest First"
+    case smallestFirst = "Smallest First"
+}
+
 enum ShelfAlignment: String {
     case top = "Top"
     case center = "Center"
@@ -54,6 +63,11 @@ class PreferencesStore: ObservableObject {
     static let shared = PreferencesStore()
     
     private let defaults = UserDefaults.standard
+
+    @Published var shelfSortOrder = UserDefaults.standard.string(forKey: "shelfSortOrder")
+        .flatMap(ShelfSortOrder.init(rawValue:)) ?? .oldestFirst {
+        didSet { defaults.set(shelfSortOrder.rawValue, forKey: "shelfSortOrder") }
+    }
     
     @Published var position: ShelfPosition {
         didSet { defaults.set(position.rawValue, forKey: "position") }

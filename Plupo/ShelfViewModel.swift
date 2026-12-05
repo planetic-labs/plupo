@@ -36,6 +36,42 @@ class ShelfViewModel: ObservableObject {
         return items.filter { members.contains($0.id) }
     }
 
+    func displayItems(sortedBy order: ShelfSortOrder) -> [ShelfItem] {
+        if order == .oldestFirst && stacks.isEmpty { return items }
+        var stacksByMember: [UUID: Stack] = [:]
+        let itemsByID = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        for stack in stacks {
+            for member in stack.members { stacksByMember[member] = stack }
+        }
+        let groups = items.compactMap { item -> [ShelfItem]? in
+            guard let stack = stacksByMember[item.id] else { return [item] }
+            guard stack.members.first == item.id else { return nil }
+            return stack.members.compactMap { itemsByID[$0] }
+        }
+        if order == .oldestFirst { return groups.flatMap { $0 } }
+        if order == .newestFirst { return groups.reversed().flatMap { $0 } }
+        if order == .largestFirst || order == .smallestFirst {
+            let sized = groups.map { group in
+                let sizes = group.compactMap(\.byteCount)
+                return (items: group, size: sizes.count == group.count ? sizes.reduce(0, +) : nil)
+            }
+            return sized.sorted { first, second in
+                guard let a = first.size else { return false }
+                guard let b = second.size else { return true }
+                return order == .largestFirst ? a > b : a < b
+            }.flatMap(\.items)
+        }
+        return groups.sorted {
+            let first = $0[0]
+            let second = $1[0]
+            if order == .type {
+                let comparison = first.sortType.localizedStandardCompare(second.sortType)
+                if comparison != .orderedSame { return comparison == .orderedAscending }
+            }
+            return first.title.localizedStandardCompare(second.title) == .orderedAscending
+        }.flatMap { $0 }
+    }
+
     private struct RemovedBatch {
         let entries: [(index: Int, item: ShelfItem)]
         let stacks: [Stack]
