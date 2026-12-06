@@ -14,7 +14,7 @@ class ShelfViewModel: ObservableObject {
             expandedStacks.formIntersection(stacks.map(\.id))
         }
     }
-    struct Stack: Identifiable, Codable {
+    struct Stack: Identifiable, Codable, Equatable {
         let id: UUID
         let members: [UUID]
     }
@@ -121,11 +121,15 @@ class ShelfViewModel: ObservableObject {
     @Published private(set) var selectedIDs = Set<UUID>()
     @Published private(set) var dropError: String?
     private var pendingDrops = 0
-    var usesCompactLayout: Bool { items.isEmpty && dropError == nil }
+    @Published var persistenceMessage: String? {
+        didSet { if oldValue != persistenceMessage { onItemsChanged?() } }
+    }
+    var usesCompactLayout: Bool { items.isEmpty && dropError == nil && persistenceMessage == nil }
 
     var onItemsChanged: (() -> Void)?
     var onDropStarted: (() -> Void)?
     var onDropFinished: (() -> Void)?
+    var onReconnectFile: ((UUID) -> Void)?
 
     var isLoadingDrop: Bool { pendingDrops > 0 }
 
@@ -144,6 +148,15 @@ class ShelfViewModel: ObservableObject {
         if asStack && newItems.count > 1 {
             stacks.append(Stack(id: UUID(), members: newItems.map(\.id)))
         }
+        onItemsChanged?()
+    }
+
+    func reconnectFile(_ id: UUID, to url: URL) {
+        guard let index = items.firstIndex(where: { $0.id == id }),
+              case .unavailableFile = items[index].content else { return }
+        var item = ShelfItem(id: id, content: .file(url))
+        item.isLocked = items[index].isLocked
+        items[index] = item
         onItemsChanged?()
     }
 

@@ -71,7 +71,7 @@ class WindowManager: NSObject {
     private func refreshVisibilityInputs() {
         visibility.itemCount = shelfViewModel.items.count
         visibility.isLoadingDrop = shelfViewModel.isLoadingDrop
-        visibility.hasDropError = shelfViewModel.dropError != nil
+        visibility.hasDropError = shelfViewModel.dropError != nil || shelfViewModel.persistenceMessage != nil
     }
 
     private func cancelAutoHide() {

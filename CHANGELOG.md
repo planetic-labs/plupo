@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- **Protect the saved shelf.** Preserve unreadable snapshots, reconnect temporarily unavailable files, and surface saving errors.
+
 ## 0.1.11
 
 ### Added

@@ -95,6 +95,13 @@ struct ShelfView: View {
                     }
                 
                 
+                    if let message = viewModel.persistenceMessage {
+                        Text(message)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .padding(8)
+                    }
+
                     if let error = viewModel.dropError {
                         HStack(alignment: .top) {
                             Text(error).font(.caption2).foregroundStyle(.secondary)

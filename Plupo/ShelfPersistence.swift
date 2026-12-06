@@ -1,15 +1,19 @@
 import AppKit
 import Combine
-import OSLog
 
 final class ShelfPersistence {
-    private struct Snapshot: Codable {
+    enum LoadResult: Equatable {
+        case missing, loaded, partial, failed
+    }
+
+    private struct Snapshot: Codable, Equatable {
+        var version: Int? = 1
         let items: [Entry]
         let stacks: [ShelfViewModel.Stack]
     }
 
-    private struct Entry: Codable {
-        enum Content: Codable {
+    private struct Entry: Codable, Equatable {
+        enum Content: Codable, Equatable {
             case file(bookmark: Data, scoped: Bool)
             case text(String)
             case link(URL, title: String?)
@@ -19,96 +23,201 @@ final class ShelfPersistence {
         let id: UUID
         let isLocked: Bool
         let content: Content
+        var name: String?
+
+    }
+
+    private struct FileBookmark {
+        let url: URL?
+        let content: Entry.Content
+        let name: String?
     }
 
     private let model: ShelfViewModel
-    private let location = URL.applicationSupportDirectory
-        .appendingPathComponent("Plupo", isDirectory: true)
-        .appendingPathComponent("Shelf.plist")
-    private let logger = Logger(subsystem: "org.plupo.Plupo", category: "SavedShelf")
+    let location: URL
+    private let defaults: UserDefaults
     private let preferenceKey = "rememberShelfBetweenLaunches"
     private var scopes: [URL] = []
+    private var bookmarks: [UUID: FileBookmark] = [:]
+    private var lastSaved: Snapshot?
+    private var needsSave = false
     private var subscription: AnyCancellable?
-    var isEnabled: Bool { UserDefaults.standard.object(forKey: preferenceKey) as? Bool ?? true }
+    private(set) var loadResult: LoadResult = .missing
+    private(set) var writeError: String?
+    var isEnabled: Bool { defaults.object(forKey: preferenceKey) as? Bool ?? true }
+    var message: String? { model.persistenceMessage }
 
-    init(model: ShelfViewModel) {
+    init(model: ShelfViewModel,
+         location: URL = URL.applicationSupportDirectory
+            .appendingPathComponent("Plupo", isDirectory: true).appendingPathComponent("Shelf.plist"),
+         defaults: UserDefaults = .standard) {
         self.model = model
-        if isEnabled { restore() }
+        self.location = location
+        self.defaults = defaults
+        if isEnabled { loadResult = restore() }
+        updateMessage()
+        model.onReconnectFile = { [weak self] id in self?.promptToReconnect(id) }
         subscription = model.$items.combineLatest(model.$stacks)
+            .dropFirst()
+            .handleEvents(receiveOutput: { [weak self] _ in self?.needsSave = true })
             .debounce(for: .milliseconds(350), scheduler: RunLoop.main)
             .sink { [weak self] _, _ in self?.save() }
     }
 
     func setEnabled(_ enabled: Bool) throws {
+        guard enabled != isEnabled else { return }
         if !enabled {
             do { try FileManager.default.removeItem(at: location) }
             catch let error as CocoaError where error.code == .fileNoSuchFile { }
+            defaults.set(false, forKey: preferenceKey)
+            lastSaved = nil
+            loadResult = .missing
+            writeError = nil
+            needsSave = false
+            updateMessage()
+            return
         }
-        UserDefaults.standard.set(enabled, forKey: preferenceKey)
-        if enabled { save() }
+        // Check for an existing snapshot, including one placed here for recovery.
+        loadResult = restore()
+        defaults.set(true, forKey: preferenceKey)
+        needsSave = true
+        updateMessage()
+        save()
     }
 
-    func save() {
+    func retry() {
         guard isEnabled else { return }
-        let entries = model.items.compactMap(makeEntry)
-        do {
-            try FileManager.default.createDirectory(at: location.deletingLastPathComponent(),
-                                                    withIntermediateDirectories: true,
-                                                    attributes: [.posixPermissions: 0o700])
-            let data = try PropertyListEncoder().encode(Snapshot(items: entries, stacks: model.stacks))
-            try data.write(to: location, options: .atomic)
-        } catch {
-            logger.error("Could not save the shelf: \((error as NSError).code)")
+        if loadResult == .failed {
+            loadResult = restore()
+            updateMessage()
         }
+        save()
+    }
+
+    // All reads, writes and preference changes are serialized on the main actor.
+    func save() {
+        guard isEnabled, needsSave, loadResult != .failed else { return }
+        do {
+            let entries = try model.items.compactMap(makeEntry)
+            let ids = Set(entries.map(\.id))
+            let snapshot = Snapshot(items: entries, stacks: Self.filteredStacks(model.stacks, keeping: ids))
+            try Self.validate(snapshot)
+            if snapshot != lastSaved {
+                let data = try PropertyListEncoder().encode(snapshot)
+                try FileManager.default.createDirectory(at: location.deletingLastPathComponent(),
+                                                        withIntermediateDirectories: true,
+                                                        attributes: [.posixPermissions: 0o700])
+                try data.write(to: location, options: .atomic)
+                lastSaved = snapshot
+            }
+            needsSave = false
+            writeError = nil
+        } catch {
+            writeError = "Could not save the shelf. \(error.localizedDescription)"
+        }
+        updateMessage()
     }
 
     func close() {
-        save()
         subscription?.cancel()
+        save()
         for url in scopes { url.stopAccessingSecurityScopedResource() }
         scopes.removeAll()
     }
 
-    private func makeEntry(_ item: ShelfItem) -> Entry? {
+    private func updateMessage() {
+        if loadResult == .failed {
+            model.persistenceMessage = "The saved shelf could not be read. Saving is paused. Use Saved Shelf Recovery in the menu bar."
+        } else {
+            model.persistenceMessage = writeError
+        }
+    }
+
+    private func makeEntry(_ item: ShelfItem) throws -> Entry? {
         let content: Entry.Content
+        var name: String?
         switch item.content {
         case .file(let url):
             let temporaryPath = PlupoTemporaryFiles.directory.resolvingSymlinksInPath().path
             guard !url.resolvingSymlinksInPath().path.hasPrefix(temporaryPath + "/") else { return nil }
-            if let bookmark = try? url.bookmarkData(options: [.withSecurityScope, .securityScopeAllowOnlyReadAccess]) {
-                content = .file(bookmark: bookmark, scoped: true)
-            } else if let bookmark = try? url.bookmarkData() {
-                content = .file(bookmark: bookmark, scoped: false)
+            if let original = bookmarks[item.id], original.url == url {
+                content = original.content
+                name = original.name
             } else {
-                return nil
+                content = try Self.makeBookmark(for: url)
+                name = item.title
+                bookmarks[item.id] = FileBookmark(url: url, content: content, name: name)
+            }
+        case .unavailableFile(let bookmark, let scoped, let title):
+            content = .file(bookmark: bookmark, scoped: scoped)
+            if let original = bookmarks[item.id] {
+                name = original.name
+            } else {
+                name = title
             }
         case .text(let text): content = .text(text)
         case .link(let url, let title): content = .link(url, title: title)
-        case .image(let data, let name): content = .image(data, name: name)
+        case .image(let data, let title): content = .image(data, name: title)
         }
-        return Entry(id: item.id, isLocked: item.isLocked, content: content)
+        return Entry(id: item.id, isLocked: item.isLocked, content: content, name: name)
     }
 
-    private func restore() {
-        guard let data = try? Data(contentsOf: location),
-              let snapshot = try? PropertyListDecoder().decode(Snapshot.self, from: data) else { return }
-        let items = snapshot.items.compactMap { entry -> ShelfItem? in
+    private static func makeBookmark(for url: URL) throws -> Entry.Content {
+        if let bookmark = try? url.bookmarkData(options: [.withSecurityScope, .securityScopeAllowOnlyReadAccess]) {
+            return .file(bookmark: bookmark, scoped: true)
+        }
+        return .file(bookmark: try url.bookmarkData(), scoped: false)
+    }
+
+    private static func validate(_ snapshot: Snapshot) throws {
+        let itemIDs = snapshot.items.map(\.id)
+        let stackIDs = snapshot.stacks.map(\.id)
+        let members = snapshot.stacks.flatMap(\.members)
+        guard snapshot.version == nil || snapshot.version == 1,
+              Set(itemIDs).count == itemIDs.count,
+              Set(stackIDs).count == stackIDs.count,
+              Set(stackIDs).isDisjoint(with: itemIDs),
+              Set(members).count == members.count else { throw CocoaError(.fileReadCorruptFile) }
+    }
+
+    private static func filteredStacks(_ stacks: [ShelfViewModel.Stack], keeping ids: Set<UUID>) -> [ShelfViewModel.Stack] {
+        stacks.compactMap { stack in
+            let members = stack.members.filter { ids.contains($0) }
+            return members.count > 1 ? ShelfViewModel.Stack(id: stack.id, members: members) : nil
+        }
+    }
+
+    private func restore() -> LoadResult {
+        let snapshot: Snapshot
+        do {
+            let data = try Data(contentsOf: location)
+            snapshot = try PropertyListDecoder().decode(Snapshot.self, from: data)
+            try Self.validate(snapshot)
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            lastSaved = Snapshot(items: [], stacks: [])
+            return .missing
+        } catch {
+            return .failed
+        }
+
+        var reserved = Set(model.items.map(\.id) + model.stacks.map(\.id))
+        let entries = snapshot.items.filter { reserved.insert($0.id).inserted }
+        let stacks = Self.filteredStacks(snapshot.stacks.filter { reserved.insert($0.id).inserted },
+                                        keeping: Set(entries.map(\.id)))
+        var partial = false
+        let items = entries.map { entry in
             let content: ShelfItem.Content
             switch entry.content {
             case .file(let bookmark, let scoped):
-                var stale = false
-                var options: URL.BookmarkResolutionOptions = [.withoutUI, .withoutMounting]
-                if scoped { options.insert(.withSecurityScope) }
-                guard let url = try? URL(resolvingBookmarkData: bookmark, options: options,
-                                         relativeTo: nil, bookmarkDataIsStale: &stale) else { return nil }
-                let hasScope = scoped && url.startAccessingSecurityScopedResource()
-                guard FileManager.default.fileExists(atPath: url.path) else {
-                    if hasScope { url.stopAccessingSecurityScopedResource() }
-                    return nil
+                let resolved = resolveFile(bookmark, scoped: scoped)
+                bookmarks[entry.id] = FileBookmark(url: resolved.url, content: entry.content, name: entry.name)
+                if let url = resolved.url {
+                    content = .file(url)
+                } else {
+                    partial = true
+                    content = .unavailableFile(bookmark: bookmark, scoped: scoped,
+                                               name: entry.name ?? resolved.name ?? "Unavailable File")
                 }
-                // Keep access for Restore Last Removed even when an item leaves the shelf.
-                if hasScope { scopes.append(url) }
-                content = .file(url)
             case .text(let text): content = .text(text)
             case .link(let url, let title): content = .link(url, title: title)
             case .image(let data, let name): content = .image(data, name: name)
@@ -117,6 +226,69 @@ final class ShelfPersistence {
             item.isLocked = entry.isLocked
             return item
         }
-        model.restoreSavedItems(items, stacks: snapshot.stacks)
+        lastSaved = Snapshot(items: snapshot.items,
+                             stacks: Self.filteredStacks(snapshot.stacks, keeping: Set(snapshot.items.map(\.id))))
+        model.restoreSavedItems(items, stacks: stacks)
+        return partial ? .partial : .loaded
+    }
+
+    private func resolveFile(_ bookmark: Data, scoped: Bool) -> (url: URL?, name: String?) {
+        var stale = false
+        var options: URL.BookmarkResolutionOptions = [.withoutUI, .withoutMounting]
+        if scoped { options.insert(.withSecurityScope) }
+        guard let url = try? URL(resolvingBookmarkData: bookmark, options: options,
+                                 relativeTo: nil, bookmarkDataIsStale: &stale) else { return (nil, nil) }
+        let hasScope = scoped && url.startAccessingSecurityScopedResource()
+        guard FileManager.default.isReadableFile(atPath: url.path) else {
+            if hasScope { url.stopAccessingSecurityScopedResource() }
+            return (nil, url.lastPathComponent)
+        }
+        if hasScope { scopes.append(url) }
+        return (url, url.lastPathComponent)
+    }
+
+    @discardableResult
+    func reconnect(_ id: UUID) -> Bool {
+        guard let item = model.items.first(where: { $0.id == id }),
+              case .unavailableFile(let bookmark, let scoped, _) = item.content,
+              let url = resolveFile(bookmark, scoped: scoped).url else { return false }
+        let original = bookmarks[id]
+        bookmarks[id] = FileBookmark(url: url, content: .file(bookmark: bookmark, scoped: scoped), name: original?.name)
+        model.reconnectFile(id, to: url)
+        return true
+    }
+
+    private func promptToReconnect(_ id: UUID) {
+        guard !reconnect(id) else { return }
+        let picker = NSOpenPanel()
+        picker.title = "Reconnect File"
+        picker.message = "Reconnect the original drive and try again, or choose the file to attach to this card."
+        picker.canChooseFiles = true
+        picker.canChooseDirectories = true
+        picker.prompt = "Reconnect"
+        guard picker.runModal() == .OK, let url = picker.url else { return }
+        do {
+            try reconnect(id, choosing: url)
+        } catch {
+            let alert = NSAlert(error: error)
+            alert.messageText = "Could not reconnect the file"
+            alert.runModal()
+        }
+    }
+
+    func reconnect(_ id: UUID, choosing url: URL) throws {
+        guard let item = model.items.first(where: { $0.id == id }),
+              case .unavailableFile = item.content else { return }
+        let accessing = url.startAccessingSecurityScopedResource()
+        do {
+            guard FileManager.default.isReadableFile(atPath: url.path) else { throw CocoaError(.fileReadNoPermission) }
+            let content = try Self.makeBookmark(for: url)
+            bookmarks[id] = FileBookmark(url: url, content: content, name: url.lastPathComponent)
+            if accessing { scopes.append(url) }
+            model.reconnectFile(id, to: url)
+        } catch {
+            if accessing { url.stopAccessingSecurityScopedResource() }
+            throw error
+        }
     }
 }

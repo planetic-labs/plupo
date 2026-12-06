@@ -257,6 +257,86 @@ struct RegressionTests {
                "ZIP must preserve both files when names collide")
         expect(sources.allSatisfy { FileManager.default.fileExists(atPath: $0.path) },
                "ZIP creation must preserve the original files")
+
+        let persistenceRoot = archiveRoot.appendingPathComponent("Persistence")
+        try FileManager.default.createDirectory(at: persistenceRoot, withIntermediateDirectories: false)
+        let shelfLocation = persistenceRoot.appendingPathComponent("Shelf.plist")
+        let defaultsName = "Plupo.PersistenceTests.\(UUID())"
+        let prefs = UserDefaults(suiteName: defaultsName)!
+        defer { prefs.removePersistentDomain(forName: defaultsName) }
+        let source = persistenceRoot.appendingPathComponent("External.txt")
+        try Data("file".utf8).write(to: source)
+        let seed = ShelfViewModel()
+        let saved = ShelfPersistence(model: seed, location: shelfLocation, defaults: prefs)
+        let file = ShelfItem(content: .file(source))
+        seed.addItems([file, ShelfItem(content: .text("Saved note"))], asStack: true)
+        saved.close()
+        let valid = try Data(contentsOf: shelfLocation)
+        func checkBlocked(_ bytes: Data) async throws {
+            try bytes.write(to: shelfLocation, options: .atomic)
+            let shelf = ShelfViewModel()
+            let store = ShelfPersistence(model: shelf, location: shelfLocation, defaults: prefs)
+            expect(store.loadResult == .failed && shelf.persistenceMessage != nil, "Unreadable shelf must report recovery")
+            try await Task.sleep(for: .milliseconds(500))
+            let afterLaunch = try Data(contentsOf: shelfLocation)
+            expect(afterLaunch == bytes, "Opening an unreadable shelf must preserve its bytes")
+            shelf.addItems([ShelfItem(content: .text("New note"))])
+            try await Task.sleep(for: .milliseconds(500))
+            store.close()
+            let afterClose = try Data(contentsOf: shelfLocation)
+            expect(afterClose == bytes, "Editing and closing must preserve an unreadable shelf")
+        }
+        var plist = try PropertyListSerialization.propertyList(from: valid, format: nil) as! [String: Any]
+        plist["version"] = 99
+        try await checkBlocked(Data("corrupt".utf8))
+        try await checkBlocked(PropertyListSerialization.data(fromPropertyList: plist, format: .binary, options: 0))
+        plist.removeValue(forKey: "version")
+        let legacy = try PropertyListSerialization.data(fromPropertyList: plist, format: .binary, options: 0)
+        let entries = plist["items"] as! [[String: Any]]
+        plist["items"] = entries + [entries[0]]
+        try await checkBlocked(PropertyListSerialization.data(fromPropertyList: plist, format: .binary, options: 0))
+        try legacy.write(to: shelfLocation, options: .atomic)
+        try FileManager.default.removeItem(at: source)
+        let partialShelf = ShelfViewModel()
+        let partial = ShelfPersistence(model: partialShelf, location: shelfLocation, defaults: prefs)
+        expect(partial.loadResult == .partial && partialShelf.items.count == 2, "Legacy shelf must retain unavailable file cards")
+        partial.close()
+        let afterPartial = try Data(contentsOf: shelfLocation)
+        expect(afterPartial == legacy, "Partial restore must preserve the snapshot without edits")
+        let reconnectedShelf = ShelfViewModel()
+        let reconnected = ShelfPersistence(model: reconnectedShelf, location: shelfLocation, defaults: prefs)
+        reconnectedShelf.addItems([ShelfItem(content: .text("Added while drive is absent"))])
+        reconnected.save()
+        let updatedData = try Data(contentsOf: shelfLocation)
+        let updated = try PropertyListSerialization.propertyList(from: updatedData, format: nil) as! [String: Any]
+        let updatedEntries = updated["items"] as! [[String: Any]]
+        expect(updatedEntries.count == 3 && NSDictionary(dictionary: updatedEntries[0]) == NSDictionary(dictionary: entries[0]),
+               "Saving other cards must retain the unavailable card and its original bookmark")
+        try Data("file".utf8).write(to: source)
+        try reconnected.reconnect(file.id, choosing: source)
+        expect(reconnectedShelf.items.first?.id == file.id && reconnectedShelf.items.first?.exportURL?.path == source.path,
+               "Reconnecting must restore the file on the original card")
+        reconnectedShelf.addItems([ShelfItem(content: .text("Pending change"))])
+        try reconnected.setEnabled(false)
+        try await Task.sleep(for: .milliseconds(500))
+        reconnected.close()
+        expect(!FileManager.default.fileExists(atPath: shelfLocation.path), "Disabling must cancel pending writes")
+
+        prefs.set(true, forKey: "rememberShelfBetweenLaunches")
+        let blockedParent = persistenceRoot.appendingPathComponent("Blocked")
+        let unwritable = blockedParent.appendingPathComponent("Shelf.plist")
+        let failedShelf = ShelfViewModel()
+        let failedSave = ShelfPersistence(model: failedShelf, location: unwritable, defaults: prefs)
+        expect(failedSave.loadResult == .missing, "A new shelf must recognize a missing snapshot")
+        try Data().write(to: blockedParent)
+        failedShelf.addItems([ShelfItem(content: .text("Must not disappear"))])
+        failedSave.save()
+        expect(failedShelf.persistenceMessage != nil && failedShelf.items.count == 1, "Write errors must be visible and keep unsaved cards")
+        try FileManager.default.removeItem(at: blockedParent)
+        failedSave.retry()
+        expect(failedShelf.persistenceMessage == nil && FileManager.default.fileExists(atPath: unwritable.path),
+               "Retry must save pending cards after a write error")
+        failedSave.close()
         print("Passed \(checks) regression checks")
     }
 }

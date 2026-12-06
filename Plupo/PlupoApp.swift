@@ -20,6 +20,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     var statusItem: NSStatusItem?
     private lazy var savedShelf = ShelfPersistence(model: WindowManager.shared.shelfViewModel)
     private var menuShortcutSubscription: AnyCancellable?
+    private var shelfPersistenceSubscription: AnyCancellable?
     
     func applicationDidFinishLaunching(_ notification: Notification) {
         PlupoTemporaryFiles.cleanup()
@@ -34,8 +35,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         setupStatusItem()
         
         // Initialize visibility subscriptions, including the saved mode.
-        _ = WindowManager.shared
+        let manager = WindowManager.shared
         _ = savedShelf
+        shelfPersistenceSubscription = manager.shelfViewModel.$persistenceMessage.removeDuplicates().sink { [weak self] issue in
+            let button = self?.statusItem?.button
+            button?.image = NSImage(systemSymbolName: issue == nil ? "square.and.arrow.down" : "exclamationmark.triangle",
+                                    accessibilityDescription: issue == nil ? "Plupo" : "Plupo: Saved Shelf Needs Attention")
+            button?.toolTip = issue
+        }
         ShelfShortcut.shared.start()
         ScreenshotMonitor.shared.restore()
         FolderMonitors.shared.restore()
@@ -56,6 +63,17 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         PlupoTemporaryFiles.cleanup()
     }
 
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        savedShelf.save()
+        guard let error = savedShelf.writeError else { return .terminateNow }
+        let alert = NSAlert()
+        alert.messageText = "The latest shelf changes could not be saved"
+        alert.informativeText = error
+        alert.addButton(withTitle: "Keep Plupo Open")
+        alert.addButton(withTitle: "Quit Anyway")
+        return alert.runModal() == .alertSecondButtonReturn ? .terminateNow : .terminateCancel
+    }
+
     func setupStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let button = statusItem?.button {
@@ -70,6 +88,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         menu.addItem(NSMenuItem(title: "Add from Clipboard", action: #selector(addFromClipboard), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "Restore Last Removed", action: #selector(restoreLastRemoved), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "Remember Shelf Between Launches", action: #selector(toggleSavedShelf), keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: "Saved Shelf Recovery…", action: #selector(showSavedShelfRecovery), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "Install Finder Quick Action…", action: #selector(installFinderQuickAction), keyEquivalent: ""))
         menu.addItem(NSMenuItem.separator())
         menu.addItem(NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: ""))
@@ -124,6 +143,14 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     @objc private func toggleSavedShelf() {
+        if savedShelf.isEnabled && savedShelf.loadResult == .failed {
+            let alert = NSAlert()
+            alert.messageText = "Remove the unreadable saved shelf?"
+            alert.informativeText = "Turning off shelf saving deletes the saved snapshot. Use Saved Shelf Recovery to locate it first."
+            alert.addButton(withTitle: "Keep Saved Shelf")
+            alert.addButton(withTitle: "Remove Saved Shelf")
+            guard alert.runModal() == .alertSecondButtonReturn else { return }
+        }
         do {
             try savedShelf.setEnabled(!savedShelf.isEnabled)
         } catch {
@@ -131,6 +158,33 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             alert.messageText = "Could not remove the saved shelf"
             alert.informativeText = "Shelf saving is still enabled."
             alert.runModal()
+        }
+    }
+
+    @objc private func showSavedShelfRecovery() {
+        let alert = NSAlert()
+        alert.messageText = "Saved Shelf Recovery"
+        if savedShelf.loadResult == .failed {
+            alert.informativeText = "The original snapshot is still in place. If you have a compatible copy, locate the snapshot in Finder, replace it, then choose Retry."
+        } else {
+            alert.informativeText = savedShelf.message ?? "You can locate the saved shelf or retry saving."
+        }
+        alert.addButton(withTitle: "Retry")
+        alert.addButton(withTitle: "Show in Finder")
+        alert.addButton(withTitle: "Close")
+        switch alert.runModal() {
+        case .alertFirstButtonReturn:
+            savedShelf.retry()
+            if let message = savedShelf.message {
+                let failure = NSAlert()
+                failure.messageText = "Shelf recovery needs attention"
+                failure.informativeText = message
+                failure.runModal()
+            }
+        case .alertSecondButtonReturn:
+            NSWorkspace.shared.activateFileViewerSelecting([savedShelf.location])
+        default:
+            break
         }
     }
 

@@ -129,6 +129,12 @@ struct NativeDragSource: NSViewRepresentable {
                 menu.addItem(entry)
             }
             appendSelectionActions(to: menu, clickedID: item.id)
+            if case .unavailableFile = item.content {
+                let reconnect = NSMenuItem(title: "Reconnect File…", action: #selector(reconnectFile), keyEquivalent: "")
+                reconnect.target = self
+                menu.insertItem(reconnect, at: 1)
+                return menu
+            }
             appendShareAction(to: menu)
             appendFileActions(to: menu)
             appendZIPAction(to: menu)
@@ -139,6 +145,10 @@ struct NativeDragSource: NSViewRepresentable {
                 menu.insertItem(rename, at: 2)
             }
             return menu
+        }
+
+        @objc private func reconnectFile() {
+            if let id = item?.id { viewModel?.onReconnectFile?(id) }
         }
 
         @objc private func renameFile() {

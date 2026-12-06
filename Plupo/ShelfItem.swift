@@ -4,6 +4,7 @@ import ImageIO
 struct ShelfItem: Identifiable {
     enum Content {
         case file(URL)
+        case unavailableFile(bookmark: Data, scoped: Bool, name: String)
         case text(String)
         case link(URL, title: String?)
         case image(Data, name: String)
@@ -29,6 +30,11 @@ struct ShelfItem: Identifiable {
             byteCount = size
             subtitle = size.map { ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file) } ?? "Local File"
             thumbnail = NSWorkspace.shared.icon(forFile: url.path)
+        case .unavailableFile(_, _, let name):
+            title = name
+            subtitle = "File unavailable"
+            thumbnail = NSImage(systemSymbolName: "exclamationmark.triangle", accessibilityDescription: "File unavailable") ?? NSImage()
+            byteCount = nil
         case .text(let text):
             byteCount = text.utf8.count
             let firstLine = text.prefix(while: { !$0.isNewline })
@@ -67,6 +73,7 @@ struct ShelfItem: Identifiable {
         case .file(let url):
             if url.hasDirectoryPath { return "Folder" }
             return url.pathExtension.isEmpty ? "File" : url.pathExtension.lowercased()
+        case .unavailableFile: return "File"
         case .text: return "Text"
         case .link: return "Link"
         case .image: return "Image"
@@ -76,6 +83,7 @@ struct ShelfItem: Identifiable {
     var exportURL: URL? {
         switch content {
         case .file(let url), .link(let url, _): return url
+        case .unavailableFile: return nil
         case .text(let text):
             return PlupoTemporaryFiles.writeExport(Data(text.utf8), itemID: id, fileName: "Snippet.txt")
         case .image(let data, let name):
