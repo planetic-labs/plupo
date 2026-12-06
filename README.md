@@ -1,84 +1,112 @@
-# Plupo — A Free, Open-Source Yoink Alternative for macOS
+# Plupo — a drag-and-drop shelf for macOS
 
-*Drag. Drop. Keep moving.*
+Plupo is a free, open-source menu bar app for collecting files and other content while you work. Drop items on a shelf at the edge of your screen or in a small square near your pointer. Pick them up later, organize them, create a ZIP, or share them directly.
 
-Plupo is a free, open-source drag-and-drop shelf for macOS. Park files on the side shelf or drop them into a small square near your pointer. Then switch to another window or app and drag the files out from the side shelf.
+[**Download Plupo for Mac**](https://github.com/planetic-labs/plupo/releases/latest/download/Plupo-universal.dmg) · [Release notes](https://github.com/planetic-labs/plupo/releases/latest) · [Website](https://planetic-labs.github.io/plupo/)
 
-[**Download for Mac ↓**](https://github.com/planetic-labs/plupo/releases/latest/download/Plupo-universal.dmg) · [Release notes](https://github.com/planetic-labs/plupo/releases/latest) · [Website](https://planetic-labs.github.io/plupo/)
+macOS 14 or later · Apple Silicon and Intel
 
-Apple Silicon & Intel · macOS 14.0 or later · Free and open source
+![Plupo workflow showing the side shelf and the drop target near the pointer](docs/assets/plupo-workflow.webp)
 
-<p align="center">
-  <img src="docs/assets/plupo-workflow.webp" alt="Drag a file from Downloads to the side shelf, then into your project folder. You can also drop a file onto the square near the pointer and pick it up from the side shelf." width="1200">
-  <br>
-  <sub>Illustrated workflow, not a screenshot. Park a file, switch windows, and drag it where it belongs.</sub>
-</p>
+*Plupo workflow illustration.*
 
-## Overview
+## Three ways to use Plupo
 
-Plupo lives in the menu bar. File cards reference their original locations. In **Preferences → General → Shelf Privacy**, choose whether to restore file cards and whether to save text, web links, images, and screenshots between launches.
+1. **Park a file while you switch windows.** Start dragging a file in Finder, drop it on the side shelf, switch to your destination, then drag it out. Use **Toggle Shelf** in the menu bar if you need to open the shelf manually.
+2. **Collect and send a ZIP.** Gather files or screenshots, select the cards with ⌘-click, then right-click a selected card and choose **Create ZIP**. Drag the new archive into a folder, or use **Share…** to send it directly.
+3. **Collect downloads and screenshots automatically.** In **Preferences → Monitoring**, add directories under **Folder Monitoring** and set optional extension filters such as `pdf, png`. To collect screenshots, choose the folder where macOS saves them and enable **Add new screenshots to the shelf**.
 
 ## Features
 
-- **Two drop targets.** Set when the side shelf and the square near your pointer appear. Drag the side shelf by its header to move it, or adjust the square’s position with presets and X/Y offsets.
-- **Customizable shortcuts.** Set primary and additional bindings for showing the shelf, adding clipboard contents, and calling up the square during a drag.
-- **Automatic imports.** Watch Downloads and other folders for new files, set extension filters per folder, and choose a separate folder for macOS screenshots.
-- **Batch dragging.** Drop multiple files at once, select several cards, and drag them out together. Plupo also accepts links, text, and images when the source app provides a supported format.
-- **Reusable items.** Lock items to keep them handy, or enable **Keep items on shelf after dragging them out** for the whole shelf.
+The features below are available in [v0.1.11](https://github.com/planetic-labs/plupo/releases/tag/v0.1.11). Changes still in development are listed under [Unreleased](CHANGELOG.md#unreleased).
 
-File actions, shelf keyboard controls, and multiple monitored folders are available in the current source and will ship in a release after v0.1.10.
+### Show the shelf where you need it
 
-Compatibility depends on the representations supplied by the source app and accepted by the destination. Interactive testing across applications and displays is still needed.
+- Place the side shelf on either screen edge and drag its header to move it up or down. Collapse a populated shelf to a slim handle and click it to reopen.
+- Choose automatic, always visible, or manual opening. Automatic triggers include starting a drag, approaching the edge, or shaking the pointer mid-drag. Adjust shake sensitivity and exclude selected apps from automatic activation.
+- Configure the side shelf and the square near the pointer independently, including whether to show either while holding Fn. The square can also have its own drag shortcut.
+- Position the square above, below, left, or right of the pointer, or set custom X/Y offsets. A drop into the square adds the item to the side shelf.
 
-## Requirements
+### Add items from apps, Finder, and Terminal
 
-- **macOS 14.0 or later**, as configured in the Xcode project.
-- **Apple Silicon or Intel Mac**. The universal app includes both architectures.
+- Drag files, folders, links, plain text, or images from apps that provide a supported format. Drop onto the shelf, the Plupo menu bar icon, or the area below the camera notch on supported MacBooks.
+- Use **Add from Clipboard** in the menu bar or a configured global shortcut.
+- In Finder, select files or folders and use **Share → Add to Plupo**. If the action is hidden, enable it under **More…** in the Share menu.
+- For **Quick Actions → Add to Plupo**, install the action once from **Install Finder Quick Action…** in the Plupo menu bar.
+- From Terminal, send files or folders to the shelf with `open -a Plupo -- "./report.pdf" "./Exports"`.
 
-One universal DMG runs natively on Apple Silicon (`arm64`) and Intel (`x86_64`). Intel and macOS 14 runtime behavior still needs testing on those systems.
+### Organize and reuse shelf items
 
-The app uses macOS drag-and-drop integration and sandboxed access to user-selected files and destinations. There is no explicit Accessibility or Input Monitoring permission request in the current source; cross-application drag detection has not been verified interactively.
+- Collect files into expandable stacks, select multiple cards, and drag an entire stack or selection together.
+- Sort by name, type, size, or arrival order. Stacks stay together and Plupo remembers the sort order.
+- Lock, unlock, or remove individual cards or a selection. Clear all unlocked cards at once and recover the last removed batch through **Restore Last Removed**.
+- Choose a card size or leave cards on the shelf after dragging them out so you can reuse them.
 
-## Installation
+### Work with files directly from the shelf
 
-[**Download Plupo for Apple Silicon and Intel**](https://github.com/planetic-labs/plupo/releases/latest)
+- Preview items with **Quick Look**, open a file with **Open With**, or reveal the original in Finder.
+- Copy file paths, rename a single file in place, or copy and move files to a chosen folder. Recent folders are available from the destination menu.
+- Create a ZIP from selected cards, including imported screenshots. The archive appears on the shelf. Drag it to Finder to keep a permanent copy.
+- Use **Share…** to send a card, stack, or selection with the macOS sharing menu.
 
-1. Download `Plupo-universal.dmg` from the latest release.
+### Use the keyboard
+
+- Configure primary and additional shortcuts for supported actions in **Preferences → Shortcuts**. This includes showing the shelf, importing from the clipboard, and opening the square during a drag.
+- When the side shelf has focus, use **⌘A** to select all, **⌘C** to copy selected cards, and **⌘V** to add clipboard contents.
+- While dragging files out, use **⌥** for copy or **⌘** for move where supported. Hold **⇧** at drop time to keep the cards on the shelf for that drag.
+
+### Automate incoming files
+
+- Watch multiple folders with separate on/off switches and extension filters.
+- Group files that arrive close together into a stack, or enable **Keep all arrivals in one stack** for a particular folder to group them across batches. The per-folder option starts off.
+- Watch the macOS screenshot folder separately. Optional **Copy new screenshots to the clipboard** lets you paste the latest capture right away.
+
+## Install and update
+
+1. Download [Plupo-universal.dmg](https://github.com/planetic-labs/plupo/releases/latest/download/Plupo-universal.dmg).
 2. Open the DMG and drag **Plupo** into **Applications**.
-3. Eject the DMG and open Plupo from Applications.
+3. Eject the DMG and launch Plupo from Applications.
 
-These early preview builds use an ad-hoc signature, without an Apple Developer ID certificate or Apple notarization. macOS may block the first launch. If you trust the download, try opening Plupo once, then choose **System Settings → Privacy & Security → Open Anyway** and confirm. See [Apple's first-launch guidance](https://support.apple.com/102445). Do not disable system-wide security protections.
+The same DMG supports Apple Silicon and Intel. Releases include a SHA-256 checksum. Builds use an ad-hoc signature and are distributed without Apple Developer ID signing or notarization.
 
-If the standard **Open Anyway** route does not work and you trust the release downloaded from this repository, you can remove the download quarantine flag from the installed Plupo app only:
+### If macOS blocks first launch
+
+If you trust the download, try opening Plupo once, then use **System Settings → Privacy & Security → Open Anyway** and confirm. [Apple’s first-launch guidance](https://support.apple.com/102445)
+
+If that option is unavailable and you trust the GitHub release, run this after moving Plupo to Applications:
 
 ```sh
 xattr -dr com.apple.quarantine /Applications/Plupo.app
 ```
 
-This removes the quarantine flag; it does not sign, notarize, or verify the app. No `sudo` or system-wide Gatekeeper change is needed. Run it only after installing Plupo in Applications; a newly downloaded update may need approval again.
+This clears the quarantine flag for that copy of Plupo. No `sudo` or change to system-wide protections is needed.
 
-Release downloads include a SHA-256 checksum. The app is built on GitHub for Apple Silicon and Intel without an Apple account or personal signing certificate. You can also build from source below.
+### Update Plupo
 
-## Updates
+Use **Check for Updates…** in the menu bar or in Preferences. Plupo can check at launch, download links point to GitHub Releases, and installing an update means replacing Plupo in Applications with the new copy from the DMG.
 
-Use **Check for Updates…** in the menu bar or Preferences to find a newer release. Automatic checks are enabled by default and can be disabled in Preferences. When a new version is available, choose **Download Update** to download the DMG or **View Release Notes** to see what changed. Open the DMG and replace Plupo in Applications. Older versions without this feature need to be updated manually once.
+## Privacy
 
-## Build from Source
+**In v0.1.11**, **Remember Shelf Between Launches** is enabled by default and can be turned off in the menu bar. With it on, file cards keep local names and bookmarks to original files. Text, web links, images, and imported screenshots can be stored in the local shelf snapshot, including the actual text and image bytes. Deleting an original screenshot leaves a saved copy on the shelf.
 
-You need a Mac and Xcode with its macOS SDK and command-line tools selected. The project records Xcode 26.3 as its creation version and uses Swift 5 language mode. Compatibility with older Xcode versions has not been verified. There are no third-party package dependencies; the interface uses SwiftUI and AppKit.
+**In development**, **Preferences → General → Shelf Privacy** lets you save file cards separately from text, web links, images, and screenshots. Saving this inline content defaults to off. Earlier copies are kept until you review the choice. **Remove Saved Copies** removes them from the snapshot. **Delete Saved Shelf…** clears the snapshot and turns off restoration. The development version also preserves unreadable snapshots and offers a way to reconnect unavailable files. See [Unreleased](CHANGELOG.md#unreleased).
 
-1. Clone this repository:
+**Other local data.** The system clipboard is separate from the shelf snapshot. Plupo leaves it intact when you quit or delete saved data. **Restore Last Removed** keeps the last removed batch in memory. Temporary exports and ZIP archives can remain on disk until normal exit or the next launch. Recent destination folders are stored as separate local bookmarks. Opening or sharing an item passes it to the selected app or service.
 
-   ```sh
-   git clone https://github.com/planetic-labs/open-drag-shelf.git
-   cd open-drag-shelf
-   ```
+**Network requests.** Plupo has no analytics. Update checks go to GitHub and include standard connection information such as your IP address. They contain no shelf contents or file paths. Disable checks at launch in Preferences.
 
-2. Open `Plupo.xcodeproj` in Xcode.
-3. Select the **Plupo** scheme and your Mac as the run destination.
-4. Choose **Product → Run**. If signing is required, select your development team in **Signing & Capabilities**. For a personal signed build, use your own unique bundle identifier.
+## Build from source
 
-To attempt a local Debug build without signing:
+Plupo uses SwiftUI and AppKit and has no third-party app dependencies. Use Xcode with the macOS SDK and command-line tools selected.
+
+```sh
+git clone https://github.com/planetic-labs/plupo.git
+cd plupo
+```
+
+Open `Plupo.xcodeproj`, select the **Plupo** scheme and your Mac, then choose **Product → Run**. If signing is required, select your development team under **Signing & Capabilities**. A build with a different bundle identifier has its own preferences.
+
+To build without signing:
 
 ```sh
 xcodebuild -project Plupo.xcodeproj -scheme Plupo \
@@ -86,83 +114,10 @@ xcodebuild -project Plupo.xcodeproj -scheme Plupo \
   -derivedDataPath build ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build
 ```
 
-The expected output is `build/Build/Products/Debug/Plupo.app`.
-
-Universal Release builds target both Apple Silicon and Intel with a minimum of macOS 14.0. Compilation does not replace runtime testing on Intel or macOS 14.
-
-## Usage
-
-1. Launch Plupo, then start dragging a file from Finder.
-2. Drop it onto the shelf. Use **Toggle Shelf** in the menu bar if needed.
-3. Switch to the destination application or folder.
-4. Drag the item from Plupo to its destination.
-
-Use the item's lock button or enable **Keep items on shelf after dragging them out** in preferences when you need to reuse an item. The trash button clears unlocked items; an item's remove button removes it individually.
-
-With the side shelf focused, use **⌘A** to select all cards, **⌘C** to copy the selection, or **⌘V** to add items from the clipboard. Right-click a file, stack, or selected card to reveal files in Finder, copy their paths, or send them to a chosen or recent folder.
-
-### Configure the shelf near your pointer
-
-In **Preferences → Shelf → Shelf Near Pointer**, choose when the square should appear. Its triggers are off by default. The side shelf has its own settings in **Side Shelf**. In **Preferences → Shortcuts**, assign **Show near pointer during drag** to call up the square with a key.
-
-Choose **Above**, **Below**, **Left**, or **Right** to fill in the offset fields, or enter your own values in points. For example, **X = −100, Y = 100** puts the center of the square 100 points left and 100 points below the pointer. Drop a file into the square to add it to the side shelf.
-
-### Add downloads and screenshots automatically
-
-In **Preferences → Monitoring**, use **Add Folder…** under **Folder Monitoring**. Each folder has its own switch and an optional list of file extensions, such as `pdf, png`. Under **Screenshots**, choose the folder where macOS saves your screenshots and enable **Add new screenshots to the shelf**.
-
-### Add files from the Share menu
-
-Select one or more files in Finder and choose **Share → Add to Plupo**. Plupo adds the files to the shelf as soon as you choose the action. If the action is hidden, enable it under **More…** in the Share menu.
-
-### Add files with a Finder Quick Action
-
-Choose **Install Finder Quick Action…** in Plupo’s menu bar and confirm the installation. Then select one or more files or folders in Finder, right-click, and choose **Quick Actions → Add to Plupo**. If it is hidden, use **Quick Actions → Customize…** to enable it.
-
-### Add files from Terminal
-
-Use macOS’s `open` command to add files or folders to the shelf:
-
-```bash
-open -a Plupo -- "./report.pdf" "./Exports"
-```
-
-Plupo opens the shelf with the items. If you have multiple builds installed, use the path to the app in place of `Plupo`.
-
-## Why Plupo?
-
-Plupo aims to be a small, thoughtfully crafted native Mac utility: simple interactions, minimal interruptions, and a focused native Mac experience. It is free and open source under the MIT license.
-
-Plupo is independently developed as an alternative to utilities such as Yoink and Dropover. It is not affiliated with, sponsored by, or endorsed by their developers.
-
-## Project Status
-
-Plupo is in early development. Features and behavior may change. It has not been validated for everyday use.
-
-Current behavior and limitations:
-
-- Items are removed only after a destination accepts the drag. Cancelled or rejected drags keep the item; locked items and the keep-items preference preserve it.
-- Quick Look previews files, text, and images in a dedicated window. A link preview opens the browser only when you click **Open Link**.
-- Launch at login uses macOS Service Management. Registration and first-launch approval still need manual verification with an installed build, particularly for the ad-hoc-signed downloads.
-- **Manual (Menu Bar)** mode lets you toggle the shelf from the menu bar or with an optional global shortcut. New installations use **F5** by default. Change or disable it under **Preferences → Shortcuts → Toggle Shelf Shortcut**.
-- File size and thumbnail metadata are captured when an item is added and are not continuously refreshed.
-
-The current code passes 26 import, drag, and export regression checks plus 9 window and menu checks. These do not replace interactive testing across applications.
-
-## Privacy
-
-**Saved shelf.** Under **Preferences → General → Shelf Privacy**, file cards can be restored using locally saved names and bookmarks. File contents stay at their original locations. Saving text, web links, and images is off by default. When enabled, Plupo stores the actual text and image bytes, including screenshots imported from a watched folder, in its private local shelf snapshot. Deleting the original screenshot leaves that saved copy on the shelf. On upgrade, earlier saved copies are kept until you review the choice. Use **Remove Saved Copies** to remove that content from the snapshot or **Delete Saved Shelf…** to clear the whole snapshot and turn off restoration.
-
-**Other local data.** Copy actions and optional automatic screenshot copying write to the system clipboard. Plupo does not clear it when you quit or delete the snapshot. **Restore Last Removed** keeps the last removed batch in memory. Temporary exports and ZIP archives can remain on disk until normal exit or the next launch. The recent **Copy To** and **Move To** folders are saved as separate local bookmarks. Opening or sharing an item passes it to the selected app or service.
-
-**Update checks.** Plupo checks GitHub for releases at launch and when you choose **Check for Updates…**. You can turn off checks at launch in Preferences. GitHub receives standard connection information such as your IP address. Update requests contain no shelf contents or file paths. Plupo has no analytics.
-
-Changing the bundle identifier does not migrate preferences from the previous identifier.
+The app is built at `build/Build/Products/Debug/Plupo.app`. Run `bash Tests/run.sh` for the regression suite. Drag-and-drop compatibility depends on the source and destination apps, so include both when reporting a problem.
 
 ## Contributing
 
-Bug reports, feature suggestions, pull requests, and general feedback are welcome. [Open an issue](https://github.com/planetic-labs/open-drag-shelf/issues) with your macOS version, steps to reproduce, and the source and destination apps involved. Please discuss larger changes before starting a pull request.
+[Open an issue](https://github.com/planetic-labs/plupo/issues) for a bug report or feature suggestion. For drag-and-drop issues, include your macOS version, the apps involved, and the steps to reproduce it. Please discuss larger changes before opening a pull request.
 
-## License
-
-Plupo is released under the [MIT License](LICENSE).
+Plupo is an independent alternative to tools such as Yoink and Dropover and is released under the [MIT License](LICENSE).
