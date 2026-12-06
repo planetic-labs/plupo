@@ -264,6 +264,7 @@ struct RegressionTests {
         let defaultsName = "Plupo.PersistenceTests.\(UUID())"
         let prefs = UserDefaults(suiteName: defaultsName)!
         defer { prefs.removePersistentDomain(forName: defaultsName) }
+        prefs.set(true, forKey: "saveShelfContentBetweenLaunches")
         let source = persistenceRoot.appendingPathComponent("External.txt")
         try Data("file".utf8).write(to: source)
         let seed = ShelfViewModel()
@@ -337,6 +338,47 @@ struct RegressionTests {
         expect(failedShelf.persistenceMessage == nil && FileManager.default.fileExists(atPath: unwritable.path),
                "Retry must save pending cards after a write error")
         failedSave.close()
+
+        let privacyLocation = persistenceRoot.appendingPathComponent("Privacy.plist")
+        prefs.removeObject(forKey: "saveShelfContentBetweenLaunches")
+        let privateShelf = ShelfViewModel()
+        let privateStore = ShelfPersistence(model: privateShelf, location: privacyLocation, defaults: prefs)
+        let sensitive = ShelfItem(content: .text("Sensitive sample"))
+        privateShelf.addItems([file, sensitive])
+        privateStore.save()
+        func savedEntries() throws -> [[String: Any]] {
+            let data = try Data(contentsOf: privacyLocation)
+            let contents = try PropertyListSerialization.propertyList(from: data, format: nil) as! [String: Any]
+            return contents["items"] as! [[String: Any]]
+        }
+        let defaultEntries = try savedEntries()
+        expect(defaultEntries.count == 1, "New profiles must persist file cards only")
+        let snapshotPermissions = try FileManager.default.attributesOfItem(atPath: privacyLocation.path)[.posixPermissions] as? NSNumber
+        expect(snapshotPermissions?.intValue == 0o600, "The atomically installed shelf snapshot must have private permissions")
+        privateStore.setSaveInlineContent(true)
+        let optedInEntries = try savedEntries()
+        expect(optedInEntries.count == 2, "Opt-in must save inline content")
+        privateStore.close()
+
+        prefs.removeObject(forKey: "saveShelfContentBetweenLaunches")
+        let upgradeShelf = ShelfViewModel()
+        let upgrade = ShelfPersistence(model: upgradeShelf, location: privacyLocation, defaults: prefs)
+        expect(upgrade.hasLegacyContent && upgradeShelf.items.count == 2, "Upgrade must offer a choice and retain earlier data")
+        upgradeShelf.addItems([ShelfItem(content: .text("New sensitive sample"))])
+        upgrade.save()
+        let pendingEntries = try savedEntries()
+        expect(pendingEntries.count == 2, "Pending upgrade choice must retain old content without adding new content")
+        upgrade.setSaveInlineContent(false)
+        let purgedEntries = try savedEntries()
+        expect(purgedEntries.count == 1 && upgradeShelf.items.count == 3,
+               "Opt-out must remove saved content while keeping session cards")
+        upgrade.close()
+        let restarted = ShelfViewModel()
+        let restoredPrivacy = ShelfPersistence(model: restarted, location: privacyLocation, defaults: prefs)
+        expect(restarted.items.map(\.id) == [file.id], "Only the file card should return after opt-out")
+        try restoredPrivacy.setEnabled(false)
+        restoredPrivacy.close()
+        expect(!FileManager.default.fileExists(atPath: privacyLocation.path), "Deleting the saved shelf must remove its snapshot")
         print("Passed \(checks) regression checks")
     }
 }

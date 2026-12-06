@@ -10,6 +10,7 @@ import ServiceManagement
 import UniformTypeIdentifiers
 
 struct PreferencesView: View {
+    var persistence: ShelfPersistence? = nil
     @EnvironmentObject var prefs: PreferencesStore
     @ObservedObject private var shelfShortcut = ShelfShortcut.shared
     @ObservedObject private var monitoredFolders = FolderMonitors.shared
@@ -176,6 +177,7 @@ struct PreferencesView: View {
                 .tabItem { Label("Shortcuts", systemImage: "keyboard") }
 
                 preferencesPage {
+                    if let persistence { ShelfPrivacySettings(persistence: persistence) }
                     GroupBox(label: Text("System").font(.system(size: 11, weight: .bold))) {
                         VStack(alignment: .leading, spacing: 10) {
                             Toggle("Launch Plupo at login", isOn: Binding(get: { prefs.launchAtLogin }, set: { prefs.setLaunchAtLogin($0) }))
@@ -452,6 +454,73 @@ private struct MonitoredFolderSettings: View {
             if let error = monitor.errorMessage {
                 Text(error).font(.caption).foregroundStyle(.red)
             }
+        }
+    }
+}
+
+private struct ShelfPrivacySettings: View {
+    @ObservedObject var persistence: ShelfPersistence
+    @State private var confirmRemoval = false
+    @State private var error: String?
+
+    var body: some View {
+        GroupBox("Shelf Privacy") {
+            VStack(alignment: .leading, spacing: 8) {
+                Toggle("Remember file cards between launches", isOn: Binding(
+                    get: { persistence.isEnabled },
+                    set: { enabled in
+                        if enabled { changeShelfSaving(true) } else { confirmRemoval = true }
+                    }
+                ))
+                Text("Saves names, file bookmarks, and stack membership. File contents stay at their original locations.")
+                    .font(.caption).foregroundStyle(.secondary)
+                Toggle("Also save text, web links, and images", isOn: Binding(
+                    get: { persistence.saveInlineContent == true },
+                    set: { persistence.setSaveInlineContent($0) }
+                ))
+                .disabled(!persistence.isEnabled || persistence.loadResult == .failed)
+                Text("Includes pasted passwords, if present, and imported screenshots. With this off, these cards stay in the current session. A saved screenshot copy can outlive its original file.")
+                    .font(.caption).foregroundStyle(.secondary)
+                if persistence.hasLegacyContent {
+                    Text("Earlier saved copies are still on disk. Choose whether to remove them or keep saving this content.")
+                        .font(.caption)
+                    HStack {
+                        Button("Remove Saved Copies") { persistence.setSaveInlineContent(false) }
+                        Button("Keep Saving Content") { persistence.setSaveInlineContent(true) }
+                    }
+                }
+                Button("Delete Saved Shelf…") { confirmRemoval = true }
+                    .disabled(!persistence.isEnabled)
+                DisclosureGroup("Other local data") {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Copying and automatic screenshot copying write to the system clipboard. Clearing saved data leaves the clipboard intact.")
+                        Text("Restore Last Removed keeps the last removed batch in memory until another removal or quit.")
+                        Text("Exports and created ZIP files can exist temporarily on disk. Plupo removes them at normal exit or the next launch.")
+                        Text("Recent Copy To and Move To folders are saved locally as separate bookmarks.")
+                    }
+                    .font(.caption).foregroundStyle(.secondary)
+                    .padding(.top, 4)
+                }
+                if let message = error ?? persistence.message {
+                    Text(message).font(.caption).foregroundStyle(.red)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(8)
+        }
+        .confirmationDialog("Delete the saved shelf and turn off restoration?", isPresented: $confirmRemoval) {
+            Button("Delete Saved Shelf", role: .destructive) { changeShelfSaving(false) }
+        } message: {
+            Text("Current cards stay available until you quit. This deletes the saved snapshot from Plupo’s storage.")
+        }
+    }
+
+    private func changeShelfSaving(_ enabled: Bool) {
+        do {
+            try persistence.setEnabled(enabled)
+            error = nil
+        } catch {
+            self.error = error.localizedDescription
         }
     }
 }

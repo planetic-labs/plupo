@@ -14,6 +14,7 @@ class WindowManager: NSObject {
     static let shared = WindowManager()
     
     let shelfViewModel = ShelfViewModel()
+    lazy var savedShelf = ShelfPersistence(model: shelfViewModel)
     
     private var shelfPanel: NSPanel?
     private var dragEdgePanel: NSPanel?
@@ -483,7 +484,7 @@ class WindowManager: NSObject {
         window.title = "Plupo Preferences"
         window.isReleasedWhenClosed = false
         
-        let prefsView = PreferencesView()
+        let prefsView = PreferencesView(persistence: savedShelf)
             .environmentObject(PreferencesStore.shared)
         
         window.contentView = NSHostingView(rootView: prefsView)

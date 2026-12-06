@@ -18,7 +18,7 @@ struct PlupoApp: App {
 
 class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     var statusItem: NSStatusItem?
-    private lazy var savedShelf = ShelfPersistence(model: WindowManager.shared.shelfViewModel)
+    private var savedShelf: ShelfPersistence { WindowManager.shared.savedShelf }
     private var menuShortcutSubscription: AnyCancellable?
     private var shelfPersistenceSubscription: AnyCancellable?
     
@@ -47,6 +47,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         ScreenshotMonitor.shared.restore()
         FolderMonitors.shared.restore()
         UpdateChecker.shared.start()
+        if savedShelf.hasLegacyContent && !UserDefaults.standard.bool(forKey: "shownSavedShelfPrivacyReview") {
+            UserDefaults.standard.set(true, forKey: "shownSavedShelfPrivacyReview")
+            DispatchQueue.main.async { [weak self] in self?.reviewLegacyShelfContent() }
+        }
     }
     
     func application(_ application: NSApplication, open urls: [URL]) {
@@ -158,6 +162,21 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             alert.messageText = "Could not remove the saved shelf"
             alert.informativeText = "Shelf saving is still enabled."
             alert.runModal()
+        }
+    }
+
+    private func reviewLegacyShelfContent() {
+        guard savedShelf.hasLegacyContent else { return }
+        let alert = NSAlert()
+        alert.messageText = "Review what Plupo saves"
+        alert.informativeText = "An earlier version saved text, web links, images, or screenshots. You can remove these saved copies and keep restoring file cards. You can also review this later in Preferences → General."
+        alert.addButton(withTitle: "Review Later")
+        alert.addButton(withTitle: "Remove Saved Copies")
+        alert.addButton(withTitle: "Keep Saving Content")
+        switch alert.runModal() {
+        case .alertSecondButtonReturn: savedShelf.setSaveInlineContent(false)
+        case .alertThirdButtonReturn: savedShelf.setSaveInlineContent(true)
+        default: break
         }
     }
 

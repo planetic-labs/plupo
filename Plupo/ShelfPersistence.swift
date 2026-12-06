@@ -1,7 +1,7 @@
 import AppKit
 import Combine
 
-final class ShelfPersistence {
+final class ShelfPersistence: ObservableObject {
     enum LoadResult: Equatable {
         case missing, loaded, partial, failed
     }
@@ -25,6 +25,10 @@ final class ShelfPersistence {
         let content: Content
         var name: String?
 
+        var containsInlineContent: Bool {
+            if case .file = content { return false }
+            return true
+        }
     }
 
     private struct FileBookmark {
@@ -37,14 +41,17 @@ final class ShelfPersistence {
     let location: URL
     private let defaults: UserDefaults
     private let preferenceKey = "rememberShelfBetweenLaunches"
+    private let contentPreferenceKey = "saveShelfContentBetweenLaunches"
     private var scopes: [URL] = []
     private var bookmarks: [UUID: FileBookmark] = [:]
     private var lastSaved: Snapshot?
     private var needsSave = false
     private var subscription: AnyCancellable?
     private(set) var loadResult: LoadResult = .missing
-    private(set) var writeError: String?
-    var isEnabled: Bool { defaults.object(forKey: preferenceKey) as? Bool ?? true }
+    @Published private(set) var writeError: String?
+    @Published private(set) var isEnabled: Bool
+    @Published private(set) var saveInlineContent: Bool?
+    @Published private(set) var hasLegacyContent = false
     var message: String? { model.persistenceMessage }
 
     init(model: ShelfViewModel,
@@ -54,6 +61,9 @@ final class ShelfPersistence {
         self.model = model
         self.location = location
         self.defaults = defaults
+        isEnabled = defaults.object(forKey: preferenceKey) as? Bool ?? true
+        saveInlineContent = defaults.object(forKey: contentPreferenceKey) as? Bool
+        try? removeAbandonedWrites()
         if isEnabled { loadResult = restore() }
         updateMessage()
         model.onReconnectFile = { [weak self] id in self?.promptToReconnect(id) }
@@ -62,15 +72,19 @@ final class ShelfPersistence {
             .handleEvents(receiveOutput: { [weak self] _ in self?.needsSave = true })
             .debounce(for: .milliseconds(350), scheduler: RunLoop.main)
             .sink { [weak self] _, _ in self?.save() }
+        save()
     }
 
     func setEnabled(_ enabled: Bool) throws {
         guard enabled != isEnabled else { return }
         if !enabled {
+            try removeAbandonedWrites()
             do { try FileManager.default.removeItem(at: location) }
             catch let error as CocoaError where error.code == .fileNoSuchFile { }
             defaults.set(false, forKey: preferenceKey)
+            isEnabled = false
             lastSaved = nil
+            hasLegacyContent = false
             loadResult = .missing
             writeError = nil
             needsSave = false
@@ -80,9 +94,24 @@ final class ShelfPersistence {
         // Check for an existing snapshot, including one placed here for recovery.
         loadResult = restore()
         defaults.set(true, forKey: preferenceKey)
+        isEnabled = true
         needsSave = true
         updateMessage()
         save()
+    }
+
+    func setSaveInlineContent(_ enabled: Bool) {
+        saveInlineContent = enabled
+        defaults.set(enabled, forKey: contentPreferenceKey)
+        needsSave = true
+        save()
+        if !enabled {
+            do { try removeAbandonedWrites() }
+            catch {
+                writeError = "Could not remove temporary shelf data. \(error.localizedDescription)"
+                updateMessage()
+            }
+        }
     }
 
     func retry() {
@@ -98,24 +127,70 @@ final class ShelfPersistence {
     func save() {
         guard isEnabled, needsSave, loadResult != .failed else { return }
         do {
-            let entries = try model.items.compactMap(makeEntry)
+            let legacyIDs = Set((lastSaved?.items ?? []).filter(\.containsInlineContent).map(\.id))
+            let entries = try model.items.compactMap { item -> Entry? in
+                switch item.content {
+                case .file, .unavailableFile: break
+                default:
+                    guard saveInlineContent == true || (saveInlineContent == nil && legacyIDs.contains(item.id))
+                    else { return nil }
+                }
+                return try makeEntry(item)
+            }
             let ids = Set(entries.map(\.id))
             let snapshot = Snapshot(items: entries, stacks: Self.filteredStacks(model.stacks, keeping: ids))
             try Self.validate(snapshot)
             if snapshot != lastSaved {
                 let data = try PropertyListEncoder().encode(snapshot)
-                try FileManager.default.createDirectory(at: location.deletingLastPathComponent(),
-                                                        withIntermediateDirectories: true,
-                                                        attributes: [.posixPermissions: 0o700])
-                try data.write(to: location, options: .atomic)
+                try writePrivateSnapshot(data)
                 lastSaved = snapshot
             }
+            hasLegacyContent = saveInlineContent == nil && entries.contains(where: \.containsInlineContent)
             needsSave = false
             writeError = nil
         } catch {
             writeError = "Could not save the shelf. \(error.localizedDescription)"
         }
         updateMessage()
+    }
+
+    private func writePrivateSnapshot(_ data: Data) throws {
+        let files = FileManager.default
+        let parent = location.deletingLastPathComponent()
+        try files.createDirectory(at: parent, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        let staging = parent.appendingPathComponent(stagingPrefix + UUID().uuidString, isDirectory: true)
+        try files.createDirectory(at: staging, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+        defer { try? files.removeItem(at: staging) }
+        let temporary = staging.appendingPathComponent("Shelf.plist")
+        try data.write(to: temporary, options: .withoutOverwriting)
+        try files.setAttributes([.posixPermissions: 0o600], ofItemAtPath: temporary.path)
+        guard rename(temporary.path, location.path) == 0 else {
+            throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno))
+        }
+        try verifyPrivatePermissions()
+    }
+
+    private var stagingPrefix: String { ".\(location.lastPathComponent).write-" }
+
+    private func removeAbandonedWrites() throws {
+        let files = FileManager.default
+        let siblings: [URL]
+        do {
+            siblings = try files.contentsOfDirectory(at: location.deletingLastPathComponent(), includingPropertiesForKeys: nil)
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile || error.code == .fileNoSuchFile {
+            return
+        }
+        for sibling in siblings {
+            let name = sibling.lastPathComponent
+            if name.hasPrefix(stagingPrefix), UUID(uuidString: String(name.dropFirst(stagingPrefix.count))) != nil {
+                try files.removeItem(at: sibling)
+            }
+        }
+    }
+
+    private func verifyPrivatePermissions() throws {
+        let permissions = try FileManager.default.attributesOfItem(atPath: location.path)[.posixPermissions] as? NSNumber
+        guard permissions?.intValue == 0o600 else { throw CocoaError(.fileWriteNoPermission) }
     }
 
     func close() {
@@ -201,7 +276,18 @@ final class ShelfPersistence {
         }
 
         var reserved = Set(model.items.map(\.id) + model.stacks.map(\.id))
-        let entries = snapshot.items.filter { reserved.insert($0.id).inserted }
+        do {
+            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: location.path)
+            try verifyPrivatePermissions()
+        } catch {
+            writeError = "Could not restrict access to the saved shelf. \(error.localizedDescription)"
+        }
+        let hasInlineContent = snapshot.items.contains(where: \.containsInlineContent)
+        hasLegacyContent = saveInlineContent == nil && hasInlineContent
+        if saveInlineContent == false && hasInlineContent { needsSave = true }
+        let entries = snapshot.items.filter {
+            (saveInlineContent != false || !$0.containsInlineContent) && reserved.insert($0.id).inserted
+        }
         let stacks = Self.filteredStacks(snapshot.stacks.filter { reserved.insert($0.id).inserted },
                                         keeping: Set(entries.map(\.id)))
         var partial = false

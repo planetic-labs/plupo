@@ -16,7 +16,7 @@ Apple Silicon & Intel · macOS 14.0 or later · Free and open source
 
 ## Overview
 
-Plupo lives in the menu bar. File items reference their original locations. To restore the shelf when you reopen Plupo, enable **Remember Shelf Between Launches** from the menu bar.
+Plupo lives in the menu bar. File cards reference their original locations. In **Preferences → General → Shelf Privacy**, choose whether to restore file cards and whether to save text, web links, images, and screenshots between launches.
 
 ## Features
 
@@ -151,7 +151,11 @@ The current code passes 26 import, drag, and export regression checks plus 9 win
 
 ## Privacy
 
-Plupo checks GitHub for new releases automatically when the app starts and when you choose **Check for Updates…**. You can disable automatic checks in Preferences. Requests go to GitHub and include standard connection information such as your IP address; shelf contents and local file paths are never included. There is no analytics code. Shelf contents are held in memory, and preferences are stored locally in UserDefaults. Dragging text or images out creates temporary export files with restricted permissions; these are removed on normal exit or the next launch. A crash can leave them on disk until that next launch. Opening a link or file hands it to its associated application.
+**Saved shelf.** Under **Preferences → General → Shelf Privacy**, file cards can be restored using locally saved names and bookmarks. File contents stay at their original locations. Saving text, web links, and images is off by default. When enabled, Plupo stores the actual text and image bytes, including screenshots imported from a watched folder, in its private local shelf snapshot. Deleting the original screenshot leaves that saved copy on the shelf. On upgrade, earlier saved copies are kept until you review the choice. Use **Remove Saved Copies** to remove that content from the snapshot or **Delete Saved Shelf…** to clear the whole snapshot and turn off restoration.
+
+**Other local data.** Copy actions and optional automatic screenshot copying write to the system clipboard. Plupo does not clear it when you quit or delete the snapshot. **Restore Last Removed** keeps the last removed batch in memory. Temporary exports and ZIP archives can remain on disk until normal exit or the next launch. The recent **Copy To** and **Move To** folders are saved as separate local bookmarks. Opening or sharing an item passes it to the selected app or service.
+
+**Update checks.** Plupo checks GitHub for releases at launch and when you choose **Check for Updates…**. You can turn off checks at launch in Preferences. GitHub receives standard connection information such as your IP address. Update requests contain no shelf contents or file paths. Plupo has no analytics.
 
 Changing the bundle identifier does not migrate preferences from the previous identifier.
 

@@ -5,6 +5,7 @@
 ### Fixed
 
 - **Protect the saved shelf.** Preserve unreadable snapshots, reconnect temporarily unavailable files, and surface saving errors.
+- **Control what the shelf saves.** File cards can still be restored while text, web links, images, and screenshots stay session-only by default. Review saved copies from earlier versions in **Shelf Privacy**.
 
 ## 0.1.11
 
