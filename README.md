@@ -40,13 +40,15 @@ The features below are available in [v0.1.11](https://github.com/planetic-labs/p
 - Collect files into expandable stacks, select multiple cards, and drag an entire stack or selection together.
 - Sort by name, type, size, or arrival order. Stacks stay together and Plupo remembers the sort order.
 - Lock, unlock, or remove individual cards or a selection. Clear all unlocked cards at once and recover the last removed batch through **Restore Last Removed**.
+- Restoring a removed card brings it back to Plupo. A file moved on disk stays at its new location.
 - Choose a card size or leave cards on the shelf after dragging them out so you can reuse them.
 
 ### Work with files directly from the shelf
 
 - Preview items with **Quick Look**, open a file with **Open With**, or reveal the original in Finder.
 - Copy file paths, rename a single file in place, or copy and move files to a chosen folder. Recent folders are available from the destination menu.
-- Create a ZIP from selected cards, including imported screenshots. The archive appears on the shelf. Drag it to Finder to keep a permanent copy.
+- File operations distinguish entries by path and file identity. Duplicate cards for one entry stay in sync. Hard links at separate paths remain separate entries. Rename and **Move to** operate on a symbolic link itself, and dragging a symbolic link offers copy.
+- Create a ZIP from selected cards, including imported screenshots. The archive appears on the shelf as a temporary ZIP. Use **Save As…** to keep a copy in a folder, or **Keep Between Launches** to save it in Plupo when shelf restoration is on.
 - Use **Share…** to send a card, stack, or selection with the macOS sharing menu.
 
 ### Use the keyboard
@@ -64,10 +66,23 @@ The features below are available in [v0.1.11](https://github.com/planetic-labs/p
 ## Install and update
 
 1. Download [Plupo-universal.dmg](https://github.com/planetic-labs/plupo/releases/latest/download/Plupo-universal.dmg).
-2. Open the DMG and drag **Plupo** into **Applications**.
-3. Eject the DMG and launch Plupo from Applications.
+2. To check the download’s origin before opening it, follow [Verify the DMG](#verify-the-dmg).
+3. Open the DMG and drag **Plupo** into **Applications**.
+4. Eject the DMG and launch Plupo from Applications.
 
 The same DMG supports Apple Silicon and Intel. Releases include a SHA-256 checksum. Builds use an ad-hoc signature and are distributed without Apple Developer ID signing or notarization.
+
+### Verify the DMG
+
+For releases with a GitHub build attestation, run the command below with the GitHub CLI from the directory containing the download. Replace `vX.Y.Z` with the release tag.
+
+```sh
+gh attestation verify Plupo-universal.dmg --repo planetic-labs/plupo \
+  --signer-workflow planetic-labs/plupo/.github/workflows/build.yml \
+  --source-ref refs/tags/vX.Y.Z --deny-self-hosted-runners
+```
+
+The attestation verifies that the downloaded bytes came from the release workflow for that tag. Use the SHA-256 checksum to check for download corruption.
 
 ### If macOS blocks first launch
 
@@ -79,11 +94,13 @@ If that option is unavailable and you trust the GitHub release, run this after m
 xattr -dr com.apple.quarantine /Applications/Plupo.app
 ```
 
-This clears the quarantine flag for that copy of Plupo. No `sudo` or change to system-wide protections is needed.
+This only clears the quarantine flag for that copy of Plupo. Verify the download separately before opening it. No `sudo` or change to system-wide protections is needed.
 
 ### Update Plupo
 
 Use **Check for Updates…** in the menu bar or in Preferences. Plupo can check at launch, download links point to GitHub Releases, and installing an update means replacing Plupo in Applications with the new copy from the DMG.
+
+**In development**, use ↑ and ↓ to select rows on the focused shelf. Space opens Quick Look, ← and → collapse or expand a stack, ⌘L locks or unlocks the selection, and Delete removes it.
 
 ## Privacy
 
@@ -91,7 +108,7 @@ Use **Check for Updates…** in the menu bar or in Preferences. Plupo can check 
 
 **In development**, **Preferences → General → Shelf Privacy** lets you save file cards separately from text, web links, images, and screenshots. Saving this inline content defaults to off. Earlier copies are kept until you review the choice. **Remove Saved Copies** removes them from the snapshot. **Delete Saved Shelf…** clears the snapshot and turns off restoration. The development version also preserves unreadable snapshots and offers a way to reconnect unavailable files. See [Unreleased](CHANGELOG.md#unreleased).
 
-**Other local data.** The system clipboard is separate from the shelf snapshot. Plupo leaves it intact when you quit or delete saved data. **Restore Last Removed** keeps the last removed batch in memory. Temporary exports and ZIP archives can remain on disk until normal exit or the next launch. Recent destination folders are stored as separate local bookmarks. Opening or sharing an item passes it to the selected app or service.
+**Other local data.** The system clipboard is separate from the shelf snapshot. **Restore Last Removed** keeps the last removed batch in memory. Temporary files in inactive sessions are eligible for cleanup after 24 hours, so a recipient can read a file after a drag ends or Plupo quits. Locking a temporary card keeps it on the current shelf. **Save As…** or **Keep Between Launches** makes a lasting copy. Files explicitly kept in Plupo stay in **Managed Files** even if you delete their cards or the shelf snapshot. Use **Show in Finder** to locate and delete those copies. Recent destination folders are stored as separate local bookmarks. Opening or sharing an item passes it to the selected app or service.
 
 **Network requests.** Plupo has no analytics. Update checks go to GitHub and include standard connection information such as your IP address. They contain no shelf contents or file paths. Disable checks at launch in Preferences.
 
@@ -114,7 +131,7 @@ xcodebuild -project Plupo.xcodeproj -scheme Plupo \
   -derivedDataPath build ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build
 ```
 
-The app is built at `build/Build/Products/Debug/Plupo.app`. Run `bash Tests/run.sh` for the regression suite. Drag-and-drop compatibility depends on the source and destination apps, so include both when reporting a problem.
+The app is built at `build/Build/Products/Debug/Plupo.app`. See [Releasing Plupo](docs/RELEASING.md) for DMG packaging, changelog previews and publication. Run `bash Tests/run.sh` for all Swift checks, or pass `--headless` for the model and update checks. Run `bash Tests/run.sh --window` in a macOS desktop session for the window and menu checks. Drag-and-drop compatibility depends on the source and destination apps, so include both when reporting a problem.
 
 ## Contributing
 

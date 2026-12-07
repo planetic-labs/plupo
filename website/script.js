@@ -3,11 +3,6 @@
   const steps = [...document.querySelectorAll('[data-go]')];
   const playButton = document.getElementById('play-demo');
   const status = document.getElementById('demo-status');
-  const descriptions = [
-    'Step 1: Start dragging a file from Finder.',
-    'Step 2: Drop the file onto Plupo while you find the destination.',
-    'Step 3: Drag the file from Plupo into your project.'
-  ];
   let current = 0;
   let timer;
   const stop = () => {
@@ -23,19 +18,21 @@
       button.classList.toggle('active', index === step);
       button.setAttribute('aria-pressed', String(index === step));
     });
-    status.textContent = descriptions[step];
+    const label = steps[step].querySelector('small')?.textContent?.trim();
+    status.textContent = label ? `Step ${step + 1}: ${label}` : `Step ${step + 1}`;
   };
-  steps.forEach((button) => button.addEventListener('click', () => {
+  steps.forEach((button, index) => button.addEventListener('click', () => {
     stop();
-    showStep(Number(button.dataset.go));
+    showStep(index);
   }));
   playButton.addEventListener('click', () => {
     if (timer) { stop(); return; }
+    if (!steps.length) return;
     showStep(0);
     playButton.innerHTML = 'Pause <span aria-hidden="true">Ⅱ</span>';
     playButton.setAttribute('aria-label', 'Pause walkthrough');
     timer = window.setInterval(() => {
-      if (current === 2) { stop(); return; }
+      if (current >= steps.length - 1) { stop(); return; }
       showStep(current + 1);
     }, 2300);
   });

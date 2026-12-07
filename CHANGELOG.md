@@ -2,8 +2,37 @@
 
 ## Unreleased
 
+### Added
+
+- **Use the shelf with the keyboard and VoiceOver.** Navigate cards and stacks, preview items, and lock or remove the selection.
+
+- **Verify the DMG’s origin.** GitHub release downloads include a build attestation that can be checked with the GitHub CLI.
+
 ### Fixed
 
+- **Check updates for your Mac.** Plupo offers a compatible DMG and opens the notes for the exact release.
+- **Catch replacements in watched folders.** A new file at the same path can be imported, and automatic screenshot copying chooses the newest capture in the batch.
+- **Flag incomplete transfers.** Plupo reports which part of a drag, copy or share could not be prepared.
+
+- **Avoid conflicting menu shortcuts.** Preferences reports when a key combination is already assigned to a menu command.
+
+- **Keep the shelf responsive during file activity.** Shelf saves and folder scans run in the background. Copying and moving files shows progress and lets you cancel the remaining files.
+
+- **Manage file access when moving files.** Plupo can ask for folder access again and lets you forget recent destinations in Shelf Privacy.
+
+- **Save temporary files before they expire.** Imported copies and created ZIPs are marked as temporary and can be saved to a folder or kept between launches.
+
+- **Keep imports responsive.** Slow providers time out, large imports are limited, and usable items stay in their original order.
+
+- **Review links before opening another app.** Plupo confirms non-web links, shares them as text, and rejects remote file URLs on import.
+
+- **Use the correct image extension.** Exported images are named for their actual format, even if the source suggests a different extension.
+
+- **Keep duplicate file cards in sync.** Renaming or moving an original updates its other cards, and Plupo checks that the original still matches before changing it.
+
+- **Keep track of moved files.** If the destination cannot be resolved after a drag, Plupo keeps the card and offers **Reconnect File…**.
+
+- **Keep folder stacks intact when restoring cards.** Restore Last Removed keeps new arrivals in the same stack and respects stacks you’ve split.
 - **Protect the saved shelf.** Preserve unreadable snapshots, reconnect temporarily unavailable files, and surface saving errors.
 - **Control what the shelf saves.** File cards can still be restored while text, web links, images, and screenshots stay session-only by default. Review saved copies from earlier versions in **Shelf Privacy**.
 

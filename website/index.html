@@ -100,11 +100,11 @@
           <div class="moving-file"><svg><use href="#file"/></svg><span>Proposal.pdf</span><span class="cursor">↖</span></div>
         </div>
         <div class="demo-controls" role="group" aria-label="Walkthrough steps">
-          <button class="step active" type="button" data-go="0" aria-pressed="true"><span class="step-number">01</span><span><strong>Pick it up.</strong><small>Start dragging a file.</small></span></button>
-          <button class="step" type="button" data-go="1" aria-pressed="false"><span class="step-number">02</span><span><strong>Park it here.</strong><small>Plupo keeps it close.</small></span></button>
-          <button class="step" type="button" data-go="2" aria-pressed="false"><span class="step-number">03</span><span><strong>Keep moving.</strong><small>Drop it where it belongs.</small></span></button>
+          <button class="step active" type="button" data-go aria-pressed="true"><span class="step-number">01</span><span><strong>Pick it up.</strong><small>Start dragging a file.</small></span></button>
+          <button class="step" type="button" data-go aria-pressed="false"><span class="step-number">02</span><span><strong>Park it here.</strong><small>Plupo keeps it close.</small></span></button>
+          <button class="step" type="button" data-go aria-pressed="false"><span class="step-number">03</span><span><strong>Keep moving.</strong><small>Drop it where it belongs.</small></span></button>
         </div>
-        <p class="sr-only" id="demo-status" aria-live="polite">Step 1: Start dragging a file from Finder.</p>
+        <p class="sr-only" id="demo-status" aria-live="polite">Step 1: Start dragging a file.</p>
       </div>
       <p class="demo-disclaimer">Illustrated walkthrough. Your original files stay in place while they’re on the shelf.</p>
     </section>
@@ -154,7 +154,7 @@
     </section>
     <section id="download" class="download-section wrap" aria-labelledby="download-title">
       <div class="download-panel"><img src="assets/plupo-icon.png" width="86" height="86" alt=""><p class="eyebrow">ONE LESS THING TO JUGGLE</p><h2 id="download-title">Make room for a<br>little more flow.</h2><p>Free, open source, and ready for your Mac.</p><a class="button primary" href="https://github.com/planetic-labs/plupo/releases/latest/download/Plupo-universal.dmg"><svg><use href="#icon-download"/></svg>Download Plupo</a><p class="download-meta"><a id="latest-release" href="https://github.com/planetic-labs/plupo/releases/latest">Latest release</a><span>·</span>Apple Silicon &amp; Intel<span>·</span>macOS 14.0+</p></div>
-      <div class="install-notes"><h3>A quick note on first launch.</h3><p>Plupo isn’t signed with an Apple Developer ID or notarized by Apple yet. macOS may block the first launch. If you trust the download, try opening the installed app once, then go to <strong>System Settings → Privacy & Security → Open Anyway</strong> and confirm.</p><details><summary>If “Open Anyway” does not work</summary><p>Only if you trust the release downloaded from our GitHub repository, remove the quarantine flag from the installed app:</p><pre><code>xattr -dr com.apple.quarantine /Applications/Plupo.app</code></pre><p>This applies only to Plupo. It does not sign, notarize, or verify the app. No sudo or system-wide security change is needed.</p></details><a href="https://support.apple.com/102445">Read Apple’s first-launch guide <span aria-hidden="true">↗</span></a></div>
+      <div class="install-notes"><h3>A quick note on first launch.</h3><p>Plupo isn’t signed with an Apple Developer ID or notarized by Apple yet. macOS may block the first launch. If you trust the download, try opening the installed app once, then go to <strong>System Settings → Privacy & Security → Open Anyway</strong> and confirm.</p><details><summary>If “Open Anyway” does not work</summary><p>If you trust the GitHub release, you can clear the quarantine flag for the installed copy of Plupo:</p><pre><code>xattr -dr com.apple.quarantine /Applications/Plupo.app</code></pre><p>Verify the download separately before opening it. No sudo or system-wide security change is needed.</p></details><p>For releases with a GitHub build attestation, follow the <a href="https://github.com/planetic-labs/plupo#verify-the-dmg">DMG verification instructions</a> to confirm where the download came from.</p><a href="https://support.apple.com/102445">Read Apple’s first-launch guide <span aria-hidden="true">↗</span></a></div>
     </section>
     <section id="faq" class="faq-section wrap" aria-labelledby="faq-title"><h2 id="faq-title">Frequently asked questions</h2><div class="faq-list">
       <details><summary>How do I install Plupo?</summary><p>Download the DMG, open it, and drag Plupo into Applications. Eject the disk image and open Plupo from Applications. You’ll find it in your menu bar. See the first-launch note above if macOS blocks it.</p></details>
