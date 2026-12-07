@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.13
+
 ### Added
 
 - **Use the shelf with the keyboard and VoiceOver.** Navigate cards and stacks, preview items, and lock or remove the selection.
