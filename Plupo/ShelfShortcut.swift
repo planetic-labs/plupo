@@ -127,6 +127,20 @@ enum MenuShortcutAction: String, CaseIterable, Identifiable {
 }
 
 final class ShelfShortcut: ObservableObject {
+    private enum Key {
+        static let alternateShortcuts = "alternateShortcuts"
+        static let clipboardGlobalShortcut = "clipboardGlobalShortcut"
+        static let customClipboardShortcut = "customClipboardShortcut"
+        static let customShelfShortcut = "customShelfShortcut"
+        static let disabledMenuShortcuts = "disabledMenuShortcuts"
+        static let localMenuShortcuts = "localMenuShortcuts"
+        static let pointerShelfShortcut = "pointerShelfShortcut"
+        static let pointerShelfShortcutDisabled = "pointerShelfShortcutDisabled"
+        static let shelfGlobalShortcut = "shelfGlobalShortcut"
+        static let showPointerShelfWhileHoldingFn = "showPointerShelfWhileHoldingFn"
+        static let showShelfWhileHoldingFn = "showShelfWhileHoldingFn"
+    }
+
     static let shared = ShelfShortcut()
 
     @Published private(set) var choice: ShelfShortcutChoice
@@ -135,8 +149,8 @@ final class ShelfShortcut: ObservableObject {
     @Published private(set) var clipboardChoice: ClipboardShortcutChoice
     @Published private(set) var clipboardError: String?
 
-    @Published private(set) var customShelf = ShelfShortcut.loadRecorded("customShelfShortcut")
-    @Published private(set) var customClipboard = ShelfShortcut.loadRecorded("customClipboardShortcut")
+    @Published private(set) var customShelf = ShelfShortcut.loadRecorded(Key.customShelfShortcut)
+    @Published private(set) var customClipboard = ShelfShortcut.loadRecorded(Key.customClipboardShortcut)
 
     private static func loadRecorded(_ key: String) -> RecordedShortcut? {
         guard let data = UserDefaults.standard.data(forKey: key) else { return nil }
@@ -150,15 +164,15 @@ final class ShelfShortcut: ObservableObject {
             customClipboard = shortcut
             applyClipboard(.custom, rollback: { customClipboard = previous })
             if clipboardError == nil {
-                UserDefaults.standard.set(try? JSONEncoder().encode(shortcut), forKey: "customClipboardShortcut")
+                UserDefaults.standard.set(try? JSONEncoder().encode(shortcut), forKey: Key.customClipboardShortcut)
             }
         } else {
             let previous = customShelf
-            if choice == .custom, previous == shortcut, hotKey != nil { return }
+            if choice == .custom, previous == shortcut, hotKeys.contains(.shelf) { return }
             customShelf = shortcut
             apply(.custom, rebind: true)
             if errorMessage == nil {
-                UserDefaults.standard.set(try? JSONEncoder().encode(shortcut), forKey: "customShelfShortcut")
+                UserDefaults.standard.set(try? JSONEncoder().encode(shortcut), forKey: Key.customShelfShortcut)
             } else {
                 customShelf = previous
             }
@@ -166,30 +180,64 @@ final class ShelfShortcut: ObservableObject {
     }
 
     @Published var menuShortcuts: [String: RecordedShortcut] = {
-        guard let data = UserDefaults.standard.data(forKey: "localMenuShortcuts") else { return [:] }
+        guard let data = UserDefaults.standard.data(forKey: Key.localMenuShortcuts) else { return [:] }
         return (try? JSONDecoder().decode([String: RecordedShortcut].self, from: data)) ?? [:]
     }() {
         didSet {
-            UserDefaults.standard.set(try? JSONEncoder().encode(menuShortcuts), forKey: "localMenuShortcuts")
+            UserDefaults.standard.set(try? JSONEncoder().encode(menuShortcuts), forKey: Key.localMenuShortcuts)
         }
     }
 
-    @Published var disabledMenuShortcuts = Set(UserDefaults.standard.stringArray(forKey: "disabledMenuShortcuts") ?? []) {
-        didSet { UserDefaults.standard.set(Array(disabledMenuShortcuts), forKey: "disabledMenuShortcuts") }
+    @Published var disabledMenuShortcuts = Set(UserDefaults.standard.stringArray(forKey: Key.disabledMenuShortcuts) ?? []) {
+        didSet { UserDefaults.standard.set(Array(disabledMenuShortcuts), forKey: Key.disabledMenuShortcuts) }
     }
 
-    func recordMenuShortcut(_ action: MenuShortcutAction) {
+    @Published private(set) var menuShortcutError: String?
+
+    func recordMenuShortcut(_ action: MenuShortcutAction, alternate: Bool = false) {
         guard let shortcut = RecordedShortcut.record() else { return }
-        menuShortcuts[action.rawValue] = shortcut
-        disabledMenuShortcuts.remove(action.rawValue)
+        let key = alternate ? action.alternateKey : action.rawValue
+        let occupied = MenuShortcutAction.allCases.flatMap { other in
+            var bindings: [(String, String, NSEvent.ModifierFlags)] = []
+            if !disabledMenuShortcuts.contains(other.rawValue) {
+                let primary = menuShortcuts[other.rawValue]
+                bindings.append((other.rawValue, primary?.character ?? other.defaultKey, primary?.appKitModifiers ?? .command))
+            }
+            if let secondary = menuShortcuts[other.alternateKey] {
+                bindings.append((other.alternateKey, secondary.character, secondary.appKitModifiers))
+            }
+            return bindings
+        }
+        guard !occupied.contains(where: {
+            $0.0 != key && $0.1.lowercased() == shortcut.character.lowercased() && $0.2 == shortcut.appKitModifiers
+        }) else {
+            menuShortcutError = "This shortcut is already assigned to a menu command."
+            return
+        }
+        menuShortcutError = nil
+        menuShortcuts[key] = shortcut
+        if !alternate { disabledMenuShortcuts.remove(action.rawValue) }
     }
 
-    @Published private(set) var pointerShortcut = ShelfShortcut.loadRecorded("pointerShelfShortcut")
+    func restoreMenuDefaults() {
+        menuShortcuts.removeAll()
+        disabledMenuShortcuts.removeAll()
+        menuShortcutError = nil
+    }
+
+    @Published private(set) var pointerShortcut = ShelfShortcut.loadRecorded(Key.pointerShelfShortcut)
     @Published private(set) var pointerShortcutDisabled =
-        UserDefaults.standard.object(forKey: "pointerShelfShortcutDisabled") as? Bool ?? true
+        UserDefaults.standard.object(forKey: Key.pointerShelfShortcutDisabled) as? Bool ?? true
     @Published private(set) var pointerShortcutError: String?
-    private var pointerHotKey: EventHotKeyRef?
-    private var defaultPointerHotKey: EventHotKeyRef?
+    nonisolated enum HotKeyAction: UInt32 {
+        case shelf = 1, clipboard, pointer, alternateShelf, alternateClipboard, alternatePointer, defaultPointer
+
+        static let alternates: [Self] = [.alternateShelf, .alternateClipboard, .alternatePointer]
+    }
+
+    private lazy var hotKeys = CarbonHotKeyRegistry { [weak self] action in
+        self?.handleHotKey(action)
+    }
 
     var pointerShortcutTitle: String {
         pointerShortcut?.title ?? (pointerShortcutDisabled ? "Off" : "F5")
@@ -204,45 +252,40 @@ final class ShelfShortcut: ObservableObject {
         if registerPointerShortcut(shortcut) {
             pointerShortcut = shortcut
             pointerShortcutDisabled = false
-            UserDefaults.standard.removeObject(forKey: "pointerShelfShortcutDisabled")
-            UserDefaults.standard.set(try? JSONEncoder().encode(shortcut), forKey: "pointerShelfShortcut")
+            UserDefaults.standard.removeObject(forKey: Key.pointerShelfShortcutDisabled)
+            UserDefaults.standard.set(try? JSONEncoder().encode(shortcut), forKey: Key.pointerShelfShortcut)
             refreshDefaultPointerRegistration()
         }
     }
 
     func clearPointerShortcut() {
-        if let pointerHotKey { UnregisterEventHotKey(pointerHotKey) }
-        pointerHotKey = nil
+        hotKeys.unregister(.pointer)
         pointerShortcut = nil
         pointerShortcutDisabled = true
         pointerShortcutError = nil
-        UserDefaults.standard.removeObject(forKey: "pointerShelfShortcut")
-        UserDefaults.standard.set(true, forKey: "pointerShelfShortcutDisabled")
+        UserDefaults.standard.removeObject(forKey: Key.pointerShelfShortcut)
+        UserDefaults.standard.set(true, forKey: Key.pointerShelfShortcutDisabled)
         refreshDefaultPointerRegistration()
     }
 
     func restorePointerShortcut() {
         clearPointerShortcut()
         pointerShortcutDisabled = false
-        UserDefaults.standard.set(false, forKey: "pointerShelfShortcutDisabled")
+        UserDefaults.standard.set(false, forKey: Key.pointerShelfShortcutDisabled)
         refreshDefaultPointerRegistration()
     }
 
     private func releaseDefaultPointerRegistration() {
-        if let defaultPointerHotKey { UnregisterEventHotKey(defaultPointerHotKey) }
-        defaultPointerHotKey = nil
+        hotKeys.unregister(.defaultPointer)
     }
 
     private func refreshDefaultPointerRegistration() {
         releaseDefaultPointerRegistration()
         guard pointerShortcut == nil, !pointerShortcutDisabled else { return }
         pointerShortcutError = nil
-        guard !(choice == .yoink && hotKey != nil),
-              !(clipboardChoice == .doubleF5 && clipboardHotKey != nil) else { return }
-        let id = EventHotKeyID(signature: 0x504C5550, id: 7)
-        guard installHandler(),
-              RegisterEventHotKey(UInt32(kVK_F5), 0, id, GetApplicationEventTarget(), 0, &defaultPointerHotKey) == noErr,
-              defaultPointerHotKey != nil else {
+        guard !(choice == .yoink && hotKeys.contains(.shelf)),
+              !(clipboardChoice == .doubleF5 && hotKeys.contains(.clipboard)) else { return }
+        guard hotKeys.register((UInt32(kVK_F5), 0), for: .defaultPointer) else {
             pointerShortcutError = "F5 is unavailable. Choose another shortcut."
             return
         }
@@ -251,81 +294,67 @@ final class ShelfShortcut: ObservableObject {
     @discardableResult
     private func registerPointerShortcut(_ shortcut: RecordedShortcut) -> Bool {
         pointerShortcutError = nil
-        if pointerShortcut == shortcut, pointerHotKey != nil { return true }
-        var registered: EventHotKeyRef?
-        let id = EventHotKeyID(signature: 0x504C5550, id: 3)
-        guard installHandler(),
-              RegisterEventHotKey(shortcut.key, shortcut.modifiers, id, GetApplicationEventTarget(), 0, &registered) == noErr,
-              let registered else {
+        guard hotKeys.register((shortcut.key, shortcut.modifiers), for: .pointer) else {
             pointerShortcutError = "This shortcut is unavailable. Choose a different one."
             return false
         }
-        if let pointerHotKey { UnregisterEventHotKey(pointerHotKey) }
-        pointerHotKey = registered
         return true
     }
 
     @Published private(set) var alternateShortcuts: [UInt32: RecordedShortcut] = {
-        guard let data = UserDefaults.standard.data(forKey: "alternateShortcuts") else { return [:] }
+        guard let data = UserDefaults.standard.data(forKey: Key.alternateShortcuts) else { return [:] }
         return (try? JSONDecoder().decode([UInt32: RecordedShortcut].self, from: data)) ?? [:]
     }()
     @Published private(set) var alternateShortcutError: String?
-    private var alternateHotKeys: [UInt32: EventHotKeyRef] = [:]
 
     func recordAlternate(_ id: UInt32) {
         guard let shortcut = RecordedShortcut.record() else { return }
-        if alternateShortcuts[id] == shortcut, alternateHotKeys[id] != nil { return }
         guard registerAlternate(shortcut, id: id) else { return }
         alternateShortcuts[id] = shortcut
         saveAlternates()
     }
 
     func clearAlternate(_ id: UInt32) {
-        if let key = alternateHotKeys.removeValue(forKey: id) { UnregisterEventHotKey(key) }
+        if let action = HotKeyAction(rawValue: id), HotKeyAction.alternates.contains(action) { hotKeys.unregister(action) }
         alternateShortcuts.removeValue(forKey: id)
         alternateShortcutError = nil
         saveAlternates()
     }
 
     private func saveAlternates() {
-        UserDefaults.standard.set(try? JSONEncoder().encode(alternateShortcuts), forKey: "alternateShortcuts")
+        UserDefaults.standard.set(try? JSONEncoder().encode(alternateShortcuts), forKey: Key.alternateShortcuts)
     }
 
     @discardableResult
     private func registerAlternate(_ shortcut: RecordedShortcut, id: UInt32) -> Bool {
-        var registered: EventHotKeyRef?
-        let identifier = EventHotKeyID(signature: 0x504C5550, id: id)
-        guard installHandler(),
-              RegisterEventHotKey(shortcut.key, shortcut.modifiers, identifier,
-                                  GetApplicationEventTarget(), 0, &registered) == noErr,
-              let registered else {
+        guard let action = HotKeyAction(rawValue: id), HotKeyAction.alternates.contains(action),
+              hotKeys.register((shortcut.key, shortcut.modifiers), for: action) else {
             alternateShortcutError = "Shortcut unavailable: \(shortcut.title)."
             return false
-        }
-        if let previous = alternateHotKeys.updateValue(registered, forKey: id) {
-            UnregisterEventHotKey(previous)
         }
         alternateShortcutError = nil
         return true
     }
 
-    private let clipboardPreferenceKey = "clipboardGlobalShortcut"
-    private var clipboardHotKey: EventHotKeyRef?
+    private let clipboardPreferenceKey = Key.clipboardGlobalShortcut
     private var pendingF5: Task<Void, Never>?
+    private var keySequence = ShelfShortcutSequence()
+    private let waitForSecondPress: () async throws -> Void
 
-    @Published var showShelfWhileHoldingFn = UserDefaults.standard.bool(forKey: "showShelfWhileHoldingFn") {
+    @Published var showShelfWhileHoldingFn = UserDefaults.standard.bool(forKey: Key.showShelfWhileHoldingFn) {
         didSet {
-            UserDefaults.standard.set(showShelfWhileHoldingFn, forKey: "showShelfWhileHoldingFn")
+            UserDefaults.standard.set(showShelfWhileHoldingFn, forKey: Key.showShelfWhileHoldingFn)
             refreshFnMonitor()
         }
     }
-    @Published var showPointerShelfWhileHoldingFn = UserDefaults.standard.bool(forKey: "showPointerShelfWhileHoldingFn") {
+    @Published var showPointerShelfWhileHoldingFn = UserDefaults.standard.bool(forKey: Key.showPointerShelfWhileHoldingFn) {
         didSet {
-            UserDefaults.standard.set(showPointerShelfWhileHoldingFn, forKey: "showPointerShelfWhileHoldingFn")
+            UserDefaults.standard.set(showPointerShelfWhileHoldingFn, forKey: Key.showPointerShelfWhileHoldingFn)
             refreshFnMonitor()
         }
     }
     private var fnMonitor: Timer?
+    private var lastFnHeld = false
 
     private func refreshFnMonitor() {
         stopFnMonitor()
@@ -335,6 +364,8 @@ final class ShelfShortcut: ObservableObject {
                 guard let self else { return }
                 // Special keys can carry the function flag without Fn being held.
                 let held = CGEventSource.keyState(.hidSystemState, key: CGKeyCode(kVK_Function))
+                guard held != self.lastFnHeld else { return }
+                self.lastFnHeld = held
                 WindowManager.shared.setFnShelvesVisible(
                     side: held && self.showShelfWhileHoldingFn,
                     pointer: held && self.showPointerShelfWhileHoldingFn
@@ -349,14 +380,14 @@ final class ShelfShortcut: ObservableObject {
         guard let fnMonitor else { return }
         fnMonitor.invalidate()
         self.fnMonitor = nil
+        lastFnHeld = false
         WindowManager.shared.setFnShelvesVisible(side: false, pointer: false)
     }
 
-    private let preferenceKey = "shelfGlobalShortcut"
-    private var hotKey: EventHotKeyRef?
-    private var handler: EventHandlerRef?
+    private let preferenceKey = Key.shelfGlobalShortcut
 
-    private init() {
+    private init(waitForSecondPress: @escaping () async throws -> Void = { try await Task.sleep(for: .milliseconds(300)) }) {
+        self.waitForSecondPress = waitForSecondPress
         choice = UserDefaults.standard.string(forKey: preferenceKey)
             .flatMap(ShelfShortcutChoice.init(rawValue:)) ?? .yoink
         clipboardChoice = UserDefaults.standard.string(forKey: clipboardPreferenceKey)
@@ -366,41 +397,35 @@ final class ShelfShortcut: ObservableObject {
     func start() {
         refreshFnMonitor()
         apply(choice)
-        refreshClipboardRegistration()
         if let pointerShortcut { registerPointerShortcut(pointerShortcut) }
-        refreshDefaultPointerRegistration()
         for (id, shortcut) in alternateShortcuts { registerAlternate(shortcut, id: id) }
     }
 
     func apply(_ newChoice: ShelfShortcutChoice, rebind: Bool = false) {
         errorMessage = nil
-        if !rebind, newChoice == choice, hotKey != nil { return }
+        if !rebind, newChoice == choice, hotKeys.contains(.shelf) { return }
         releaseDefaultPointerRegistration()
         defer { refreshDefaultPointerRegistration() }
 
         if newChoice == .yoink && clipboardChoice == .doubleF5 {
             unregisterClipboard()
         }
-        var newHotKey: EventHotKeyRef?
         let customBinding = customShelf.map { (key: $0.key, modifiers: $0.modifiers) }
         if let binding = newChoice == .custom ? customBinding : newChoice.binding {
-            guard installHandler() else {
+            guard hotKeys.prepare() else {
                 errorMessage = "Plupo couldn’t start keyboard shortcut handling."
                 refreshClipboardRegistration()
                 return
             }
-            let id = EventHotKeyID(signature: 0x504C5550, id: 1)
-            let status = RegisterEventHotKey(binding.key, binding.modifiers, id,
-                                             GetApplicationEventTarget(), 0, &newHotKey)
-            guard status == noErr, newHotKey != nil else {
+            guard hotKeys.register(binding, for: .shelf) else {
                 errorMessage = "This shortcut is unavailable. Choose a different one."
                 refreshClipboardRegistration()
                 return
             }
+        } else {
+            hotKeys.unregister(.shelf)
         }
 
-        if let hotKey { UnregisterEventHotKey(hotKey) }
-        hotKey = newHotKey
         choice = newChoice
         UserDefaults.standard.set(newChoice.rawValue, forKey: preferenceKey)
         refreshClipboardRegistration()
@@ -423,26 +448,24 @@ final class ShelfShortcut: ObservableObject {
     }
 
     private func unregisterClipboard() {
-        pendingF5?.cancel()
-        pendingF5 = nil
-        if let clipboardHotKey { UnregisterEventHotKey(clipboardHotKey) }
-        clipboardHotKey = nil
+        resetKeySequence()
+        hotKeys.unregister(.clipboard)
     }
 
     private func refreshClipboardRegistration() {
-        unregisterClipboard()
+        resetKeySequence()
         clipboardError = nil
         let customBinding = customClipboard.map { (key: $0.key, modifiers: $0.modifiers) }
-        guard let binding = clipboardChoice == .custom ? customBinding : clipboardChoice.binding else { return }
-        if clipboardChoice == .doubleF5, choice == .yoink, hotKey != nil { return }
-        if clipboardChoice == .doubleF5, choice == .yoink {
-            clipboardError = "F5 is unavailable. Choose another shortcut."
+        guard let binding = clipboardChoice == .custom ? customBinding : clipboardChoice.binding else {
+            hotKeys.unregister(.clipboard)
             return
         }
-        let id = EventHotKeyID(signature: 0x504C5550, id: 2)
-        guard installHandler(),
-              RegisterEventHotKey(binding.key, binding.modifiers, id, GetApplicationEventTarget(), 0, &clipboardHotKey) == noErr,
-              clipboardHotKey != nil else {
+        if clipboardChoice == .doubleF5, choice == .yoink {
+            hotKeys.unregister(.clipboard)
+            if !hotKeys.contains(.shelf) { clipboardError = "F5 is unavailable. Choose another shortcut." }
+            return
+        }
+        guard hotKeys.register(binding, for: .clipboard) else {
             if clipboardChoice == .dropover {
                 clipboardError = "Option–Shift–A is unavailable. On macOS 15 or later, try Control–Option–A."
             } else {
@@ -452,85 +475,62 @@ final class ShelfShortcut: ObservableObject {
         }
     }
 
-    private func handleHotKey(_ id: UInt32) {
-        if id == 7 {
-            if defaultPointerHotKey != nil { DragDetector.shared.invokePointerShelfShortcut() }
+    private func handleHotKey(_ action: HotKeyAction) {
+        guard hotKeys.contains(action) else { return }
+        switch action {
+        case .pointer, .alternatePointer, .defaultPointer:
+            DragDetector.shared.invokePointerShelfShortcut()
             return
-        }
-        if (4...6).contains(id) {
-            guard alternateHotKeys[id] != nil else { return }
-            switch id {
-            case 4: WindowManager.shared.toggleShelfWindow()
-            case 5: WindowManager.shared.addFromClipboard()
-            default: DragDetector.shared.invokePointerShelfShortcut()
-            }
+        case .alternateShelf:
+            WindowManager.shared.toggleShelfWindow()
             return
-        }
-        if id == 3 {
-            if pointerHotKey != nil { DragDetector.shared.invokePointerShelfShortcut() }
+        case .alternateClipboard:
+            WindowManager.shared.addFromClipboard()
             return
+        case .shelf, .clipboard:
+            break
         }
-        let togglesShelf = id == 1
-        guard togglesShelf ? hotKey != nil : clipboardHotKey != nil else { return }
+        let togglesShelf = action == .shelf
         let isF5 = togglesShelf ? choice == .yoink : clipboardChoice == .doubleF5
-        if isF5, pointerShortcut == nil, !pointerShortcutDisabled,
-           DragDetector.shared.invokePointerShelfShortcut() {
+        let openedPointer = isF5 && pointerShortcut == nil && !pointerShortcutDisabled
+            && DragDetector.shared.invokePointerShelfShortcut()
+        let decision = keySequence.press(togglesShelf: togglesShelf,
+                                       allowsDoublePress: isF5 && clipboardChoice == .doubleF5,
+                                       openedPointerShelf: openedPointer)
+        if openedPointer || (isF5 && clipboardChoice == .doubleF5 && decision == .addFromClipboard) {
             pendingF5?.cancel()
             pendingF5 = nil
-            return
         }
-        guard isF5 && clipboardChoice == .doubleF5 else {
-            if togglesShelf { WindowManager.shared.toggleShelfWindow() }
-            else { WindowManager.shared.addFromClipboard() }
-            return
-        }
-        if let pendingF5 {
-            pendingF5.cancel()
-            self.pendingF5 = nil
-            WindowManager.shared.addFromClipboard()
-        } else {
+        dispatch(decision)
+    }
+
+    private func dispatch(_ action: ShelfShortcutSequence.Action) {
+        switch action {
+        case .none: break
+        case .toggleShelf: WindowManager.shared.toggleShelfWindow()
+        case .addFromClipboard: WindowManager.shared.addFromClipboard()
+        case .waitForSecondPress:
+            let wait = waitForSecondPress
             pendingF5 = Task { [weak self] in
-                do { try await Task.sleep(for: .milliseconds(300)) }
+                do { try await wait() }
                 catch { return }
-                guard let self else { return }
+                guard let self, !Task.isCancelled else { return }
                 self.pendingF5 = nil
-                if togglesShelf { WindowManager.shared.toggleShelfWindow() }
+                let result = self.keySequence.timeout()
+                self.dispatch(result)
             }
         }
+    }
+
+    private func resetKeySequence() {
+        pendingF5?.cancel()
+        pendingF5 = nil
+        keySequence.cancel()
     }
 
     func stop() {
-        releaseDefaultPointerRegistration()
-        for key in alternateHotKeys.values { UnregisterEventHotKey(key) }
-        alternateHotKeys.removeAll()
-        if let pointerHotKey { UnregisterEventHotKey(pointerHotKey) }
-        pointerHotKey = nil
         stopFnMonitor()
         unregisterClipboard()
-        if let hotKey { UnregisterEventHotKey(hotKey) }
-        if let handler { RemoveEventHandler(handler) }
-        hotKey = nil
-        handler = nil
-    }
-
-    private func installHandler() -> Bool {
-        if handler != nil { return true }
-        var event = EventTypeSpec(eventClass: OSType(kEventClassKeyboard),
-                                  eventKind: UInt32(kEventHotKeyReleased))
-        let status = InstallEventHandler(GetApplicationEventTarget(), { _, event, _ in
-            var id = EventHotKeyID()
-            let status = GetEventParameter(event, EventParamName(kEventParamDirectObject),
-                                           EventParamType(typeEventHotKeyID), nil,
-                                           MemoryLayout<EventHotKeyID>.size, nil, &id)
-            guard status == noErr, id.signature == 0x504C5550, (1...7).contains(id.id) else {
-                return OSStatus(eventNotHandledErr)
-            }
-            let hotKeyID = id.id
-            DispatchQueue.main.async {
-                ShelfShortcut.shared.handleHotKey(hotKeyID)
-            }
-            return noErr
-        }, 1, &event, nil, &handler)
-        return status == noErr
+        hotKeys.stop()
     }
 }
