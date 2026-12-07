@@ -1,6 +1,7 @@
 name: Build and release Plupo
 
 on:
+  pull_request:
   push:
     tags: ['v*']
   workflow_dispatch:
@@ -10,7 +11,7 @@ on:
         type: string
         default: ''
       artifact_run_id:
-        description: 'Successful build run to reuse for publication'
+        description: 'Run that built and uploaded the DMG for this tag'
         type: string
         default: ''
 
@@ -24,19 +25,39 @@ concurrency:
 jobs:
   build:
     name: Build Universal DMG
-    if: github.event_name != 'workflow_dispatch' || inputs.release_tag == ''
     runs-on: macos-26
     timeout-minutes: 25
+    outputs:
+      verified_commit: ${{ steps.verified.outputs.commit }}
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || github.sha }}
           persist-credentials: false
       - name: Select Xcode
         run: |
           sudo xcode-select --switch /Applications/Xcode_26.3.app/Contents/Developer
           xcodebuild -version
+      - name: Run release script tests
+        run: python3 -m unittest discover -s Tests -p '*Tests.py'
+      - name: Run Swift regression tests without opening windows
+        run: bash Tests/run.sh --headless
+      - name: Validate tagged release notes
+        if: startsWith(github.ref, 'refs/tags/') || inputs.release_tag != ''
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          python3 scripts/changelog.py "${RELEASE_TAG#v}" < CHANGELOG.md
+      - name: Build for pull request verification
+        if: github.event_name == 'pull_request'
+        run: |
+          xcodebuild -project Plupo.xcodeproj -scheme Plupo -configuration Release \
+            -destination 'generic/platform=macOS' -derivedDataPath build/ci-check \
+            ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build
       - name: Build and package
+        if: github.event_name != 'pull_request' && inputs.release_tag == ''
         env:
           RELEASE_TAG: ${{ github.ref_name }}
           IS_TAG: ${{ startsWith(github.ref, 'refs/tags/') }}
@@ -47,24 +68,80 @@ jobs:
           fi
           bash scripts/package-dmg.sh "$version"
       - name: Save DMG and checksum
+        if: github.event_name != 'pull_request' && inputs.release_tag == ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Plupo-universal
+          name: Plupo-universal-${{ github.run_attempt }}
           path: |
             build/distribution/Plupo-universal.dmg
             build/distribution/SHA256SUMS.txt
+            build/distribution/BUILD-METADATA.json
           if-no-files-found: error
           retention-days: 7
+      - name: Record verified commit
+        id: verified
+        run: echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-  release:
-    name: Publish GitHub Release
-    if: always() && ((github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') && needs.build.result == 'success') || (github.event_name == 'workflow_dispatch' && inputs.release_tag != '' && inputs.artifact_run_id != ''))
+  attest:
+    name: Attest packaged DMG
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
+      contents: read
+      actions: read
+      id-token: write
+      attestations: write
+    steps:
+      - name: Check out verification tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Locate successful packaging attempt
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERIFIED_COMMIT: ${{ needs.build.outputs.verified_commit }}
+        run: |
+          [[ "$(git rev-parse HEAD)" == "$VERIFIED_COMMIT" ]]
+          attempt=$(python3 scripts/release-artifact.py source "$GITHUB_REPOSITORY" \
+            "$GITHUB_REF_NAME" "$VERIFIED_COMMIT" "$GITHUB_RUN_ID")
+          echo "attempt=$attempt" >> "$GITHUB_OUTPUT"
+      - name: Download packaged app
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Plupo-universal-${{ steps.source.outputs.attempt }}
+          path: distribution
+      - name: Verify artifact metadata and checksum
+        env:
+          VERIFIED_COMMIT: ${{ needs.build.outputs.verified_commit }}
+          SOURCE_ATTEMPT: ${{ steps.source.outputs.attempt }}
+        run: |
+          python3 scripts/release-artifact.py verify "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME" \
+            "$VERIFIED_COMMIT" "$GITHUB_RUN_ID" "$SOURCE_ATTEMPT" distribution
+      - name: Sign GitHub build attestation
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: distribution/Plupo-universal.dmg
+          create-storage-record: false
+
+  release:
+    name: Publish GitHub Release
+    if: >-
+      !cancelled() && needs.build.result == 'success' &&
+      ((github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') && needs.attest.result == 'success') ||
+       (github.event_name == 'workflow_dispatch' && inputs.release_tag != '' && inputs.artifact_run_id != '' && needs.attest.result == 'skipped'))
+    needs: [build, attest]
+    runs-on: macos-26
+    timeout-minutes: 10
+    concurrency:
+      group: plupo-publish-release
+      cancel-in-progress: false
+    permissions:
       contents: write
       actions: read
+      attestations: read
     steps:
       - name: Check out release tools
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -72,26 +149,56 @@ jobs:
           persist-credentials: false
           # Release notes use the tagged changelog and link to the previous tag.
           fetch-depth: 0
-      - name: Download packaged app
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: Plupo-universal
-          path: distribution
-          run-id: ${{ inputs.artifact_run_id || github.run_id }}
-          github-token: ${{ github.token }}
-      - name: Publish DMG
+      - name: Verify release and artifact commits
+        id: provenance
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
           SOURCE_RUN_ID: ${{ inputs.artifact_run_id || github.run_id }}
+          VERIFIED_COMMIT: ${{ needs.build.outputs.verified_commit }}
         run: |
           [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Invalid release tag'; exit 1; }
           [[ "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]] || { echo 'Invalid build run'; exit 1; }
           expected_commit=$(git rev-parse "$RELEASE_TAG^{commit}")
-          built_commit=$(gh api "repos/$GH_REPO/actions/runs/$SOURCE_RUN_ID" --jq .head_sha)
-          [[ "$expected_commit" == "$built_commit" ]] || { echo 'Build does not match release tag'; exit 1; }
-          (cd distribution && sha256sum -c SHA256SUMS.txt)
+          [[ "$expected_commit" == "$VERIFIED_COMMIT" ]] || { echo 'Checked commit does not match release tag'; exit 1; }
+          attempt=$(python3 scripts/release-artifact.py source "$GH_REPO" "$RELEASE_TAG" "$expected_commit" "$SOURCE_RUN_ID")
+          echo "attempt=$attempt" >> "$GITHUB_OUTPUT"
+      - name: Download packaged app
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Plupo-universal-${{ steps.provenance.outputs.attempt }}
+          path: distribution
+          run-id: ${{ inputs.artifact_run_id || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Verify downloaded DMG
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+          VERIFIED_COMMIT: ${{ needs.build.outputs.verified_commit }}
+          SOURCE_RUN_ID: ${{ inputs.artifact_run_id || github.run_id }}
+          SOURCE_ATTEMPT: ${{ steps.provenance.outputs.attempt }}
+        run: |
+          python3 scripts/release-artifact.py verify "$GITHUB_REPOSITORY" "$RELEASE_TAG" \
+            "$VERIFIED_COMMIT" "$SOURCE_RUN_ID" "$SOURCE_ATTEMPT" distribution
+          gh attestation verify distribution/Plupo-universal.dmg --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/build.yml" \
+            --source-ref "refs/tags/$RELEASE_TAG" --source-digest "$VERIFIED_COMMIT" \
+            --deny-self-hosted-runners
+          mount=$(mktemp -d)
+          trap 'hdiutil detach "$mount" >/dev/null 2>&1 || true; rmdir "$mount" 2>/dev/null || true' EXIT
+          hdiutil attach -readonly -nobrowse -mountpoint "$mount" distribution/Plupo-universal.dmg
+          python3 scripts/release-artifact.py bundle "$mount/Plupo.app" "${RELEASE_TAG#v}"
+          codesign --verify --deep --strict "$mount/Plupo.app"
+          python3 scripts/check-entitlements.py "$mount/Plupo.app"
+      - name: Publish DMG
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+          VERIFIED_COMMIT: ${{ needs.build.outputs.verified_commit }}
+        run: |
+          [[ "$(git rev-parse "$RELEASE_TAG^{commit}")" == "$VERIFIED_COMMIT" ]]
           cat > release-notes.md <<'NOTES'
           ## Plupo for Apple Silicon and Intel
 
@@ -99,6 +206,18 @@ jobs:
           Requires **macOS 14.0 or later** and a **Mac with Apple Silicon or Intel**.
 
           See the README for known limitations.
+
+          ### Verify your download
+
+          GitHub signs a build attestation for this DMG. Run this with the GitHub CLI from the directory containing the downloaded file:
+
+          ```sh
+          gh attestation verify Plupo-universal.dmg --repo planetic-labs/plupo \
+            --signer-workflow planetic-labs/plupo/.github/workflows/build.yml \
+            --source-ref "refs/tags/RELEASE_TAG" --deny-self-hosted-runners
+          ```
+
+          The attestation verifies that these exact bytes came from the release workflow for this tag. The separate SHA-256 checksum can detect a damaged download.
 
           ### First launch
 
@@ -114,9 +233,7 @@ jobs:
           xattr -dr com.apple.quarantine /Applications/Plupo.app
           ```
 
-          Then open Plupo from Applications. This removes the download quarantine flag from this copy of Plupo.
-
-          The DMG and its SHA-256 checksum are built automatically on GitHub. No Apple account or personal signing certificate is used.
+          Then open Plupo from Applications. This command only changes the quarantine flag for this copy of Plupo. Verify the download separately using the attestation above.
           NOTES
           previous_tag=$(git tag --merged "$RELEASE_TAG" --sort=-version:refname | awk -v current="$RELEASE_TAG" '$0 != current && /^v[0-9]+\.[0-9]+\.[0-9]+$/ { print; exit }')
           {
@@ -129,9 +246,10 @@ jobs:
             if [[ -n "$previous_tag" ]]; then
               printf '**Full Changelog**: https://github.com/%s/compare/%s...%s\n\n' "$GH_REPO" "$previous_tag" "$RELEASE_TAG"
             fi
-            cat release-notes.md
+            sed "s|refs/tags/RELEASE_TAG|refs/tags/$RELEASE_TAG|" release-notes.md
           } > combined-notes.md
+          latest=$(python3 scripts/release-artifact.py latest "$GH_REPO" "$RELEASE_TAG")
           gh release create "$RELEASE_TAG" \
-            distribution/Plupo-universal.dmg distribution/SHA256SUMS.txt \
+            distribution/Plupo-universal.dmg distribution/SHA256SUMS.txt distribution/BUILD-METADATA.json \
             --verify-tag --title "Plupo $RELEASE_TAG" \
-            --notes-file combined-notes.md --latest
+            --notes-file combined-notes.md "$latest"

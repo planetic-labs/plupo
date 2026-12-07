@@ -10,9 +10,10 @@ fi
 cd "$(dirname "$0")/.."
 output_dir="$PWD/build/distribution"
 derived_dir="$PWD/build/DerivedData"
-staging_dir=$(mktemp -d "${TMPDIR:-/tmp}/plupo-dmg.XXXXXX")
-trap 'rm -rf "$staging_dir"' EXIT
-mkdir -p "$output_dir"
+working_dir=$(mktemp -d "${TMPDIR:-/tmp}/plupo-dmg.XXXXXX")
+trap 'rm -rf "$working_dir"' EXIT
+staging_dir="$working_dir/staging"
+mkdir -p "$staging_dir" "$output_dir"
 
 xcodebuild -project Plupo.xcodeproj -scheme Plupo \
   -configuration Release -destination 'generic/platform=macOS' \
@@ -27,14 +28,10 @@ xcodebuild -project Plupo.xcodeproj -scheme Plupo \
 
 app="$derived_dir/Build/Products/Release/Plupo.app"
 codesign --verify --deep --strict "$app"
-architectures=$(lipo -archs "$app/Contents/MacOS/Plupo")
-if [[ "$architectures" != "arm64 x86_64" && "$architectures" != "x86_64 arm64" ]]; then
-  echo "Unexpected architectures: $architectures" >&2
-  exit 1
-fi
+python3 scripts/check-entitlements.py "$app"
 # Shipping only the app avoids Xcode logs, debug symbols and local configuration.
 ditto "$app" "$staging_dir/Plupo.app"
-ln -s /Applications "$staging_dir/Applications"
+python3 scripts/release-artifact.py bundle "$staging_dir/Plupo.app" "$version"
 cp LICENSE "$staging_dir/LICENSE.txt"
 cat > "$staging_dir/Read Me.txt" <<'NOTES'
 Plupo — Drag. Drop. Keep moving.
@@ -55,15 +52,14 @@ https://github.com/planetic-labs/plupo
 Released under the MIT License; see LICENSE.txt.
 NOTES
 
-# A dedicated environment keeps packaging dependencies out of the app.
-packaging_dir="$PWD/build/dmg-tools"
-if [[ ! -x "$packaging_dir/bin/python" ]]; then
-  python3 -m venv "$packaging_dir"
-fi
-"$packaging_dir/bin/python" -m pip install --disable-pip-version-check \
-  -r scripts/dmg/requirements.txt
+# Use only the recorded wheels in a disposable packaging environment.
+packaging_dir="$working_dir/venv"
+python3 -m venv "$packaging_dir"
+PIP_CONFIG_FILE=/dev/null "$packaging_dir/bin/python" -I -m pip --isolated install \
+  --disable-pip-version-check --no-cache-dir --require-hashes --only-binary=:all: \
+  --index-url https://pypi.org/simple -r scripts/dmg/requirements.txt
 "$packaging_dir/bin/python" -m dmgbuild -s scripts/dmg/settings.py \
   -D "staging=$staging_dir" Plupo "$output_dir/Plupo-universal.dmg"
 hdiutil verify "$output_dir/Plupo-universal.dmg"
-(cd "$output_dir" && shasum -a 256 Plupo-universal.dmg > SHA256SUMS.txt)
+python3 scripts/release-artifact.py record "$output_dir" "$version"
 echo "Created $output_dir/Plupo-universal.dmg"
