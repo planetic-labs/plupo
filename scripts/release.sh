@@ -39,41 +39,15 @@ git cat-file -e "$remote_main^{commit}" 2>/dev/null || fail 'Fetch and update ma
 git merge-base --is-ancestor "$remote_main" HEAD || fail 'Local main is behind or diverged from origin/main. Update it first.'
 local_tags=$(git tag --list 'v*')
 # Compare numeric components rather than strings: 0.1.10 is newer than 0.1.9.
-plan=$(RELEASE_VERSION="$version" RELEASE_REMOTE_REFS="$remote_refs" RELEASE_LOCAL_TAGS="$local_tags" python3 - <<'PY'
-import os, re
-from pathlib import Path
-
-def parts(value):
-    return tuple(map(int, value.split('.')))
-
-version = os.environ['RELEASE_VERSION']
-project = Path('Plupo.xcodeproj/project.pbxproj').read_text()
-current = re.findall(r'MARKETING_VERSION = ([0-9]+\.[0-9]+(?:\.[0-9]+)?);', project)
-if not current or len(set(current)) != 1:
-    raise SystemExit('Release stopped: Xcode marketing versions are missing or inconsistent.')
-installed = parts(current[0])
-installed += (0,) * (3 - len(installed))
-tags = os.environ['RELEASE_LOCAL_TAGS'].splitlines()
-tags += [line.split('refs/tags/', 1)[1] for line in os.environ['RELEASE_REMOTE_REFS'].splitlines()
-         if '\trefs/tags/' in line]
-release_tags = [tag for tag in tags if re.fullmatch(r'v[0-9]+\.[0-9]+\.[0-9]+', tag)]
-if not version:
-    major, minor, patch = max([installed] + [parts(tag[1:]) for tag in release_tags])
-    version = f'{major}.{minor}.{patch + 1}'
-target = parts(version)
-if target < installed:
-    raise SystemExit(f'Release stopped: {version} is older than the project version {current[0]}.')
-for tag in release_tags:
-    if target <= parts(tag[1:]):
-        raise SystemExit(f'Release stopped: version must be newer than existing tag {tag}.')
-print(version)
-print(f'Release plan: project {current[0]} → {version}; publish v{version}.')
-PY
-)
+plan=$(RELEASE_REMOTE_REFS="$remote_refs" RELEASE_LOCAL_TAGS="$local_tags" \
+  python3 -B scripts/prepare-release.py plan "$version")
 version=${plan%%$'\n'*}
 tag="v$version"
 printf '%s\n' "${plan#*$'\n'}"
 notes=$(python3 scripts/changelog.py Unreleased < CHANGELOG.md) || fail 'Review CHANGELOG.md before releasing.'
+if grep -Fxq "## $version" CHANGELOG.md; then
+  fail "CHANGELOG.md already has a section for $version."
+fi
 if [[ "$dry_run" == true ]]; then
   printf '\nRelease notes preview (%s)\n\n' "$tag"
   if [[ -n "$notes" ]]; then
@@ -97,13 +71,7 @@ xcodebuild -project Plupo.xcodeproj -scheme Plupo \
   -derivedDataPath build/release-check ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO \
   MARKETING_VERSION="$version" build
 [[ -z "$(git status --porcelain --untracked-files=all)" ]] || fail 'Files changed during verification. Review and commit them before retrying.'
-python3 scripts/changelog.py "$version" --finalize CHANGELOG.md
-RELEASE_VERSION="$version" python3 - <<'PY'
-import os, re
-from pathlib import Path
-p = Path('Plupo.xcodeproj/project.pbxproj')
-p.write_text(re.sub(r'MARKETING_VERSION = [0-9]+\.[0-9]+(?:\.[0-9]+)?;', f'MARKETING_VERSION = {os.environ["RELEASE_VERSION"]};', p.read_text()))
-PY
+python3 -B scripts/prepare-release.py apply "$version"
 git add -- "$project" CHANGELOG.md
 git -c user.name='Plupo Contributors' -c user.email='contributors@plupo.invalid' \
   commit -m "chore: prepare release $tag" -- "$project" CHANGELOG.md

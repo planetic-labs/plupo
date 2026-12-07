@@ -26,6 +26,11 @@ class ReleaseScriptTests(unittest.TestCase):
         self.git('remote', 'add', 'origin', str(self.remote))
         (self.repo / 'scripts').mkdir()
         shutil.copyfile(SCRIPT, self.repo / 'scripts/release.sh')
+        for helper in ('changelog.py', 'prepare-release.py'):
+            shutil.copyfile(SCRIPT.with_name(helper), self.repo / 'scripts' / helper)
+        self.changelog = self.repo / 'CHANGELOG.md'
+        self.notes = '## Unreleased\n\n- Add batch dragging\n- Add clipboard import\n\n## 0.1.9\n\n- Older note\n'
+        self.changelog.write_text('# Changelog\n\n' + self.notes)
         (self.repo / 'Tests').mkdir()
         (self.repo / 'Tests/run.sh').write_text('echo tests >> "$CHECK_LOG"\nexit "${FAIL_TESTS:-0}"\n')
         (self.repo / 'Plupo.xcodeproj').mkdir()
@@ -72,6 +77,41 @@ class ReleaseScriptTests(unittest.TestCase):
         tag_head = self.git('--git-dir=' + str(self.remote), 'rev-parse', 'v0.1.10^{}').stdout
         self.assertEqual(remote_head, tag_head)
         self.assertEqual(self.log.read_text().splitlines(), ['tests', 'build'])
+        expected = '# Changelog\n\n' + self.notes.replace('## Unreleased', '## Unreleased\n\n## 0.1.10')
+        self.assertEqual(self.changelog.read_text(), expected)
+        self.assertEqual(self.git('show', 'v0.1.10:CHANGELOG.md').stdout, expected)
+
+    def test_prepared_files_roll_back_if_second_replace_fails(self):
+        before = (self.project.read_bytes(), self.changelog.read_bytes())
+        program = """
+import os
+from pathlib import Path
+import runpy
+import sys
+from unittest.mock import patch
+
+sys.path.insert(0, 'scripts')
+apply = runpy.run_path('scripts/prepare-release.py')['apply']
+replace = os.replace
+
+def fail_on_changelog(source, destination):
+    if Path(destination) == Path('CHANGELOG.md'):
+        Path('unrelated.txt').write_text('keep')
+        raise OSError('simulated replacement failure')
+    return replace(source, destination)
+
+with patch('os.replace', side_effect=fail_on_changelog):
+    try:
+        apply('0.1.10')
+    except OSError as error:
+        assert 'simulated replacement failure' in str(error)
+    else:
+        raise AssertionError('The second replace was expected to fail')
+"""
+        result = subprocess.run(['python3', '-B', '-c', program], cwd=self.repo, text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.project.read_bytes(), self.changelog.read_bytes()), before)
+        self.assertEqual((self.repo / 'unrelated.txt').read_text(), 'keep')
 
     def test_dry_run_has_no_mutations_or_verification_commands(self):
         self.run_release('--dry-run', '0.1.10')
@@ -91,19 +131,19 @@ class ReleaseScriptTests(unittest.TestCase):
         self.assertIn('publish v0.1.10', result.stdout)
         self.assert_untouched()
 
-    def test_dry_run_previews_changes_since_previous_tag(self):
+    def test_dry_run_previews_unreleased_notes(self):
         self.git('tag', 'v0.1.9')
         self.git('push', 'origin', 'refs/tags/v0.1.9')
-        self.git('commit', '--allow-empty', '-m', 'Add batch dragging', '-m', 'Details stay out of the list.')
+        self.git('commit', '--allow-empty', '-m', 'Internal implementation subject')
         self.git('commit', '--allow-empty', '-m', 'Release v0.1.9')
-        self.git('commit', '--allow-empty', '-m', 'Add clipboard import')
         result = self.run_release('--dry-run', '0.1.10')
-        self.assertIn('v0.1.9 → v0.1.10', result.stdout)
+        self.assertIn('Release notes preview (v0.1.10)', result.stdout)
         self.assertLess(result.stdout.index('- Add batch dragging'), result.stdout.index('- Add clipboard import'))
         self.assertNotIn('- Release v0.1.9', result.stdout)
         self.assertNotIn('- Release v0.1.10', result.stdout)
         self.assertNotIn('Initial source', result.stdout)
-        self.assertNotIn('Details stay out of the list.', result.stdout)
+        self.assertNotIn('Internal implementation subject', result.stdout)
+        self.assertNotIn('Older note', result.stdout)
         self.assertEqual(self.remote_tags(), ['v0.1.9'])
         self.assertFalse(self.log.exists())
 
@@ -116,9 +156,37 @@ class ReleaseScriptTests(unittest.TestCase):
     def test_dirty_and_untracked_files_are_rejected(self):
         (self.repo / 'unfinished.txt').write_text('work in progress')
         result = self.run_release('--dry-run', '0.1.10')
-        self.assertIn('Uncommitted changes are excluded', result.stdout)
+        self.assertIn('uses the working copy of CHANGELOG.md', result.stdout)
         self.run_release('0.1.10', success=False)
         self.assert_untouched()
+        self.assertFalse(self.log.exists())
+
+    def test_dry_run_reads_uncommitted_changelog_without_updating_it(self):
+        edited = self.changelog.read_text().replace('Add batch dragging', 'Edited release note')
+        self.changelog.write_text(edited)
+        result = self.run_release('--dry-run')
+        self.assertIn('- Edited release note', result.stdout)
+        self.assertNotIn('- Add batch dragging', result.stdout)
+        self.assertEqual(self.changelog.read_text(), edited)
+        self.assert_untouched()
+        self.assertFalse(self.log.exists())
+
+    def test_duplicate_unreleased_heading_stops_before_checks(self):
+        self.changelog.write_text(self.changelog.read_text() + '\n## Unreleased\n')
+        self.git('commit', '-am', 'Duplicate heading')
+        original = self.changelog.read_bytes()
+        result = self.run_release('0.1.10', success=False)
+        self.assertIn("Expected exactly one '## Unreleased'", result.stderr)
+        self.assertEqual(self.changelog.read_bytes(), original)
+        self.assertEqual(self.remote_tags(), [])
+        self.assertFalse(self.log.exists())
+
+    def test_existing_version_heading_stops_before_checks(self):
+        self.changelog.write_text(self.changelog.read_text() + '\n## 0.1.10\n')
+        self.git('commit', '-am', 'Version already recorded')
+        result = self.run_release('0.1.10', success=False)
+        self.assertIn('already has a section for 0.1.10', result.stderr)
+        self.assertEqual(self.remote_tags(), [])
         self.assertFalse(self.log.exists())
 
     def test_existing_remote_tag_is_rejected_even_when_not_local(self):
@@ -154,6 +222,8 @@ class ReleaseScriptTests(unittest.TestCase):
     def test_build_failure_does_not_change_version_or_publish(self):
         self.run_release('0.1.10', success=False, FAIL_BUILD='1')
         self.assert_untouched()
+        self.assertEqual(self.log.read_text().splitlines(), ['tests', 'build'])
+        self.assertEqual(self.changelog.read_text(), '# Changelog\n\n' + self.notes)
 
     def test_rejected_branch_push_cannot_publish_tag(self):
         hook = self.remote / 'hooks/update'
@@ -164,6 +234,7 @@ class ReleaseScriptTests(unittest.TestCase):
         self.assertEqual(self.git('--git-dir=' + str(self.remote), 'rev-parse', 'refs/heads/main').stdout.strip(), self.initial)
         self.assertEqual(self.git('tag', '--list').stdout.strip(), 'v0.1.10')
         self.assertIn('local release commit and tag were kept', result.stderr)
+        self.assertEqual(self.log.read_text().splitlines(), ['tests', 'build'])
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

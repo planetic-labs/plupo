@@ -6,27 +6,40 @@ import re
 import sys
 
 
-parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("section", help="Exact level-two heading, such as Unreleased or 0.1.10")
-parser.add_argument("--finalize", type=Path, metavar="FILE", help="Version Unreleased in FILE")
-args = parser.parse_args()
+def section(changelog, heading):
+    headings = list(re.finditer(r"^## (.+)$", changelog, re.MULTILINE))
+    matches = [index for index, match in enumerate(headings) if match[1] == heading]
+    if len(matches) != 1:
+        raise ValueError(f"Expected exactly one '## {heading}' heading in CHANGELOG.md.")
+    index = matches[0]
+    start = headings[index].end()
+    end = headings[index + 1].start() if index + 1 < len(headings) else len(changelog)
+    return start, end
 
-path = args.finalize
-changelog = path.read_text(encoding="utf-8") if path else sys.stdin.read()
-sections = list(re.finditer(r"^## (.+)$", changelog, re.MULTILINE))
-heading = "Unreleased" if path else args.section
-matches = [index for index, match in enumerate(sections) if match[1] == heading]
-if len(matches) != 1:
-    parser.exit(1, f"Expected exactly one '## {heading}' heading in CHANGELOG.md.\n")
 
-index = matches[0]
-section = sections[index]
-end = sections[index + 1].start() if index + 1 < len(sections) else len(changelog)
-notes = changelog[section.end():end].strip()
-if path:
-    if any(match[1] == args.section for match in sections):
-        parser.exit(1, f"'## {args.section}' already exists in CHANGELOG.md.\n")
-    updated = changelog[:section.end()] + f"\n\n## {args.section}" + changelog[section.end():]
-    path.write_text(updated, encoding="utf-8")
-else:
-    print(notes)
+def finalize(changelog, version):
+    start, _ = section(changelog, "Unreleased")
+    if re.search(rf"^## {re.escape(version)}$", changelog, re.MULTILINE):
+        raise ValueError(f"'## {version}' already exists in CHANGELOG.md.")
+    return changelog[:start] + f"\n\n## {version}" + changelog[start:]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("section", help="Exact level-two heading, such as Unreleased or 0.1.10")
+    parser.add_argument("--finalize", type=Path, metavar="FILE", help="Version Unreleased in FILE")
+    args = parser.parse_args()
+    try:
+        if args.finalize:
+            text = args.finalize.read_text(encoding="utf-8")
+            args.finalize.write_text(finalize(text, args.section), encoding="utf-8")
+        else:
+            text = sys.stdin.read()
+            start, end = section(text, args.section)
+            print(text[start:end].strip())
+    except (OSError, ValueError) as error:
+        parser.exit(1, f"{error}\n")
+
+
+if __name__ == "__main__":
+    main()
