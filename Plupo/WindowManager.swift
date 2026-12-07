@@ -7,12 +7,14 @@
 
 import SwiftUI
 import AppKit
+import Carbon
 import Combine
 import UniformTypeIdentifiers
 
 class WindowManager: NSObject {
     static let shared = WindowManager()
     
+    private let preferences: PreferencesStore
     let shelfViewModel = ShelfViewModel()
     lazy var savedShelf = ShelfPersistence(model: shelfViewModel)
     
@@ -28,14 +30,12 @@ class WindowManager: NSObject {
     private var pointerShelfPanel: NSPanel?
     private var needsUpdate = false
     private var visibility = ShelfVisibilityState()
-    private var fnShelfVisible = false
-    private var fnPointerRequested = false
-    private var pointerShelfOpenedByFn = false
     private var subscriptions = Set<AnyCancellable>()
     private var autoHideTask: DispatchWorkItem?
     private var hideGeneration = 0
     
-    private override init() {
+    init(preferences: PreferencesStore = .shared) {
+        self.preferences = preferences
         super.init()
         setupPreferencesObserver()
     }
@@ -54,7 +54,7 @@ class WindowManager: NSObject {
                 self.showShelfWindow()
             }
         }
-        PreferencesStore.shared.$showBehavior.removeDuplicates().sink { [weak self] mode in
+        preferences.$showBehavior.removeDuplicates().sink { [weak self] mode in
             guard let self else { return }
             self.cancelAutoHide()
             self.refreshVisibilityInputs()
@@ -62,10 +62,25 @@ class WindowManager: NSObject {
             self.visibility.apply(mode: mode)
             self.updateShelfPosition()
         }.store(in: &subscriptions)
-        PreferencesStore.shared.$position.removeDuplicates()
+        preferences.$position.removeDuplicates()
             .dropFirst().sink { [weak self] _ in
                 // Published emits before the new value has been stored.
-                DispatchQueue.main.async { self?.updateShelfPosition() }
+                DispatchQueue.main.async { [weak self] in self?.updateShelfPosition() }
+            }.store(in: &subscriptions)
+        NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)
+            .sink { [weak self] _ in
+                Task { @MainActor [weak self] in
+                    guard let self else { return }
+                    let presentation = self.visibility.pointerPresentation
+                    self.dismissPointerShelf()
+                    self.disarmDragEdge()
+                    if presentation == .holdingFn {
+                        self.showDropShelfNearPointer(whileHoldingFn: true)
+                    } else if presentation == .dragging && !self.visibility.dragSources.isEmpty {
+                        self.showDropShelfNearPointer()
+                    }
+                    self.updateShelfPosition()
+                }
             }.store(in: &subscriptions)
     }
 
@@ -102,12 +117,11 @@ class WindowManager: NSObject {
     }
 
     private var canAutoHideShelf: Bool {
-        !pointerShelfOpenedByFn && (visibility.canAutoHide || (pointerShelfPanel != nil && visibility.dragSources.isEmpty
-            && !shelfViewModel.isLoadingDrop))
+        visibility.shouldAutoHide
     }
 
     func armDragEdge() {
-        guard visibility.mode == .dragStarts, PreferencesStore.shared.showNearScreenEdge, !visibility.desiredVisible, !fnShelfVisible, pointerShelfPanel == nil else {
+        guard visibility.mode == .dragStarts, preferences.showNearScreenEdge, !visibility.showsSideShelf, pointerShelfPanel == nil else {
             disarmDragEdge()
             return
         }
@@ -115,7 +129,7 @@ class WindowManager: NSObject {
         let screen = getActiveScreen()
         let target = getTargetFrame(for: screen, isVisibleState: true)
         let edgeWidth: CGFloat = 24
-        let edgeX = PreferencesStore.shared.position == .left
+        let edgeX = preferences.position == .left
             ? screen.visibleFrame.minX : screen.visibleFrame.maxX - edgeWidth
         let frame = NSRect(x: edgeX, y: target.minY, width: edgeWidth, height: target.height)
 
@@ -145,12 +159,12 @@ class WindowManager: NSObject {
         return panel
     }
 
-    func dragDidBegin(source: String = "monitor", allowAutomaticShow: Bool = true) {
+    func dragDidBegin(source: ShelfVisibilityState.DragSource = .monitor, allowAutomaticShow: Bool = true) {
         cancelAutoHide()
         visibility.dragSources.insert(source)
         guard allowAutomaticShow, visibility.mode == .dragStarts,
-              !visibility.dragSources.contains("shelf") else { return }
-        let prefs = PreferencesStore.shared
+              !visibility.dragSources.contains(.shelf) else { return }
+        let prefs = preferences
         if prefs.showPointerOnDragStart {
             showDropShelfNearPointer()
         } else if prefs.showOnDragStart {
@@ -160,13 +174,13 @@ class WindowManager: NSObject {
 
     func dragDidReachScreenEdge() {
         guard pointerShelfPanel == nil, visibility.mode == .dragStarts,
-              PreferencesStore.shared.showNearScreenEdge else { return }
+              preferences.showNearScreenEdge else { return }
         disarmDragEdge()
         showShelfWindow()
     }
 
     func dragDidShake() {
-        let prefs = PreferencesStore.shared
+        let prefs = preferences
         guard visibility.mode == .dragStarts else { return }
         if prefs.showNearPointerOnShake {
             showDropShelfNearPointer()
@@ -183,21 +197,19 @@ class WindowManager: NSObject {
         }
         let pointer = NSEvent.mouseLocation
         let visible = getActiveScreen().visibleFrame
-        let prefs = PreferencesStore.shared
-        let preferredX = pointer.x + CGFloat(prefs.pointerShelfOffsetX) - pointerShelfSize / 2
-        let preferredY = pointer.y - CGFloat(prefs.pointerShelfOffsetY) - pointerShelfSize / 2
-        let x = max(visible.minX, min(preferredX, visible.maxX - pointerShelfSize))
-        let y = max(visible.minY, min(preferredY, visible.maxY - pointerShelfSize))
-        let frame = NSRect(x: x, y: y, width: pointerShelfSize, height: pointerShelfSize)
+        let prefs = preferences
+        let frame = ShelfGeometry.pointerFrame(in: visible, pointer: pointer, size: pointerShelfSize,
+                                               horizontalOffset: CGFloat(prefs.pointerShelfOffsetX),
+                                               downwardOffset: CGFloat(prefs.pointerShelfOffsetY))
         let panel = makeShelfPanel(frame: frame, isPointerDropTarget: true)
         pointerShelfPanel = panel
-        pointerShelfOpenedByFn = whileHoldingFn
+        visibility.pointerPresentation = whileHoldingFn ? .holdingFn : .dragging
         disarmDragEdge()
         cancelAutoHide()
         panel.orderFrontRegardless()
     }
 
-    func dragDidEnd(source: String = "monitor") {
+    func dragDidEnd(source: ShelfVisibilityState.DragSource = .monitor) {
         visibility.dragSources.remove(source)
         scheduleAutoHide()
     }
@@ -210,7 +222,7 @@ class WindowManager: NSObject {
     }
 
     func addOpenedFiles(_ urls: [URL]) {
-        let files = urls.filter(\.isFileURL)
+        let files = urls.filter(ShelfItem.isLocalFileURL)
         guard !files.isEmpty else { return }
         shelfViewModel.addItems(files.map { ShelfItem(content: .file($0)) })
         showShelfWindow()
@@ -221,10 +233,10 @@ class WindowManager: NSObject {
         showShelfWindow()
     }
 
-    func addToMonitoredFolderStack(_ items: [ShelfItem], continuing previousIDs: [UUID]) -> [UUID] {
-        let members = shelfViewModel.addItemsToFolderStack(items, continuing: previousIDs)
+    func addToMonitoredFolderStack(_ items: [ShelfItem], continuing previousID: UUID?) -> UUID {
+        let id = shelfViewModel.addItemsToFolderStack(items, continuing: previousID)
         showShelfWindow()
-        return members
+        return id
     }
 
     func showShelfWindow() {
@@ -232,7 +244,7 @@ class WindowManager: NSObject {
         if let pointerShelfPanel {
             let frame = pointerShelfPanel.frame
             dismissPointerShelf()
-            let sideShelfIsOpen = (visibility.desiredVisible || fnShelfVisible)
+            let sideShelfIsOpen = visibility.showsSideShelf
                 && shelfPanel?.isVisible == true && (shelfPanel?.alphaValue ?? 0) > 0
             if !sideShelfIsOpen {
                 if shelfPanel == nil { createShelfPanel() }
@@ -283,7 +295,7 @@ class WindowManager: NSObject {
     private func dismissPointerShelf() {
         pointerShelfPanel?.orderOut(nil)
         pointerShelfPanel = nil
-        pointerShelfOpenedByFn = false
+        visibility.pointerPresentation = .hidden
     }
 
     private func createShelfPanel() {
@@ -302,6 +314,7 @@ class WindowManager: NSObject {
         } else {
             let sidePanel = ShelfKeyboardPanel(contentRect: frame, styleMask: style, backing: .buffered, defer: false)
             sidePanel.shelf = shelfViewModel
+            sidePanel.preferences = preferences
             panel = sidePanel
         }
         panel.level = .floating
@@ -310,7 +323,7 @@ class WindowManager: NSObject {
         panel.backgroundColor = .clear
         panel.hasShadow = true
         let content = ShelfView(viewModel: shelfViewModel, isPointerDropTarget: isPointerDropTarget)
-            .environmentObject(PreferencesStore.shared)
+            .environmentObject(preferences)
         let hostingView = NSHostingView(rootView: content)
         hostingView.sizingOptions = []
         panel.contentView = hostingView
@@ -319,17 +332,13 @@ class WindowManager: NSObject {
     }
 
     func setFnShelvesVisible(side: Bool, pointer: Bool) {
-        guard fnShelfVisible != side || fnPointerRequested != pointer else { return }
-        let pointerChanged = fnPointerRequested != pointer
-        fnShelfVisible = side
-        fnPointerRequested = pointer
+        guard visibility.sideRequestedByFn != side || visibility.pointerRequestedByFn != pointer else { return }
+        let change = visibility.setFnRequests(side: side, pointer: pointer)
         if side { disarmDragEdge() }
-        if pointerChanged {
-            if pointer {
-                showDropShelfNearPointer(whileHoldingFn: true)
-            } else if pointerShelfOpenedByFn {
-                dismissPointerShelf()
-            }
+        switch change {
+        case .none: break
+        case .show: showDropShelfNearPointer(whileHoldingFn: true)
+        case .dismiss: dismissPointerShelf()
         }
         updateShelfPosition()
     }
@@ -352,7 +361,7 @@ class WindowManager: NSObject {
 
         moveShelfWithPointer()
         let screen = getActiveScreen().visibleFrame
-        let prefs = PreferencesStore.shared
+        let prefs = preferences
         prefs.position = panel.frame.midX < screen.midX ? .left : .right
         prefs.shelfVerticalOffset = panel.frame.midY - screen.midY
     }
@@ -363,11 +372,11 @@ class WindowManager: NSObject {
             needsUpdate = true
             return
         }
-        let showPanel = visibility.desiredVisible || fnShelfVisible
+        let showPanel = visibility.showsSideShelf
         if showPanel && shelfPanel == nil { createShelfPanel() }
         guard let panel = shelfPanel else { return }
         let collapsed = showPanel && shelfViewModel.isCollapsed
-        let screen = collapsed ? panel.screen ?? getActiveScreen() : getActiveScreen()
+        let screen = (showPanel && panel.isVisible && panel.alphaValue > 0 ? panel.screen : nil) ?? getActiveScreen()
         let target = getTargetFrame(for: screen, isVisibleState: showPanel, collapsed: collapsed)
         if showPanel && !panel.isVisible { panel.orderFrontRegardless() }
         if (!showPanel || collapsed) && panel.isKeyWindow { panel.resignKey() }
@@ -380,57 +389,23 @@ class WindowManager: NSObject {
             context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
             panel.animator().setFrame(target, display: true)
             panel.animator().alphaValue = alpha
-        }, completionHandler: {
-            self.isAnimating = false
-            if self.needsUpdate { self.updateShelfPosition() }
+        }, completionHandler: { [weak self] in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.isAnimating = false
+                if self.needsUpdate { self.updateShelfPosition() }
+            }
         })
     }
 
-    // Calculates the window frame based on active screen and settings
     private func getTargetFrame(for screen: NSScreen, isVisibleState: Bool, collapsed: Bool = false) -> NSRect {
-        let prefs = PreferencesStore.shared
-        let screenFrame = screen.visibleFrame
-        
-        var x: CGFloat = 0
-        let y: CGFloat
-        
-        // Calculate X Position
-        if prefs.position == .left {
-            if isVisibleState {
-                x = screenFrame.minX + 8
-            } else {
-                x = screenFrame.minX - windowWidth - 20
-            }
-        } else { // Right
-            if isVisibleState {
-                x = screenFrame.maxX - windowWidth - 8
-            } else {
-                x = screenFrame.maxX + 20
-            }
-        }
-        
-        if let offset = prefs.shelfVerticalOffset {
-            let origin = screenFrame.midY - windowHeight / 2 + offset
-            y = max(screenFrame.minY, min(origin, screenFrame.maxY - windowHeight))
-        } else {
-            switch prefs.legacyAlignment {
-            case .top: y = screenFrame.maxY - windowHeight - 20
-            case .center: y = screenFrame.midY - windowHeight / 2
-            case .bottom: y = screenFrame.minY + 20
-            }
-        }
-
-        if collapsed {
-            let width: CGFloat = 22
-            let height: CGFloat = 74
-            let edge = prefs.position == .left ? screenFrame.minX : screenFrame.maxX - width
-            let center = y + windowHeight / 2
-            let origin = max(screenFrame.minY, min(center - height / 2, screenFrame.maxY - height))
-            return NSRect(x: edge, y: origin, width: width, height: height)
-        }
-        return NSRect(x: x, y: y, width: windowWidth, height: windowHeight)
+        let prefs = preferences
+        return ShelfGeometry.sideFrame(in: screen.visibleFrame, position: prefs.position,
+                                       size: CGSize(width: windowWidth, height: windowHeight),
+                                       offset: prefs.shelfVerticalOffset, legacyAlignment: prefs.legacyAlignment,
+                                       visible: isVisibleState, collapsed: collapsed)
     }
-    
+
     private func getActiveScreen() -> NSScreen {
         let mouseLocation = NSEvent.mouseLocation
         
@@ -485,7 +460,7 @@ class WindowManager: NSObject {
         window.isReleasedWhenClosed = false
         
         let prefsView = PreferencesView(persistence: savedShelf)
-            .environmentObject(PreferencesStore.shared)
+            .environmentObject(preferences)
         
         window.contentView = NSHostingView(rootView: prefsView)
         self.preferencesWindow = window
@@ -505,8 +480,42 @@ private final class DragEdgeView: NSView {
 
 private final class ShelfKeyboardPanel: NSPanel {
     weak var shelf: ShelfViewModel?
+    weak var preferences: PreferencesStore?
 
     override var canBecomeKey: Bool { true }
+
+    override func keyDown(with event: NSEvent) {
+        guard isKeyWindow, alphaValue > 0, let shelf, !shelf.isCollapsed,
+              event.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty else {
+            super.keyDown(with: event)
+            return
+        }
+        let rows = shelf.displayRows(sortedBy: preferences?.shelfSortOrder ?? .oldestFirst)
+        guard !rows.isEmpty else { super.keyDown(with: event); return }
+        let current = rows.firstIndex { row in
+            row.id == shelf.keyboardRowID && (row.header != nil || shelf.selectedIDs.contains(row.item.id))
+        } ?? rows.firstIndex { shelf.selectedIDs.contains($0.item.id) }
+        switch Int(event.keyCode) {
+        case kVK_UpArrow, kVK_DownArrow:
+            let next = current.map { $0 + (Int(event.keyCode) == kVK_UpArrow ? -1 : 1) }
+                ?? (Int(event.keyCode) == kVK_UpArrow ? rows.count - 1 : 0)
+            shelf.focusKeyboardRow(rows[min(max(next, 0), rows.count - 1)])
+        case kVK_LeftArrow, kVK_RightArrow:
+            guard let current, let group = rows[current].header ?? shelf.stack(for: rows[current].item)
+            else { super.keyDown(with: event); return }
+            if shelf.expandedStacks.contains(group.id) == (Int(event.keyCode) == kVK_LeftArrow) {
+                if let header = rows.first(where: { $0.id == group.id }) { shelf.focusKeyboardRow(header) }
+                shelf.toggleStack(group.id)
+            }
+        case kVK_Space:
+            guard let current else { super.keyDown(with: event); return }
+            PreviewController.shared.show(rows[current].item)
+        case kVK_Delete, kVK_ForwardDelete:
+            shelf.removeSelection()
+        default:
+            super.keyDown(with: event)
+        }
+    }
 
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         guard isKeyWindow, alphaValue > 0, let shelf, !shelf.isCollapsed,
@@ -518,7 +527,13 @@ private final class ShelfKeyboardPanel: NSPanel {
             shelf.selectAll()
             return true
         case "c":
-            return shelf.copySelection(to: .general) || super.performKeyEquivalent(with: event)
+            guard !shelf.selectedIDs.isEmpty else { return super.performKeyEquivalent(with: event) }
+            shelf.copySelection(to: .general)
+            return true
+        case "l":
+            guard let first = shelf.items.first(where: { shelf.selectedIDs.contains($0.id) }) else { return false }
+            shelf.setSelectionLocked(!first.isLocked)
+            return true
         case "v":
             return shelf.importClipboard(.general) || super.performKeyEquivalent(with: event)
         default:

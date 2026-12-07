@@ -1,35 +1,91 @@
 import AppKit
 import Combine
+import ImageIO
 import UniformTypeIdentifiers
 
 class ShelfViewModel: ObservableObject {
-    @Published private(set) var items: [ShelfItem] = [] {
-        didSet {
-            let ids = Set(items.map(\.id))
-            selectedIDs.formIntersection(ids)
-            stacks = stacks.compactMap { stack in
-                let members = stack.members.filter { ids.contains($0) }
-                return members.count > 1 ? Stack(id: stack.id, members: members) : nil
+    nonisolated struct Contents: Sendable {
+        let items: [ShelfItem]
+        let stacks: [Stack]
+        fileprivate let stacksByID: [UUID: Stack]
+        fileprivate let itemIDs: Set<UUID>
+
+        fileprivate init(items: [ShelfItem], reusing previous: Contents? = nil) {
+            self.items = items
+            if let previous,
+               items.elementsEqual(previous.items, by: { $0.id == $1.id && $0.groupID == $1.groupID }) {
+                stacks = previous.stacks
+                stacksByID = previous.stacksByID
+                itemIDs = previous.itemIDs
+            } else {
+                itemIDs = Set(items.map(\.id))
+                stacks = Stack.visible(in: items)
+                stacksByID = Dictionary(uniqueKeysWithValues: stacks.map { ($0.id, $0) })
             }
-            expandedStacks.formIntersection(stacks.map(\.id))
         }
     }
-    struct Stack: Identifiable, Codable, Equatable {
-        let id: UUID
-        let members: [UUID]
+
+    @Published private(set) var contents = Contents(items: [])
+
+    private(set) var items: [ShelfItem] {
+        get { contents.items }
+        set {
+            let previous = contents
+            let updated = Contents(items: newValue, reusing: previous)
+            contents = updated
+            displayCache.removeAll()
+            let survivingSelection = selectedIDs.intersection(updated.itemIDs)
+            if survivingSelection != selectedIDs { selectedIDs = survivingSelection }
+            let survivingExpansion = expandedStacks.intersection(updated.stacksByID.keys)
+            if survivingExpansion != expandedStacks { expandedStacks = survivingExpansion }
+        }
     }
 
-    @Published private(set) var stacks: [Stack] = []
+    nonisolated struct Stack: Identifiable, Codable, Equatable, Sendable {
+        let id: UUID
+        let members: [UUID]
+
+        // Membership lives on the card. A lone member retains its identity but has no header.
+        static func visible(in items: [ShelfItem]) -> [Stack] {
+            var order: [UUID] = []
+            var groups: [UUID: [UUID]] = [:]
+            for item in items {
+                guard let id = item.groupID else { continue }
+                if groups[id] == nil { order.append(id) }
+                groups[id, default: []].append(item.id)
+            }
+            return order.compactMap { id in
+                guard let members = groups[id], members.count > 1 else { return nil }
+                return Stack(id: id, members: members)
+            }
+        }
+    }
+
+    var stacks: [Stack] { contents.stacks }
+    private var stacksByID: [UUID: Stack] { contents.stacksByID }
+
+    func stack(for item: ShelfItem) -> Stack? {
+        item.groupID.flatMap { stacksByID[$0] }
+    }
+
     @Published private(set) var expandedStacks = Set<UUID>()
     @Published var isCollapsed = false
 
     func toggleStack(_ id: UUID) {
+        guard stacksByID[id] != nil else { return }
+        lastRemoved?.expandedStacks.remove(id)
         if expandedStacks.remove(id) == nil { expandedStacks.insert(id) }
     }
 
     func splitStack(_ id: UUID) {
-        stacks.removeAll { $0.id == id }
-        expandedStacks.remove(id)
+        // Undo restores cards, but must not undo an explicit split.
+        lastRemoved?.detach(from: id)
+        guard items.contains(where: { $0.groupID == id }) else { return }
+        items = items.map { item in
+            var updated = item
+            if updated.groupID == id { updated.groupID = nil }
+            return updated
+        }
     }
 
     func stackItems(_ stack: Stack) -> [ShelfItem] {
@@ -37,75 +93,122 @@ class ShelfViewModel: ObservableObject {
         return items.filter { members.contains($0.id) }
     }
 
+    private struct DisplayGroup {
+        let stack: Stack?
+        let items: [ShelfItem]
+    }
+
+    struct DisplayRow: Identifiable {
+        let item: ShelfItem
+        var header: Stack? = nil
+        var indented = false
+        var id: UUID { header?.id ?? item.id }
+    }
+
+    private var displayCache: [ShelfSortOrder: [DisplayGroup]] = [:]
+
     func displayItems(sortedBy order: ShelfSortOrder) -> [ShelfItem] {
-        if order == .oldestFirst && stacks.isEmpty { return items }
-        var stacksByMember: [UUID: Stack] = [:]
-        let itemsByID = Dictionary(items.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        for stack in stacks {
-            for member in stack.members { stacksByMember[member] = stack }
+        sortedGroups(by: order).flatMap(\.items)
+    }
+
+    func displayRows(sortedBy order: ShelfSortOrder) -> [DisplayRow] {
+        sortedGroups(by: order).flatMap { group -> [DisplayRow] in
+            guard let stack = group.stack else { return [DisplayRow(item: group.items[0])] }
+            let header = DisplayRow(item: group.items[0], header: stack)
+            guard expandedStacks.contains(stack.id) else { return [header] }
+            return [header] + group.items.map { DisplayRow(item: $0, indented: true) }
         }
-        let groups = items.compactMap { item -> [ShelfItem]? in
-            guard let stack = stacksByMember[item.id] else { return [item] }
+    }
+
+    func displayRowID(for item: ShelfItem) -> UUID {
+        guard let stack = stack(for: item), !expandedStacks.contains(stack.id) else { return item.id }
+        return stack.id
+    }
+
+    private func sortedGroups(by order: ShelfSortOrder) -> [DisplayGroup] {
+        if let cached = displayCache[order] { return cached }
+        let itemsByID = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })
+        let groups = items.compactMap { item -> DisplayGroup? in
+            guard let stack = stack(for: item) else { return DisplayGroup(stack: nil, items: [item]) }
             guard stack.members.first == item.id else { return nil }
-            return stack.members.compactMap { itemsByID[$0] }
+            return DisplayGroup(stack: stack, items: stack.members.compactMap { itemsByID[$0] })
         }
-        if order == .oldestFirst { return groups.flatMap { $0 } }
-        if order == .newestFirst { return groups.reversed().flatMap { $0 } }
-        if order == .largestFirst || order == .smallestFirst {
+        let sorted: [DisplayGroup]
+        switch order {
+        case .oldestFirst: sorted = groups
+        case .newestFirst: sorted = Array(groups.reversed())
+        case .largestFirst, .smallestFirst:
             let sized = groups.map { group in
-                let sizes = group.compactMap(\.byteCount)
-                return (items: group, size: sizes.count == group.count ? sizes.reduce(0, +) : nil)
+                let sizes = group.items.compactMap(\.byteCount)
+                return (group: group, size: sizes.count == group.items.count ? sizes.reduce(0, +) : nil)
             }
-            return sized.sorted { first, second in
+            sorted = sized.sorted { first, second in
                 guard let a = first.size else { return false }
                 guard let b = second.size else { return true }
                 return order == .largestFirst ? a > b : a < b
-            }.flatMap(\.items)
-        }
-        return groups.sorted {
-            let first = $0[0]
-            let second = $1[0]
-            if order == .type {
-                let comparison = first.sortType.localizedStandardCompare(second.sortType)
-                if comparison != .orderedSame { return comparison == .orderedAscending }
+            }.map(\.group)
+        case .name, .type:
+            sorted = groups.sorted {
+                let first = $0.items[0]
+                let second = $1.items[0]
+                if order == .type {
+                    let comparison = first.sortType.localizedStandardCompare(second.sortType)
+                    if comparison != .orderedSame { return comparison == .orderedAscending }
+                }
+                return first.title.localizedStandardCompare(second.title) == .orderedAscending
             }
-            return first.title.localizedStandardCompare(second.title) == .orderedAscending
-        }.flatMap { $0 }
+        }
+        displayCache[order] = sorted
+        return sorted
     }
 
     private struct RemovedBatch {
-        let entries: [(index: Int, item: ShelfItem)]
-        let stacks: [Stack]
-        let expandedStacks: Set<UUID>
+        var entries: [(index: Int, item: ShelfItem)]
+        var expandedStacks: Set<UUID>
+
+        mutating func detach(from id: UUID) {
+            for index in entries.indices where entries[index].item.groupID == id {
+                entries[index].item.groupID = nil
+            }
+            expandedStacks.remove(id)
+        }
     }
 
     private var lastRemoved: RemovedBatch?
     var canRestoreLastRemoved: Bool { lastRemoved != nil }
+    var cardsNeedingAccess: [ShelfItem] { items + (lastRemoved?.entries.map(\.item) ?? []) }
+    var fileIDsNeedingAccess: Set<UUID> {
+        Set(cardsNeedingAccess.compactMap { item in
+            if case .file = item.content { return item.id }
+            return nil
+        })
+    }
 
     private func rememberRemoval(_ entries: [(index: Int, item: ShelfItem)]) {
         guard !entries.isEmpty else { return }
-        let removedIDs = Set(entries.map { $0.item.id })
-        let affectedStacks = stacks.filter { !removedIDs.isDisjoint(with: $0.members) }
-        lastRemoved = RemovedBatch(entries: entries, stacks: affectedStacks, expandedStacks: expandedStacks)
+        let affected = entries.compactMap { $0.item.groupID }
+        lastRemoved = RemovedBatch(entries: entries, expandedStacks: expandedStacks.intersection(affected))
     }
 
     @discardableResult
     func restoreLastRemoved() -> Bool {
         guard let batch = lastRemoved else { return false }
         lastRemoved = nil
-        var restored = items
-        for entry in batch.entries {
-            restored.insert(entry.item, at: min(entry.index, restored.count))
+        var restored: [ShelfItem] = []
+        restored.reserveCapacity(items.count + batch.entries.count)
+        var reserved = reservedIDs
+        var next = items.startIndex
+        // Removal records are collected in shelf order.
+        for entry in batch.entries where reserved.insert(entry.item.id).inserted {
+            let count = min(max(0, entry.index - restored.count), items.endIndex - next)
+            restored.append(contentsOf: items[next..<(next + count)])
+            next += count
+            restored.append(entry.item)
         }
+        restored.append(contentsOf: items[next...])
         items = restored
-        let ids = Set(items.map(\.id))
-        for stack in batch.stacks {
-            let members = stack.members.filter { ids.contains($0) }
-            guard members.count > 1 else { continue }
-            stacks.removeAll { $0.id == stack.id }
-            stacks.append(Stack(id: stack.id, members: members))
-            if batch.expandedStacks.contains(stack.id) { expandedStacks.insert(stack.id) }
-        }
+        let expansion = expandedStacks.union(batch.expandedStacks.intersection(stacksByID.keys))
+        if expansion != expandedStacks { expandedStacks = expansion }
         onItemsChanged?()
         return true
     }
@@ -118,9 +221,28 @@ class ShelfViewModel: ObservableObject {
         onItemsChanged?()
     }
 
+    @Published private(set) var keyboardRowID: UUID?
+
+    func focusKeyboardRow(_ row: DisplayRow) {
+        keyboardRowID = row.id
+        if let header = row.header {
+            let ids = Set(header.members)
+            if selectedIDs != ids { selectedIDs = ids }
+        } else {
+            select(row.item.id, extending: false)
+        }
+    }
+
     @Published private(set) var selectedIDs = Set<UUID>()
     @Published private(set) var dropError: String?
+    @Published var fileTransferStatus: String?
+    var fileTransferCancelled = false
     private var pendingDrops = 0
+    private let importTimeout: TimeInterval
+
+    init(importTimeout: TimeInterval = 2.5) {
+        self.importTimeout = importTimeout
+    }
     @Published var persistenceMessage: String? {
         didSet { if oldValue != persistenceMessage { onItemsChanged?() } }
     }
@@ -133,47 +255,99 @@ class ShelfViewModel: ObservableObject {
 
     var isLoadingDrop: Bool { pendingDrops > 0 }
 
-    func restoreSavedItems(_ saved: [ShelfItem], stacks savedStacks: [Stack]) {
-        items.insert(contentsOf: saved, at: 0)
-        let ids = Set(saved.map(\.id))
-        stacks.insert(contentsOf: savedStacks.compactMap { stack in
-            let members = stack.members.filter { ids.contains($0) }
-            return members.count > 1 ? Stack(id: stack.id, members: members) : nil
-        }, at: 0)
+    // Card and group IDs share the same namespace in the scroll view.
+    var reservedIDs: Set<UUID> {
+        var reserved = Set(items.map(\.id)).union(items.compactMap(\.groupID))
+        if let lastRemoved {
+            reserved.formUnion(lastRemoved.entries.compactMap { $0.item.groupID })
+        }
+        return reserved
+    }
+
+    func restoreSavedItems(_ saved: [ShelfItem]) {
+        var reserved = reservedIDs
+        var incoming = saved.filter { reserved.insert($0.id).inserted }
+        // A recovered snapshot can be merged into a nonempty session.
+        let cardIDs = Set(items.map(\.id) + incoming.map(\.id))
+        for i in incoming.indices {
+            if let id = incoming[i].groupID, cardIDs.contains(id) {
+                incoming[i].groupID = nil
+            }
+        }
+        items.insert(contentsOf: incoming, at: 0)
         onItemsChanged?()
     }
 
-    func addItems(_ newItems: [ShelfItem], asStack: Bool = false) {
-        items.append(contentsOf: newItems)
-        if asStack && newItems.count > 1 {
-            stacks.append(Stack(id: UUID(), members: newItems.map(\.id)))
+    private enum Grouping {
+        case separate, stack, filesOnly, existing(UUID)
+    }
+
+    private func append(_ newItems: [ShelfItem], grouping: Grouping) {
+        let groupID: UUID?
+        switch grouping {
+        case .separate: groupID = nil
+        case .stack: groupID = newItems.count > 1 ? UUID() : nil
+        case .filesOnly:
+            groupID = newItems.count > 1 && newItems.allSatisfy {
+                if case .file = $0.content { return true }
+                return false
+            } ? UUID() : nil
+        case .existing(let id): groupID = id
         }
+        var reserved = reservedIDs
+        if let groupID { reserved.insert(groupID) }
+        let incoming = newItems.compactMap { item -> ShelfItem? in
+            guard reserved.insert(item.id).inserted else { return nil }
+            var updated = item
+            updated.groupID = groupID
+            return updated
+        }
+        items.append(contentsOf: incoming)
+    }
+
+    func addItems(_ newItems: [ShelfItem], asStack: Bool = false) {
+        append(newItems, grouping: asStack ? .stack : .separate)
         onItemsChanged?()
     }
 
     func reconnectFile(_ id: UUID, to url: URL) {
         guard let index = items.firstIndex(where: { $0.id == id }),
               case .unavailableFile = items[index].content else { return }
-        var item = ShelfItem(id: id, content: .file(url))
-        item.isLocked = items[index].isLocked
-        items[index] = item
+        items[index] = items[index].relocated(to: url)
         onItemsChanged?()
     }
 
-    func addItemsToFolderStack(_ newItems: [ShelfItem], continuing previousIDs: [UUID]) -> [UUID] {
-        let previous = Set(previousIDs)
-        let remaining = items.map(\.id).filter { previous.contains($0) }
-        let existing = stacks.firstIndex { $0.members.count == remaining.count && Set($0.members) == Set(remaining) }
-        let singleton = remaining.count == 1 && !stacks.contains { $0.members.contains(remaining[0]) }
-        let members = (existing != nil || singleton ? remaining : []) + newItems.map(\.id)
-        items.append(contentsOf: newItems)
-        if let existing {
-            stacks[existing] = Stack(id: stacks[existing].id, members: members)
-        } else if members.count > 1 {
-            stacks.append(Stack(id: UUID(), members: members))
-        }
+    func useSavedCopy(_ id: UUID, at url: URL) {
+        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
+        items[index] = items[index].relocated(to: url)
         onItemsChanged?()
-        return members
+    }
+
+    @discardableResult
+    func addItemsToFolderStack(_ newItems: [ShelfItem], continuing previousID: UUID?) -> UUID {
+        let id: UUID
+        if let previousID, items.contains(where: { $0.groupID == previousID })
+            || lastRemoved?.entries.contains(where: { $0.item.groupID == previousID }) == true {
+            id = previousID
+        } else {
+            id = UUID()
+        }
+        append(newItems, grouping: .existing(id))
+        onItemsChanged?()
+        return id
+    }
+
+    // Old monitors saved a list of card IDs. Never regroup explicitly separated cards.
+    func migrateFolderGroup(members: Set<UUID>) -> UUID? {
+        let remaining = items.filter { members.contains($0.id) }
+        guard let first = remaining.first else { return nil }
+        if let id = first.groupID, remaining.allSatisfy({ $0.groupID == id }) {
+            return id
+        }
+        guard remaining.count == 1, let index = items.firstIndex(where: { $0.id == first.id }) else { return nil }
+        let id = UUID()
+        items[index].groupID = id
+        return id
     }
 
     func renameFile(_ id: UUID, to name: String) throws -> URL? {
@@ -186,10 +360,12 @@ class ShelfViewModel: ObservableObject {
         let destination = source.deletingLastPathComponent().appendingPathComponent(name)
         let accessing = source.startAccessingSecurityScopedResource()
         defer { if accessing { source.stopAccessingSecurityScopedResource() } }
+        let original = items[index]
+        guard let identity = original.fileIdentity, original.matchesFile(at: source) else { throw CocoaError(.fileReadNoSuchFile) }
         try FileManager.default.moveItem(at: source, to: destination)
-        var renamed = ShelfItem(id: id, content: .file(destination))
-        renamed.isLocked = items[index].isLocked
-        items[index] = renamed
+        let moved = original.relocated(to: destination)
+        items = items.map { $0.fileIdentity == identity ? $0.replacingContent(with: moved.content) : $0 }
+        updateRemovedFileReferences([identity: moved.content])
         onItemsChanged?()
         return destination
     }
@@ -197,19 +373,17 @@ class ShelfViewModel: ObservableObject {
     func toggleLock(for item: ShelfItem, allItems: Bool = false) {
         guard let index = items.firstIndex(where: { $0.id == item.id }) else { return }
         let shouldLock = !items[index].isLocked
-        if allItems {
-            items = items.map { item in
-                var updated = item
-                updated.isLocked = shouldLock
-                return updated
-            }
-        } else {
-            items[index].isLocked = shouldLock
-        }
+        let ids = allItems ? Set(items.map(\.id)) : [item.id]
+        setLocked(shouldLock, for: ids)
     }
 
     func removeItem(_ item: ShelfItem) {
         removeItems { $0.id == item.id }
+    }
+
+    func reportDropError(_ message: String) {
+        dropError = message
+        onItemsChanged?()
     }
 
     func dismissDropError() {
@@ -223,21 +397,27 @@ class ShelfViewModel: ObservableObject {
 
     func select(_ id: UUID, extending: Bool) {
         if extending {
-            if selectedIDs.remove(id) == nil { selectedIDs.insert(id) }
-        } else {
+            var next = selectedIDs
+            if !next.insert(id).inserted { next.remove(id) }
+            selectedIDs = next
+        } else if selectedIDs != [id] {
             selectedIDs = [id]
         }
     }
 
     func selectAll() {
-        selectedIDs = Set(items.map(\.id))
+        let next = Set(items.map(\.id))
+        if next != selectedIDs { selectedIDs = next }
     }
 
     func setSelectionLocked(_ locked: Bool) {
-        let selection = selectedIDs
-        guard !selection.isEmpty else { return }
+        setLocked(locked, for: selectedIDs)
+    }
+
+    private func setLocked(_ locked: Bool, for ids: Set<UUID>) {
+        guard items.contains(where: { ids.contains($0.id) && $0.isLocked != locked }) else { return }
         items = items.map { item in
-            guard selection.contains(item.id) else { return item }
+            guard ids.contains(item.id) else { return item }
             var updated = item
             updated.isLocked = locked
             return updated
@@ -249,20 +429,45 @@ class ShelfViewModel: ObservableObject {
         removeItems { selection.contains($0.id) }
     }
 
+    func reportIncompleteExport(_ missing: [ShelfItem], total: Int) {
+        let inaccessible = missing.filter {
+            switch $0.content {
+            case .unavailableFile, .file: return true
+            default: return false
+            }
+        }.count
+        let unsupported = missing.filter {
+            if case .image = $0.content { return $0.exportSource == nil }
+            return false
+        }.count
+        let exportFailures = missing.count - inaccessible - unsupported
+        let reasons = [(inaccessible, "inaccessible"), (unsupported, "unsupported"), (exportFailures, "export failed")]
+            .filter { $0.0 > 0 }.map { "\($0.0) \($0.1)" }.joined(separator: ", ")
+        reportDropError("Could not prepare \(missing.count) of \(total) items (\(reasons)). Select the available items and try again.")
+    }
+
     @discardableResult
     func copySelection(to pasteboard: NSPasteboard) -> Bool {
-        let writers: [NSPasteboardWriting] = items.compactMap { item in
-            guard selectedIDs.contains(item.id) else { return nil }
+        let selection = items.filter { selectedIDs.contains($0.id) }
+        var missing: [ShelfItem] = []
+        let writers: [NSPasteboardWriting] = selection.compactMap { item in
+            var writer: NSPasteboardWriting?
+            defer { if writer == nil { missing.append(item) } }
             switch item.content {
-            case .text(let text): return text as NSString
+            case .text(let text): writer = text as NSString
             case .image(let data, _):
                 let entry = NSPasteboardItem()
-                guard let image = NSImage(data: data), let tiff = image.tiffRepresentation else { return nil }
-                entry.setData(tiff, forType: .tiff)
-                return entry
-            default: return item.pasteboardWriter()
+                guard let source = ShelfItem.importableImageSource(data), let type = CGImageSourceGetType(source),
+                      entry.setData(data, forType: NSPasteboard.PasteboardType(type as String)) else {
+                    writer = nil
+                    return nil
+                }
+                writer = entry
+            default: writer = item.pasteboardWriter()
             }
+            return writer
         }
+        guard missing.isEmpty else { reportIncompleteExport(missing, total: selection.count); return false }
         guard !writers.isEmpty else { return false }
         pasteboard.clearContents()
         return pasteboard.writeObjects(writers)
@@ -272,138 +477,264 @@ class ShelfViewModel: ObservableObject {
         items.filter { selectedIDs.contains(id) ? selectedIDs.contains($0.id) : $0.id == id }
     }
 
-    func finishDrag(itemID: UUID, operation: NSDragOperation, keepItems: Bool) {
-        finishDrag(itemIDs: [itemID], operation: operation, keepItems: keepItems)
-    }
-
     func finishDrag(itemIDs: Set<UUID>, operation: NSDragOperation, keepItems: Bool) {
         guard !operation.isEmpty, !keepItems else { return }
         removeItems { itemIDs.contains($0.id) && !$0.isLocked }
     }
 
-    func finishFileMove(itemIDs: Set<UUID>, references: [UUID: NSURL], keepItems: Bool) {
+    struct MoveReference {
+        let reference: NSURL
+        let bookmark: Data?
+        let scoped: Bool
+
+        init?(url: URL) {
+            guard FileManager.default.fileExists(atPath: url.path),
+                  let reference = (url as NSURL).fileReferenceURL() else { return nil }
+            self.reference = reference as NSURL
+            let scopedBookmark = try? url.bookmarkData(options: [.withSecurityScope, .securityScopeAllowOnlyReadAccess])
+            bookmark = scopedBookmark ?? (try? url.bookmarkData())
+            scoped = scopedBookmark != nil
+        }
+    }
+
+    func finishDraggedFileMove(itemIDs: Set<UUID>, references: [UUID: MoveReference], keepItems: Bool) {
+        var destinations: [UUID: URL] = [:]
+        for id in itemIDs {
+            if let url = references[id]?.reference.filePathURL, FileManager.default.fileExists(atPath: url.path) {
+                destinations[id] = url
+            }
+        }
+        finishFileMove(itemIDs: itemIDs, destinations: destinations, references: references, keepItems: keepItems)
+    }
+
+    func finishFileMove(destinations: [UUID: URL], keepItems: Bool) {
+        finishFileMove(itemIDs: Set(destinations.keys), destinations: destinations, references: [:], keepItems: keepItems)
+    }
+
+    private func finishFileMove(itemIDs: Set<UUID>, destinations: [UUID: URL],
+                                references: [UUID: MoveReference], keepItems: Bool) {
         var removed: [(index: Int, item: ShelfItem)] = []
+        var unresolved = false
+        var updates: [ShelfItem.FileIdentity: ShelfItem.Content] = [:]
+        var selectedUpdates: [UUID: ShelfItem.Content] = [:]
+        for item in items where itemIDs.contains(item.id) {
+            let content: ShelfItem.Content
+            if let url = destinations[item.id] {
+                content = .file(url)
+            } else {
+                unresolved = true
+                let reference = references[item.id]
+                content = .unavailableFile(bookmark: reference?.bookmark, scoped: reference?.scoped ?? false, name: item.title)
+            }
+            selectedUpdates[item.id] = content
+            if let identity = item.fileIdentity {
+                if case .file = updates[identity] { continue }
+                updates[identity] = content
+            }
+        }
+        updateRemovedFileReferences(updates)
         let remaining = items.enumerated().compactMap { index, item -> ShelfItem? in
-            guard itemIDs.contains(item.id) else { return item }
-            // A file reference can follow a Finder move within the same volume.
-            guard let url = references[item.id]?.filePathURL else { return nil }
-            var updated = ShelfItem(id: item.id, content: .file(url))
-            updated.isLocked = item.isLocked
-            if keepItems || item.isLocked { return updated }
+            guard let content = item.fileIdentity.flatMap({ updates[$0] }) ?? selectedUpdates[item.id] else { return item }
+            let updated = item.replacingContent(with: content)
+            guard itemIDs.contains(item.id), !keepItems, !item.isLocked, case .file = content else { return updated }
             removed.append((index, updated))
             return nil
         }
         rememberRemoval(removed)
         items = remaining
+        if unresolved {
+            dropError = "Plupo could not locate some moved files. Use Reconnect File… to find them."
+        }
         onItemsChanged?()
+    }
+
+    private func updateRemovedFileReferences(_ updates: [ShelfItem.FileIdentity: ShelfItem.Content]) {
+        guard let batch = lastRemoved else { return }
+        lastRemoved = RemovedBatch(entries: batch.entries.map { entry in
+            guard let identity = entry.item.fileIdentity, let content = updates[identity] else { return entry }
+            return (entry.index, entry.item.replacingContent(with: content))
+        }, expandedStacks: batch.expandedStacks)
     }
 
     @discardableResult
     func importClipboard(_ pasteboard: NSPasteboard) -> Bool {
-        let priorities: [UTType] = [.fileURL, .url, .image, .plainText]
-        let imported = (pasteboard.pasteboardItems ?? []).compactMap { entry -> ShelfItem? in
-            for priority in priorities {
-                for type in entry.types where UTType(type.rawValue)?.conforms(to: priority) == true {
-                    let value: NSSecureCoding?
-                    if priority == .image {
-                        value = entry.data(forType: type) as NSData?
-                    } else {
-                        value = entry.string(forType: type) as NSString?
-                    }
-                    if let content = Self.decode(value, type: type.rawValue, name: nil) {
-                        return ShelfItem(content: content)
-                    }
-                }
-            }
-            return nil
+        var remaining = PlupoTemporaryFiles.maximumBatchBytes
+        let imported = (pasteboard.pasteboardItems ?? []).prefix(PlupoTemporaryFiles.maximumImportItems).compactMap { entry -> ShelfItem? in
+            guard let (type, data) = ShelfImportPolicy.read(entry, remaining: remaining),
+                  let content = Self.decode(data as NSData, type: type.rawValue, name: nil) else { return nil }
+            remaining -= data.count
+            return ShelfItem(content: content)
         }
         guard !imported.isEmpty else { return false }
         addItems(imported)
         return true
     }
 
-    static func supportedTypes(for provider: NSItemProvider) -> [String] {
-        let identifiers = provider.registeredTypeIdentifiers
-        // Prefer original file references over image/text representations of the same file.
-        let priorities: [UTType] = [.fileURL, .url, .image, .plainText]
-        var result: [String] = []
-        for priority in priorities {
-            for identifier in identifiers where UTType(identifier)?.conforms(to: priority) == true {
-                if !result.contains(identifier) { result.append(identifier) }
-            }
+    @MainActor private final class ProviderBatch {
+        let candidates: [(provider: NSItemProvider, types: [UTType])]
+
+        init(_ candidates: [(provider: NSItemProvider, types: [UTType])]) {
+            self.candidates = candidates
         }
-        if identifiers.contains(UTType.text.identifier) { result.append(UTType.text.identifier) }
-        // Finder may advertise the file's content type without public.file-url.
-        for identifier in identifiers {
-            guard let type = UTType(identifier), type.conforms(to: .item),
-                  !type.conforms(to: .text), !result.contains(identifier) else { continue }
-            result.append(identifier)
-        }
-        return result
+    }
+
+    private func load(_ batch: ProviderBatch, at index: Int, deadline: TimeInterval) async -> Imported? {
+        let candidate = batch.candidates[index]
+        return await load(candidate.provider, types: candidate.types, deadline: deadline)
     }
 
     @discardableResult
-    func handleDroppedProviders(_ providers: [NSItemProvider]) -> Bool {
-        let candidates = providers.filter { !Self.supportedTypes(for: $0).isEmpty }
-        guard !candidates.isEmpty else { return false }
+    func handleDroppedProviders(_ providers: [NSItemProvider], originalCount: Int? = nil) -> Bool {
+        let candidates = providers.prefix(PlupoTemporaryFiles.maximumImportItems)
+            .compactMap { provider -> (provider: NSItemProvider, types: [UTType])? in
+                let types = ShelfImportPolicy.providerTypes(provider)
+                return types.isEmpty ? nil : (provider, types)
+            }
+        let offered = originalCount ?? providers.count
+        guard !candidates.isEmpty else {
+            if offered > 0 { reportDropError("Could not import \(offered) items. No supported data was available.") }
+            return false
+        }
+        let batch = ProviderBatch(candidates)
+        let candidateCount = candidates.count
+        guard !isLoadingDrop else {
+            dropError = "Wait for the current import to finish."
+            onItemsChanged?()
+            return false
+        }
         dropError = nil
         pendingDrops += 1
         onDropStarted?()
-        let group = DispatchGroup()
-        var results: [Int: ShelfItem] = [:]
-        for (index, provider) in candidates.enumerated() {
-            group.enter()
-            load(provider, types: Self.supportedTypes(for: provider)) { item in
-                if let item { results[index] = item }
-                group.leave()
+        let deadline = ProcessInfo.processInfo.systemUptime + 12
+        Task {
+            var results: [Int: ShelfItem.Content] = [:]
+            var remainingBytes = PlupoTemporaryFiles.maximumBatchBytes
+            await withTaskGroup(of: (Int, Imported?).self) { group in
+                var next = 0
+                func enqueue() {
+                    guard next < candidateCount else { return }
+                    let index = next
+                    next += 1
+                    group.addTask { (index, await self.load(batch, at: index, deadline: deadline)) }
+                }
+                for _ in 0..<min(3, candidateCount) { enqueue() }
+                for await (index, result) in group {
+                    if let result {
+                        if result.cost <= remainingBytes {
+                            results[index] = result.content
+                            remainingBytes -= result.cost
+                        } else {
+                            result.discardTemporaryFile()
+                        }
+                    }
+                    enqueue()
+                }
             }
-        }
-        group.notify(queue: .main) {
-            let imported = results.keys.sorted().compactMap { results[$0] }
-            self.items.append(contentsOf: imported)
-            if imported.count > 1, imported.allSatisfy({ item in
-                if case .file = item.content { return true }
-                return false
-            }) {
-                self.stacks.append(Stack(id: UUID(), members: imported.map(\.id)))
+            let imported = results.keys.sorted().compactMap { results[$0].map { ShelfItem(content: $0) } }
+            self.append(imported, grouping: .filesOnly)
+            pendingDrops -= 1
+            if results.count < offered {
+                dropError = "Could not import \(offered - results.count) of \(offered) items. They may be unsupported, too large, or took too long to load."
             }
-            self.pendingDrops -= 1
-            if results.count < providers.count {
-                self.dropError = "Some items could not be added. Try dragging the original file or plain text."
-            }
-            self.onDropFinished?()
-            self.onItemsChanged?()
+            onDropFinished?()
+            onItemsChanged?()
         }
         return true
     }
 
-    private func load(_ provider: NSItemProvider, types: [String], completion: @escaping (ShelfItem?) -> Void) {
-        guard let type = types.first else { completion(nil); return }
-        let contentType = UTType(type)
-        if let contentType, !contentType.conforms(to: .url),
-           !contentType.conforms(to: .image), !contentType.conforms(to: .text) {
-            provider.loadInPlaceFileRepresentation(forTypeIdentifier: type) { url, inPlace, error in
-                // Non-in-place URLs expire when this callback returns. Copy before leaving it.
-                let retainedURL = error == nil ? url.flatMap {
-                    inPlace ? $0 : PlupoTemporaryFiles.copyImport($0)
-                } : nil
-                DispatchQueue.main.async {
-                    if let retainedURL {
-                        completion(ShelfItem(content: .file(retainedURL)))
-                    } else {
-                        self.load(provider, types: Array(types.dropFirst()), completion: completion)
+    private nonisolated struct Imported: Sendable {
+        let content: ShelfItem.Content
+        let cost: Int
+        var temporaryFile: URL? = nil
+
+        func discardTemporaryFile() {
+            if let temporaryFile {
+                try? FileManager.default.removeItem(at: temporaryFile.deletingLastPathComponent())
+            }
+        }
+    }
+
+    private func load(_ provider: NSItemProvider, types: [UTType], deadline: TimeInterval) async -> Imported? {
+        let name = provider.suggestedName
+        for type in types.prefix(4) {
+            let identifier = type.identifier
+            let remaining = deadline - ProcessInfo.processInfo.systemUptime
+            guard remaining > 0 else { return nil }
+            if let item = await loadRepresentation(timeout: min(importTimeout, remaining), start: { gate, finish in
+                if type.conforms(to: .url) {
+                    return provider.loadDataRepresentation(forTypeIdentifier: identifier) { data, error in
+                        guard !gate.isCancelled else { return }
+                        DispatchQueue.main.async {
+                            guard !gate.isCancelled else { return }
+                            guard error == nil, let data, data.count <= 16_384,
+                                  let content = Self.decode(data as NSData, type: identifier, name: name) else {
+                                finish(nil)
+                                return
+                            }
+                            finish(Imported(content: content, cost: data.count))
+                        }
                     }
                 }
-            }
-            return
-        }
-        provider.loadDataRepresentation(forTypeIdentifier: type) { value, error in
-            DispatchQueue.main.async {
-                if error == nil, let content = Self.decode(value as NSData?, type: type, name: provider.suggestedName) {
-                    completion(ShelfItem(content: content))
-                } else {
-                    self.load(provider, types: Array(types.dropFirst()), completion: completion)
+                if type.conforms(to: .image) || type.conforms(to: .text) {
+                    return provider.loadFileRepresentation(forTypeIdentifier: identifier) { url, error in
+                        guard !gate.isCancelled else { return }
+                        let limit = type.conforms(to: .image) ? PlupoTemporaryFiles.maximumImportBytes : 256 * 1024
+                        let data = error == nil ? url.flatMap { PlupoTemporaryFiles.readImportData($0, limit: limit) } : nil
+                        DispatchQueue.main.async {
+                            guard !gate.isCancelled else { return }
+                            guard let data, let content = Self.decode(data as NSData, type: identifier, name: name) else {
+                                finish(nil)
+                                return
+                            }
+                            finish(Imported(content: content, cost: data.count))
+                        }
+                    }
                 }
+                return provider.loadInPlaceFileRepresentation(forTypeIdentifier: identifier) { url, inPlace, error in
+                    guard !gate.isCancelled else { return }
+                    let result: Imported?
+                    if error != nil || url.map(ShelfItem.isLocalFileURL) != true {
+                        result = nil
+                    } else if let url, inPlace {
+                        result = Imported(content: .file(url), cost: 0)
+                    } else if let url, let data = PlupoTemporaryFiles.readImportData(url),
+                              let retained = PlupoTemporaryFiles.writeExport(data, itemID: UUID(), fileName: url.lastPathComponent, kind: .imported) {
+                        result = Imported(content: .file(retained), cost: data.count, temporaryFile: retained)
+                    } else {
+                        result = nil
+                    }
+                    DispatchQueue.main.async {
+                        if gate.isCancelled { result?.discardTemporaryFile() }
+                        else { finish(result) }
+                    }
+                }
+            }) { return item }
+        }
+        return nil
+    }
+
+    private func loadRepresentation(
+        timeout: TimeInterval,
+        start: (Progress, @escaping @MainActor @Sendable (Imported?) -> Void) -> Progress
+    ) async -> Imported? {
+        await withCheckedContinuation { continuation in
+            let gate = Progress(totalUnitCount: 1)
+            var completed = false
+            let request = start(gate) { result in
+                guard !completed else {
+                    result?.discardTemporaryFile()
+                    return
+                }
+                completed = true
+                gate.cancel()
+                continuation.resume(returning: result)
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + timeout) {
+                guard !completed else { return }
+                completed = true
+                gate.cancel()
+                request.cancel()
+                continuation.resume(returning: nil)
             }
         }
     }
@@ -417,17 +748,14 @@ class ShelfViewModel: ObservableObject {
             else if let string = value as? String { url = URL(string: string) }
             else { url = nil }
             guard let url, url.scheme != nil else { return nil }
-            if type.conforms(to: .fileURL), !url.isFileURL { return nil }
-            return url.isFileURL ? .file(url) : .link(url, title: name)
+            if url.isFileURL || type.conforms(to: .fileURL) {
+                return ShelfItem.isLocalFileURL(url) ? .file(url) : nil
+            }
+            return .link(url, title: name)
         }
         if type.conforms(to: .image) {
-            let data = (value as? Data) ?? (value as? NSImage)?.tiffRepresentation
-            guard let data, NSImage(data: data) != nil else { return nil }
-            let ext = (value is NSImage ? "tiff" : type.preferredFilenameExtension) ?? "png"
-            let original = name.map { ($0 as NSString).lastPathComponent }
-            let fileName = original.flatMap { $0.isEmpty ? nil : $0 } ?? "Image.\(ext)"
-            let finalName = (fileName as NSString).pathExtension.isEmpty ? fileName + "." + ext : fileName
-            return .image(data, name: finalName)
+            guard let data = value as? Data, ShelfItem.importableImageSource(data) != nil else { return nil }
+            return .image(data, name: name ?? "Image")
         }
         if type.conforms(to: .plainText) || type == .text {
             if let text = value as? String { return .text(text) }
@@ -437,5 +765,54 @@ class ShelfViewModel: ObservableObject {
             }
         }
         return nil
+    }
+}
+
+enum ShelfImportPolicy {
+    static let shelfTypes: [UTType] = [.item, .fileURL, .url, .plainText]
+    static let pasteboardTypes: [NSPasteboard.PasteboardType] = [.fileURL, .URL, .png, .tiff, .string]
+    private static let priorities: [UTType] = [.fileURL, .url, .image, .plainText]
+
+    static func read(_ entry: NSPasteboardItem, remaining: Int) -> (NSPasteboard.PasteboardType, Data)? {
+        for priority in priorities {
+            guard let type = entry.types.first(where: { UTType($0.rawValue)?.conforms(to: priority) == true }) else { continue }
+            let limit = priority == .image ? PlupoTemporaryFiles.maximumImportBytes : 256 * 1024
+            guard remaining > 0, let data = entry.data(forType: type), data.count <= min(limit, remaining) else { return nil }
+            return (type, data)
+        }
+        return nil
+    }
+
+    static func providerTypes(_ provider: NSItemProvider) -> [UTType] {
+        let identifiers = provider.registeredTypeIdentifiers
+        // Prefer original file references over image/text representations of the same file.
+        var result: [String] = []
+        for priority in priorities {
+            for identifier in identifiers where UTType(identifier)?.conforms(to: priority) == true {
+                if !result.contains(identifier) { result.append(identifier) }
+            }
+        }
+        if identifiers.contains(UTType.text.identifier) { result.append(UTType.text.identifier) }
+        // Finder may advertise the file's content type without public.file-url.
+        for identifier in identifiers {
+            guard let type = UTType(identifier), type.conforms(to: .item),
+                  !type.conforms(to: .text), !result.contains(identifier) else { continue }
+            result.append(identifier)
+        }
+        return result.compactMap { UTType($0) }
+    }
+
+    static func providers(from pasteboard: NSPasteboard) -> [NSItemProvider] {
+        var remaining = PlupoTemporaryFiles.maximumBatchBytes
+        return (pasteboard.pasteboardItems ?? []).prefix(PlupoTemporaryFiles.maximumImportItems).compactMap { item in
+            guard let (type, data) = read(item, remaining: remaining) else { return nil }
+            remaining -= data.count
+            let provider = NSItemProvider()
+            provider.registerDataRepresentation(forTypeIdentifier: type.rawValue, visibility: .all) { completion in
+                completion(data, nil)
+                return nil
+            }
+            return provider
+        }
     }
 }

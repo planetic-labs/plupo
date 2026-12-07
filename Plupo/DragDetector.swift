@@ -39,8 +39,8 @@ class DragDetector {
     private func checkDrag() {
         let isMousePressed = NSEvent.pressedMouseButtons & 1 != 0
         if !isMousePressed {
+            guard mousePressLocation != nil || isDraggingActive else { return }
             NotchDropTarget.shared.hide()
-            guard mousePressLocation != nil else { return }
             mousePressLocation = nil
             shake.reset()
             lastDragChangeCount = NSPasteboard(name: .drag).changeCount
@@ -55,9 +55,9 @@ class DragDetector {
         }
         let origin = mousePressLocation ?? location
         mousePressLocation = origin
-        NotchDropTarget.shared.update(isDragging: isDraggingActive
-            || hypot(location.x - origin.x, location.y - origin.y) >= 4)
-        if allowsAutomaticShow && (isDraggingActive || hypot(location.x - origin.x, location.y - origin.y) >= 4) {
+        let mayBeDragging = isDraggingActive || hypot(location.x - origin.x, location.y - origin.y) >= 4
+        NotchDropTarget.shared.update(isDragging: mayBeDragging)
+        if allowsAutomaticShow && mayBeDragging {
             WindowManager.shared.armDragEdge()
         }
         if isDraggingActive {

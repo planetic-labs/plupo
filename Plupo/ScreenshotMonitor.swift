@@ -1,6 +1,6 @@
 import AppKit
 import Combine
-import ImageIO
+import UniformTypeIdentifiers
 
 final class ScreenshotMonitor: ObservableObject {
     static let shared = ScreenshotMonitor { screenshots in
@@ -23,21 +23,28 @@ final class ScreenshotMonitor: ObservableObject {
     @Published private(set) var errorMessage: String?
 
     @Published var extensions = "" {
-        didSet { defaults.set(extensions, forKey: "\(bookmarkKey).extensions") }
+        didSet {
+            defaults.set(extensions, forKey: "\(bookmarkKey).extensions")
+            allowedExtensions = Set(extensions.lowercased().split {
+                $0.isWhitespace || $0 == "," || $0 == ";"
+            }.map { $0.trimmingCharacters(in: CharacterSet(charactersIn: ".")) }.filter { !$0.isEmpty })
+        }
     }
     @Published var useSingleStack = false {
         didSet {
             defaults.set(useSingleStack, forKey: "\(bookmarkKey).singleStack")
-            if !useSingleStack { defaults.removeObject(forKey: stackMembersKey) }
+            if !useSingleStack { resetGroup() }
         }
     }
 
     private let folderID: UUID?
     private let screenshotsOnly: Bool
     private let defaults: UserDefaults
+    var onLatestScreenshot: ((ShelfItem) -> Void)?
     private let onImport: ([ShelfItem]) -> Void
-    private let onGroupedImport: (([ShelfItem], [UUID]) -> [UUID])?
-    private var stackMembersKey: String { "\(bookmarkKey).stackMembers" }
+    private let onGroupedImport: (([ShelfItem], UUID?) -> UUID)?
+    private var groupKey: String { "\(bookmarkKey).groupID" }
+    private var legacyMembersKey: String { "\(bookmarkKey).stackMembers" }
     private var bookmarkKey: String {
         if let folderID { return "monitoredFolderBookmark.\(folderID)" }
         return screenshotsOnly ? "screenshotFolderBookmark" : "monitoredFolderBookmark"
@@ -46,22 +53,26 @@ final class ScreenshotMonitor: ObservableObject {
         if let folderID { return "folderMonitoringEnabled.\(folderID)" }
         return screenshotsOnly ? "screenshotMonitoringEnabled" : "folderMonitoringEnabled"
     }
-    private var timer: Timer?
+    private var stopPolling: (() -> Void)?
     private var hasFolderAccess = false
-    private var knownFiles = Set<URL>()
+    private var generation = UUID()
+    private var isScanning = false
+    private let scanQueue = DispatchQueue(label: "org.plupo.folder-scan", qos: .utility)
+    private var allowedExtensions = Set<String>()
+    private var folderIdentity: ShelfItem.FileIdentity?
+    private var folderPath: URL?
+
+    private var knownFiles: [URL: FolderInspection.FileSnapshot] = [:]
+    private var unreadableAtStart = Set<URL>()
+    private var ignoredRenames = Set<URL>()
     private var pendingFiles: [URL: Date] = [:]
-    private var importedURLs = Set<URL>()
-    private var fileSnapshots: [URL: FileSnapshot] = [:]
+    private var importedFiles: [URL: FolderInspection.Incarnation] = [:]
+    private var fileSnapshots: [URL: FolderInspection.FileSnapshot] = [:]
     private var readyBatch: [ShelfItem] = []
     private var batchDeadline: Date?
 
-    private struct FileSnapshot: Equatable {
-        let size: Int
-        let modified: Date?
-    }
-
     init(defaults: UserDefaults = .standard, screenshotsOnly: Bool = true, folderID: UUID? = nil,
-         onGroupedImport: (([ShelfItem], [UUID]) -> [UUID])? = nil,
+         onGroupedImport: (([ShelfItem], UUID?) -> UUID)? = nil,
          onImport: @escaping ([ShelfItem]) -> Void) {
         self.folderID = folderID
         self.screenshotsOnly = screenshotsOnly
@@ -75,11 +86,10 @@ final class ScreenshotMonitor: ObservableObject {
         useSingleStack = defaults.bool(forKey: "\(bookmarkKey).singleStack")
         guard let bookmark = defaults.data(forKey: bookmarkKey) else { return }
         do {
-            var stale = false
-            let url = try URL(resolvingBookmarkData: bookmark, options: [.withSecurityScope, .withoutUI],
-                              relativeTo: nil, bookmarkDataIsStale: &stale)
+            let resolved = try FileBookmarkAccess.readOnly.resolve(bookmark, withoutMounting: false)
+            let url = resolved.url
             folder = url
-            if stale {
+            if resolved.isStale {
                 let accessing = url.startAccessingSecurityScopedResource()
                 defer { if accessing { url.stopAccessingSecurityScopedResource() } }
                 defaults.set(try makeBookmark(for: url), forKey: bookmarkKey)
@@ -107,16 +117,12 @@ final class ScreenshotMonitor: ObservableObject {
 
         do {
             let bookmark = try makeBookmark(for: url)
-            var stale = false
-            let resolved = try URL(resolvingBookmarkData: bookmark, options: [.withSecurityScope, .withoutUI],
-                                   relativeTo: nil, bookmarkDataIsStale: &stale)
+            let resolved = try FileBookmarkAccess.readOnly.resolve(bookmark, withoutMounting: false).url
             defaults.set(bookmark, forKey: bookmarkKey)
-            stop()
             if folder.map({ !Self.sameFolder($0, resolved) }) ?? true {
-                defaults.removeObject(forKey: stackMembersKey)
+                resetGroup()
             }
-            folder = resolved
-            setEnabled(true)
+            setEnabled(true, updatingFolder: resolved)
             return true
         } catch {
             errorMessage = "Plupo could not save access to that folder. Choose it again."
@@ -124,49 +130,86 @@ final class ScreenshotMonitor: ObservableObject {
         }
     }
 
-    func setEnabled(_ enabled: Bool) {
+    func setEnabled(_ enabled: Bool, updatingFolder: URL? = nil) {
         stop()
+        if let updatingFolder { folder = updatingFolder }
         errorMessage = nil
         detectedScreenshot = false
         defaults.set(enabled, forKey: enabledKey)
         guard enabled, let folder else { return }
-        do {
-            try start(in: folder)
-        } catch {
-            errorMessage = "Plupo could not read the selected folder. Choose it again."
+        Task { [weak self, expected = generation] in
+            guard let self, self.generation == expected else { return }
+            do {
+                try await self.beginMonitoring(in: folder)
+            } catch {
+                self.errorMessage = "Plupo could not read the selected folder. Choose it again."
+            }
         }
     }
 
-    func start(in folder: URL) throws {
+    func start(in folder: URL) async throws {
         stop()
+        try await beginMonitoring(in: folder)
+    }
+
+    private func beginMonitoring(in folder: URL) async throws {
         self.folder = folder
+        let expected = generation
+        let baseline = await Self.backgroundScan(on: scanQueue) {
+            Self.withFolderAccess(folder) {
+                Result {
+                    let path = folder.resolvingSymlinksInPath().standardizedFileURL
+                    return (try FolderInspection.files(in: folder), path, ShelfItem.FileIdentity(path))
+                }
+            }
+        }
+        guard generation == expected else { return }
+        let (listing, path, identity) = try baseline.get()
+        knownFiles = listing.regular
+        unreadableAtStart = listing.unreadable
+        folderPath = path
+        folderIdentity = identity
         hasFolderAccess = folder.startAccessingSecurityScopedResource()
-        do {
-            knownFiles = try files(in: folder)
-        } catch {
-            stop()
-            throw error
+        let key = FolderPollingSource.Key(path: folderPath ?? folder.standardizedFileURL, identity: folderIdentity)
+        stopPolling = FolderPollingSource.subscribe(to: key, folder: folder) { [weak self] result, listedFolder in
+            self?.scan(result, listedFolder: listedFolder)
         }
-        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.scan() }
-        }
-        timer.tolerance = 0.2
-        RunLoop.main.add(timer, forMode: .common)
-        self.timer = timer
         isMonitoring = true
     }
 
     func stop() {
-        timer?.invalidate()
-        timer = nil
+        generation = UUID()
+        isScanning = false
+        stopPolling?()
+        stopPolling = nil
         flushBatch()
         if hasFolderAccess { folder?.stopAccessingSecurityScopedResource() }
         hasFolderAccess = false
+        folderIdentity = nil
+        folderPath = nil
         isMonitoring = false
         knownFiles.removeAll()
+        unreadableAtStart.removeAll()
+        ignoredRenames.removeAll()
         pendingFiles.removeAll()
         fileSnapshots.removeAll()
-        importedURLs.removeAll()
+        importedFiles.removeAll()
+    }
+
+    private func resetGroup() {
+        defaults.removeObject(forKey: groupKey)
+        defaults.removeObject(forKey: legacyMembersKey)
+    }
+
+    // Migrate before the user can split a restored group or remove one of its members.
+    func migrateGroup(in model: ShelfViewModel) {
+        guard useSingleStack, defaults.string(forKey: groupKey) == nil,
+              let members = defaults.stringArray(forKey: legacyMembersKey) else { return }
+        let ids = Set(members.compactMap(UUID.init(uuidString:)))
+        if let id = model.migrateFolderGroup(members: ids) {
+            defaults.set(id.uuidString, forKey: groupKey)
+        }
+        defaults.removeObject(forKey: legacyMembersKey)
     }
 
     private func flushBatch() {
@@ -175,9 +218,9 @@ final class ScreenshotMonitor: ObservableObject {
         batchDeadline = nil
         guard !batch.isEmpty else { return }
         if useSingleStack, let onGroupedImport {
-            let previous = (defaults.stringArray(forKey: stackMembersKey) ?? []).compactMap(UUID.init(uuidString:))
-            let members = onGroupedImport(batch, previous)
-            defaults.set(members.map(\.uuidString), forKey: stackMembersKey)
+            let previous = defaults.string(forKey: groupKey).flatMap(UUID.init(uuidString:))
+            let id = onGroupedImport(batch, previous)
+            if previous != id { defaults.set(id.uuidString, forKey: groupKey) }
         } else {
             onImport(batch)
         }
@@ -185,7 +228,7 @@ final class ScreenshotMonitor: ObservableObject {
 
     func ignoreRename(to url: URL) {
         if isMonitoring, let folder, Self.sameFolder(folder, url.deletingLastPathComponent()) {
-            knownFiles.insert(folder.appendingPathComponent(url.lastPathComponent))
+            ignoredRenames.insert(folder.appendingPathComponent(url.lastPathComponent))
         }
     }
 
@@ -195,93 +238,145 @@ final class ScreenshotMonitor: ObservableObject {
         extensions = ""
         useSingleStack = false
         errorMessage = nil
-        for key in [bookmarkKey, enabledKey, "\(bookmarkKey).extensions", "\(bookmarkKey).singleStack", stackMembersKey] {
+        for key in [bookmarkKey, enabledKey, "\(bookmarkKey).extensions", "\(bookmarkKey).singleStack"] {
             defaults.removeObject(forKey: key)
         }
     }
 
     private func makeBookmark(for url: URL) throws -> Data {
-        try url.bookmarkData(options: [.withSecurityScope, .securityScopeAllowOnlyReadAccess])
+        try FileBookmarkAccess.readOnly.bookmark(for: url)
     }
 
-    private func files(in folder: URL) throws -> Set<URL> {
-        Set(try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil,
-                                                        options: [.skipsHiddenFiles]))
+    private nonisolated static func backgroundScan<T: Sendable>(on queue: DispatchQueue,
+                                                                 _ work: @escaping @Sendable () -> T) async -> T {
+        await withCheckedContinuation { continuation in
+            queue.async { continuation.resume(returning: work()) }
+        }
     }
 
-    private func scan() {
-        guard let folder else { return }
-        do {
-            let currentFiles = try files(in: folder)
-            let now = Date()
-            for url in currentFiles.subtracting(knownFiles) {
-                pendingFiles[url] = now.addingTimeInterval(5)
-            }
-            knownFiles = currentFiles
+    private nonisolated static func withFolderAccess<T>(_ folder: URL, perform: () -> T) -> T {
+        let accessing = folder.startAccessingSecurityScopedResource()
+        defer { if accessing { folder.stopAccessingSecurityScopedResource() } }
+        return perform()
+    }
 
-            importedURLs.formIntersection(currentFiles)
-            let otherMonitors = screenshotsOnly
-                ? FolderMonitors.shared.monitors
-                : [Self.shared] + FolderMonitors.shared.monitors
-            let sameFolderMonitors = otherMonitors.filter {
-                $0 !== self && $0.isMonitoring && $0.folder.map { Self.sameFolder($0, folder) } == true
-            }
-            let sharedScreenshotFolder = sameFolderMonitors.contains { $0 === Self.shared }
-            let allowedExtensions = Set(extensions.lowercased().split(whereSeparator: {
-                $0.isWhitespace || $0 == "," || $0 == ";"
-            }).map { $0.trimmingCharacters(in: CharacterSet(charactersIn: ".")) }.filter { !$0.isEmpty })
-            var imported: [ShelfItem] = []
-            // A file can appear before macOS finishes writing its image and metadata.
-            for (url, deadline) in pendingFiles.sorted(by: { $0.key.lastPathComponent < $1.key.lastPathComponent }) {
-                if !currentFiles.contains(url)
-                    || sameFolderMonitors.contains(where: { monitor in
-                        monitor.importedURLs.contains { $0.lastPathComponent == url.lastPathComponent }
-                    }) {
-                    pendingFiles[url] = nil
-                    fileSnapshots[url] = nil
-                } else if screenshotsOnly, let screenshot = Self.readScreenshot(at: url) {
-                    pendingFiles[url] = nil
-                    importedURLs.insert(url)
-                    imported.append(screenshot)
-                } else if !screenshotsOnly {
-                    if !allowedExtensions.isEmpty && !allowedExtensions.contains(url.pathExtension.lowercased()) {
-                        pendingFiles[url] = nil
-                        fileSnapshots[url] = nil
-                    } else if let file = readyFile(at: url, deferScreenshotsToOtherMonitor: sharedScreenshotFolder) {
-                        pendingFiles[url] = nil
-                        fileSnapshots[url] = nil
-                        importedURLs.insert(url)
-                        imported.append(file)
-                    }
-                } else if now >= deadline {
-                    pendingFiles[url] = nil
-                }
-            }
-            if screenshotsOnly {
-                if let latest = imported.last {
-                    if PreferencesStore.shared.copyNewScreenshots,
-                       case .image(let data, _) = latest.content,
-                       let source = CGImageSourceCreateWithData(data as CFData, nil),
-                       let type = CGImageSourceGetType(source) {
-                        let entry = NSPasteboardItem()
-                        if entry.setData(data, forType: NSPasteboard.PasteboardType(type as String)) {
-                            NSPasteboard.general.clearContents()
-                            NSPasteboard.general.writeObjects([entry])
-                        }
-                    }
-                    detectedScreenshot = true
-                    onImport(imported)
-                }
-            } else {
-                if !imported.isEmpty {
-                    readyBatch.append(contentsOf: imported)
-                    if batchDeadline == nil { batchDeadline = now.addingTimeInterval(0.8) }
-                }
-                if let batchDeadline, now >= batchDeadline { flushBatch() }
-            }
-        } catch {
+    private func sharesFolder(with other: ScreenshotMonitor) -> Bool {
+        guard other !== self, other.isMonitoring else { return false }
+        if let folderPath, folderPath == other.folderPath { return true }
+        guard let folderIdentity, let otherIdentity = other.folderIdentity else { return false }
+        return folderIdentity.identifiesSameObject(as: otherIdentity)
+    }
+
+    private func scan(_ result: Result<FolderInspection.Listing, Error>, listedFolder: URL) {
+        guard let folder, !isScanning else { return }
+        guard case .success(let listing) = result else {
             stop()
             errorMessage = "Plupo lost access to the selected folder. Choose it again."
+            return
+        }
+        isScanning = true
+        let expected = generation
+        let known = knownFiles
+        let pending = Set(pendingFiles.keys)
+        let monitorScreenshots = screenshotsOnly
+        let filter = allowedExtensions
+        let preferScreenshotMonitor = !screenshotsOnly && sharesFolder(with: Self.shared)
+        let queue = scanQueue
+        Task { [weak self] in
+            let inspection = await Self.backgroundScan(on: queue) {
+                Self.withFolderAccess(folder) {
+                    let files = folder == listedFolder ? listing : listing.rebased(to: folder)
+                    return FolderInspection.inspect(files, known: known, pending: pending,
+                                                    screenshotsOnly: monitorScreenshots,
+                                                    filter: filter, deferScreenshots: preferScreenshotMonitor)
+                }
+            }
+            guard let self, self.generation == expected else { return }
+            self.isScanning = false
+            guard self.allowedExtensions == filter,
+                  preferScreenshotMonitor == (!self.screenshotsOnly && self.sharesFolder(with: Self.shared))
+            else { return }
+            Self.withFolderAccess(folder) { self.apply(inspection) }
+        }
+    }
+
+    private func apply(_ inspection: FolderInspection.Inspection) {
+        let currentFiles = inspection.files.regular
+        let unreadable = inspection.files.unreadable
+        let now = Date()
+        for (url, snapshot) in currentFiles where knownFiles[url]?.incarnation != snapshot.incarnation {
+            let wasPresentAtStart = unreadableAtStart.remove(url) != nil
+            if ignoredRenames.remove(url) == nil && !wasPresentAtStart {
+                pendingFiles[url] = now.addingTimeInterval(5)
+                fileSnapshots[url] = nil
+            }
+        }
+        unreadableAtStart.formIntersection(unreadable)
+        knownFiles = currentFiles.merging(knownFiles.filter { unreadable.contains($0.key) }) { current, _ in current }
+        importedFiles = importedFiles.filter { currentFiles[$0.key]?.incarnation == $0.value || unreadable.contains($0.key) }
+        let otherMonitors = screenshotsOnly
+            ? FolderMonitors.shared.monitors
+            : [Self.shared] + FolderMonitors.shared.monitors
+        var otherImports = Set<FolderInspection.Incarnation>()
+        if !pendingFiles.isEmpty {
+            for monitor in otherMonitors where sharesFolder(with: monitor) {
+                otherImports.formUnion(monitor.importedFiles.values)
+            }
+        }
+        var imported: [ShelfItem] = []
+        var latestScreenshot: (item: ShelfItem, modified: Date)?
+        let sharedScreenshotFolder = !screenshotsOnly && sharesFolder(with: Self.shared)
+        for (url, deadline) in pendingFiles.sorted(by: { $0.key.lastPathComponent < $1.key.lastPathComponent }) {
+            guard let snapshot = currentFiles[url] else {
+                if now >= deadline { pendingFiles[url] = nil; fileSnapshots[url] = nil }
+                continue
+            }
+            if otherImports.contains(snapshot.incarnation) {
+                pendingFiles[url] = nil
+                fileSnapshots[url] = nil
+                continue
+            }
+            switch inspection.candidates[url] ?? .retry {
+            case .excluded:
+                pendingFiles[url] = nil
+                fileSnapshots[url] = nil
+            case .retry:
+                if now >= deadline { pendingFiles[url] = nil; fileSnapshots[url] = nil }
+            case .screenshot(let screenshot):
+                let item = ShelfItem(content: .image(screenshot.data, name: url.lastPathComponent))
+                if latestScreenshot.map({ screenshot.modified > $0.modified }) ?? true {
+                    latestScreenshot = (item, screenshot.modified)
+                }
+                pendingFiles[url] = nil
+                importedFiles[url] = snapshot.incarnation
+                imported.append(item)
+            case .regular(let info):
+                let previous = fileSnapshots.updateValue(info, forKey: url)
+                let mightBeScreenshot = sharedScreenshotFolder
+                    && UTType(filenameExtension: url.pathExtension)?.conforms(to: .image) == true
+                if previous == info && (!mightBeScreenshot || now >= deadline) {
+                    pendingFiles[url] = nil
+                    fileSnapshots[url] = nil
+                    importedFiles[url] = snapshot.incarnation
+                    imported.append(ShelfItem(content: .file(url)))
+                } else if now >= deadline && previous != info {
+                    pendingFiles[url] = nil
+                    fileSnapshots[url] = nil
+                }
+            }
+        }
+        if screenshotsOnly {
+            if let latestScreenshot {
+                onLatestScreenshot?(latestScreenshot.item)
+                detectedScreenshot = true
+                onImport(imported)
+            }
+        } else {
+            if !imported.isEmpty {
+                readyBatch.append(contentsOf: imported)
+                if batchDeadline == nil { batchDeadline = now.addingTimeInterval(0.8) }
+            }
+            if let batchDeadline, now >= batchDeadline { flushBatch() }
         }
     }
 
@@ -295,41 +390,7 @@ final class ScreenshotMonitor: ObservableObject {
         return identity.isEqual(b.fileResourceIdentifier) && volume.isEqual(b.volumeIdentifier)
     }
 
-    private static func isScreenshot(_ url: URL) -> Bool {
-        getxattr(url.path, "com.apple.metadata:kMDItemIsScreenCapture", nil, 0, 0, XATTR_NOFOLLOW) > 0
-    }
 
-    private func readyFile(at url: URL, deferScreenshotsToOtherMonitor: Bool) -> ShelfItem? {
-        let incompleteExtensions = ["download", "crdownload", "part", "partial", "tmp"]
-        guard !incompleteExtensions.contains(url.pathExtension.lowercased()),
-              let values = try? URL(fileURLWithPath: url.path).resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey,
-                                                             .fileSizeKey, .contentModificationDateKey]),
-              values.isRegularFile == true, values.isSymbolicLink != true,
-              let size = values.fileSize else {
-            pendingFiles[url] = nil
-            fileSnapshots[url] = nil
-            return nil
-        }
-        if deferScreenshotsToOtherMonitor && Self.isScreenshot(url) {
-            pendingFiles[url] = nil
-            fileSnapshots[url] = nil
-            return nil
-        }
-        let snapshot = FileSnapshot(size: size, modified: values.contentModificationDate)
-        let previous = fileSnapshots.updateValue(snapshot, forKey: url)
-        guard snapshot == previous else { return nil }
-        return ShelfItem(content: .file(url))
-    }
-
-    private static func readScreenshot(at url: URL) -> ShelfItem? {
-        guard isScreenshot(url),
-              let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey]),
-              values.isRegularFile == true, values.isSymbolicLink != true,
-              let data = try? Data(contentsOf: url),
-              let source = CGImageSourceCreateWithData(data as CFData, nil),
-              CGImageSourceGetStatusAtIndex(source, 0) == .statusComplete else { return nil }
-        return ShelfItem(content: .image(data, name: url.lastPathComponent))
-    }
 }
 
 final class FolderMonitors: ObservableObject {
@@ -356,6 +417,10 @@ final class FolderMonitors: ObservableObject {
                 entry.monitor.restore()
                 return entry
             }
+        let manager = WindowManager.shared
+        if manager.savedShelf.loadResult != .failed {
+            for monitor in monitors { monitor.migrateGroup(in: manager.shelfViewModel) }
+        }
     }
 
     func stop() {

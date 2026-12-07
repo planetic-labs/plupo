@@ -6,7 +6,7 @@ enum NotchDropGeometry {
         guard topInset > 0, let left, let right,
               right.minX > left.maxX else { return nil }
         let width = right.minX - left.maxX
-        guard width > 0, width < screen.width / 2 else { return nil }
+        guard width < screen.width / 2 else { return nil }
         return NSRect(x: left.maxX - 8, y: screen.maxY - topInset - 28,
                       width: width + 16, height: topInset + 28)
     }
@@ -58,7 +58,7 @@ private final class NotchDropView: NSView {
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
-        registerForDraggedTypes([.fileURL, .URL, .png, .tiff, .string])
+        registerForDraggedTypes(ShelfImportPolicy.pasteboardTypes)
     }
 
     required init?(coder: NSCoder) { nil }
@@ -79,11 +79,7 @@ private final class NotchDropView: NSView {
     }
 
     override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
-        guard !(sender.draggingSource is NativeDragSource.DragView),
-              sender.draggingSourceOperationMask.contains(.copy),
-              sender.draggingPasteboard.availableType(from: [.fileURL, .URL, .png, .tiff, .string]) != nil else {
-            return []
-        }
+        guard sender.canImportToShelf else { return [] }
         highlighted = true
         return .copy
     }
@@ -92,7 +88,9 @@ private final class NotchDropView: NSView {
 
     override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
         highlighted = false
-        let providers = StatusItemDropView.providers(from: sender.draggingPasteboard)
-        return WindowManager.shared.shelfViewModel.handleDroppedProviders(providers)
+        guard sender.canImportToShelf else { return false }
+        let pasteboard = sender.draggingPasteboard
+        return WindowManager.shared.shelfViewModel.handleDroppedProviders(ShelfImportPolicy.providers(from: pasteboard),
+                                                                        originalCount: pasteboard.pasteboardItems?.count ?? 0)
     }
 }

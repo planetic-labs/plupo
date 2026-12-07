@@ -5,25 +5,25 @@ struct WindowRegressionTests {
     @MainActor static func main() async throws {
         _ = NSApplication.shared
         NSApp.setActivationPolicy(.prohibited)
-        let preferences = PreferencesStore.shared
-        let originalMode = preferences.showBehavior
-        let originalSideDragStart = preferences.showOnDragStart
-        let originalPointerDragStart = preferences.showPointerOnDragStart
-        defer {
-            preferences.showBehavior = originalMode
-            preferences.showOnDragStart = originalSideDragStart
-            preferences.showPointerOnDragStart = originalPointerDragStart
-        }
+        let suite = "Plupo.WindowRegression.\(UUID())"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = PreferencesStore(defaults: defaults)
         preferences.showOnDragStart = true
         preferences.showPointerOnDragStart = false
         preferences.showBehavior = .shortcut
-        let manager = WindowManager.shared
+        let manager = WindowManager(preferences: preferences)
         var checks = 0
         func expect(_ value: @autoclosure () -> Bool, _ message: String) {
             checks += 1
             guard value() else { fatalError(message) }
         }
         func settle() async throws { try await Task.sleep(for: .milliseconds(800)) }
+        func waitForWindow(_ condition: () -> Bool) async throws {
+            let clock = ContinuousClock()
+            let deadline = clock.now + .seconds(2)
+            while !condition() && clock.now < deadline { try await clock.sleep(for: .milliseconds(10)) }
+        }
         manager.showShelfWindow()
         manager.hideShelfWindow() // Deliberately request hiding during the opening animation.
         try await settle()
@@ -41,7 +41,7 @@ struct WindowRegressionTests {
         expect(panel.frame.width == 64, "An empty shelf must open at its compact width")
         expect(manager.shelfViewModel.handleDroppedProviders([NSItemProvider(object: "width test" as NSString)]),
                "The shelf must accept the test drop")
-        try await settle()
+        try await waitForWindow { panel.frame.width == 150 }
         expect(panel.frame.width == 150, "Adding the first item must expand the shelf")
         manager.minimizeShelf()
         try await settle()
@@ -51,7 +51,7 @@ struct WindowRegressionTests {
         try await settle()
         expect(panel.frame.width == 150 && panel.alphaValue == 1, "Expanding the handle must reopen the shelf")
         manager.shelfViewModel.clearAll()
-        try await settle()
+        try await waitForWindow { panel.frame.width == 64 }
         expect(panel.frame.width == 64, "Removing the last item must restore the compact width")
         preferences.showBehavior = .dragStarts
         manager.showShelfWindow()
@@ -62,10 +62,10 @@ struct WindowRegressionTests {
         preferences.showBehavior = .dragStarts
         manager.showShelfWindow()
         manager.dragDidEnd()
-        manager.dragDidBegin(source: "regression")
+        manager.dragDidBegin(source: .monitor)
         try await settle()
         expect(panel.alphaValue == 1, "A new drag must cancel the old hide timer")
-        manager.dragDidEnd(source: "regression")
+        manager.dragDidEnd(source: .monitor)
         try await settle()
         expect(panel.alphaValue == 0, "An empty shelf should hide when the final drag ends")
 
@@ -88,7 +88,7 @@ struct WindowRegressionTests {
         defer { statusPasteboard.releaseGlobally() }
         let statusFile = FileManager.default.temporaryDirectory.appendingPathComponent("Menu Bar File.pdf")
         expect(statusPasteboard.writeObjects([statusFile as NSURL]), "The test pasteboard must accept a file URL")
-        let statusProviders = StatusItemDropView.providers(from: statusPasteboard)
+        let statusProviders = ShelfImportPolicy.providers(from: statusPasteboard)
         expect(model.handleDroppedProviders(statusProviders), "The menu bar must pass files to the shared import path")
         try await settle()
         expect(model.items.map(\.title) == ["Menu Bar File.pdf"], "The menu bar import must preserve the filename")
@@ -130,14 +130,14 @@ struct WindowRegressionTests {
         try await settle()
         expect(manager.shelfViewModel.items.count == 2, "Both drops must reach the shelf")
         let sideFrame = panel.frame
-        manager.dragDidBegin(source: "regression")
+        manager.dragDidBegin(source: .monitor)
         manager.showDropShelfNearPointer()
         let nextSquare = NSApp.windows.compactMap { $0 as? NSPanel }.first {
             $0 !== panel && $0.isVisible && $0.frame.size == NSSize(width: 84, height: 84)
         }
         expect(nextSquare != nil && panel.isVisible && panel.alphaValue == 1 && panel.frame == sideFrame,
                "The cursor target must leave a populated side shelf visible at its original position")
-        manager.dragDidEnd(source: "regression")
+        manager.dragDidEnd(source: .monitor)
         try await settle()
         expect(nextSquare?.isVisible == false && panel.isVisible && panel.alphaValue == 1,
                "Ending the drag must dismiss the cursor target while keeping the populated side shelf visible")
@@ -147,30 +147,44 @@ struct WindowRegressionTests {
         try FileManager.default.createDirectory(at: screenshotFolder, withIntermediateDirectories: false)
         defer { try? FileManager.default.removeItem(at: screenshotFolder) }
         let png = Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aB9sAAAAASUVORK5CYII=")!
-        func writeScreenshot(_ name: String) throws {
-            let url = screenshotFolder.appendingPathComponent(name)
-            try png.write(to: url)
-            let tag = Data([1])
+        func markScreenshot(_ url: URL) throws {
+            let tag = try PropertyListSerialization.data(fromPropertyList: true, format: .binary, options: 0)
             let result = tag.withUnsafeBytes {
                 setxattr(url.path, "com.apple.metadata:kMDItemIsScreenCapture", $0.baseAddress, $0.count, 0, 0)
             }
             expect(result == 0, "The test screenshot must have the macOS capture attribute")
         }
+        func writeScreenshot(_ name: String) throws {
+            let url = screenshotFolder.appendingPathComponent(name)
+            try png.write(to: url, options: .atomic)
+            try markScreenshot(url)
+        }
         try writeScreenshot("Old screenshot.png")
         var imported: [ShelfItem] = []
         let monitor = ScreenshotMonitor { imported.append(contentsOf: $0) }
         defer { monitor.stop() }
-        try monitor.start(in: screenshotFolder)
+        try await monitor.start(in: screenshotFolder)
         try png.write(to: screenshotFolder.appendingPathComponent("Ordinary image.png"))
         try writeScreenshot("New screenshot.png")
         try await Task.sleep(for: .milliseconds(2400))
         expect(imported.map(\.title) == ["New screenshot.png"], "Import only new screenshots, once")
         expect(monitor.detectedScreenshot, "A successful import should confirm setup")
+        try writeScreenshot("New screenshot.png")
+        try await Task.sleep(for: .milliseconds(1300))
+        expect(imported.count == 2, "Replacing a screenshot between polls must import the new file at the same path")
+        var newestScreenshot: String?
+        monitor.onLatestScreenshot = { newestScreenshot = $0.title }
+        try writeScreenshot("Z Older.png")
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSinceNow: -10)],
+                                               ofItemAtPath: screenshotFolder.appendingPathComponent("Z Older.png").path)
+        try writeScreenshot("A Newer.png")
+        try await waitForWindow { imported.count == 4 }
+        expect(newestScreenshot == "A Newer.png", "Automatic copying must choose the newest capture by time, regardless of filename")
         monitor.stop()
         try writeScreenshot("While paused.png")
-        try monitor.start(in: screenshotFolder)
+        try await monitor.start(in: screenshotFolder)
         try await Task.sleep(for: .milliseconds(1300))
-        expect(imported.count == 1, "Resuming should skip screenshots already present")
+        expect(imported.count == 4, "Resuming should skip screenshots already present")
         monitor.stop()
         defer {
             ScreenshotMonitor.shared.stop()
@@ -183,28 +197,51 @@ struct WindowRegressionTests {
         defer { filterDefaults.removePersistentDomain(forName: filterDefaultsID) }
         var exports: [ShelfItem] = []
         var exportBatches = 0
-        let exportsMonitor = ScreenshotMonitor(defaults: filterDefaults, screenshotsOnly: false) {
+        let folderShelf = ShelfViewModel()
+        let old = [ShelfItem(content: .text("A")), ShelfItem(content: .text("B"))]
+        folderShelf.addItems(old, asStack: true)
+        let group = folderShelf.stacks[0].id
+        let membersKey = "monitoredFolderBookmark.stackMembers"
+        let groupKey = "monitoredFolderBookmark.groupID"
+        filterDefaults.set(old.map { $0.id.uuidString }, forKey: membersKey)
+        filterDefaults.set(true, forKey: "monitoredFolderBookmark.singleStack")
+        let exportsMonitor = ScreenshotMonitor(defaults: filterDefaults, screenshotsOnly: false, onGroupedImport: { items, previous in
             exportBatches += 1
-            exports.append(contentsOf: $0)
-        }
+            exports.append(contentsOf: items)
+            return folderShelf.addItemsToFolderStack(items, continuing: previous)
+        }, onImport: { _ in fatalError("Expected a grouped import") })
+        exportsMonitor.restore()
+        exportsMonitor.migrateGroup(in: folderShelf)
+        expect(filterDefaults.string(forKey: groupKey) == group.uuidString && filterDefaults.object(forKey: membersKey) == nil,
+               "A legacy monitor must remember only the existing group ID")
+        folderShelf.removeItem(old[0])
         exportsMonitor.extensions = ".PDF"
-        try exportsMonitor.start(in: exportsFolder)
+        try await exportsMonitor.start(in: exportsFolder)
         defer { exportsMonitor.stop() }
-        try ScreenshotMonitor.shared.start(in: screenshotFolder)
-        try ScreenshotMonitor.downloads.start(in: screenshotFolder)
-        try writeScreenshot("Shared screenshot.png")
+        let sharedManager = WindowManager.shared
+        try await ScreenshotMonitor.shared.start(in: screenshotFolder)
+        try await ScreenshotMonitor.downloads.start(in: screenshotFolder)
+        let lateScreenshot = screenshotFolder.appendingPathComponent("Shared screenshot.png")
+        try png.write(to: lateScreenshot)
         try Data([1]).write(to: screenshotFolder.appendingPathComponent("Incomplete.zip.crdownload"))
         try Data([1]).write(to: screenshotFolder.appendingPathComponent("Finished.zip"))
         try Data([1]).write(to: exportsFolder.appendingPathComponent("Report.pdf"))
         try Data([1]).write(to: exportsFolder.appendingPathComponent("Summary.pdf"))
         try Data([1]).write(to: exportsFolder.appendingPathComponent("Notes.txt"))
+        try await Task.sleep(for: .milliseconds(2200))
+        try markScreenshot(lateScreenshot)
         try await Task.sleep(for: .milliseconds(3500))
-        expect(manager.shelfViewModel.items.map(\.title).sorted() == ["Finished.zip", "Shared screenshot.png"],
+        expect(sharedManager.shelfViewModel.items.map(\.title).sorted() == ["Finished.zip", "Shared screenshot.png"],
                "A shared folder must import a screenshot once, include finished files and skip temporary files")
         expect(exports.map(\.title) == ["Report.pdf", "Summary.pdf"] && exportBatches == 1,
                "A second monitor must apply its filter and deliver nearby arrivals together")
-        manager.shelfViewModel.clearAll()
-        manager.hideShelfWindow()
+        folderShelf.restoreLastRemoved()
+        expect(folderShelf.stacks == [.init(id: group, members: (old + exports).map(\.id))],
+               "A folder batch arriving before undo must stay with the original group")
+        exportsMonitor.useSingleStack = false
+        expect(filterDefaults.object(forKey: groupKey) == nil, "Turning off grouping must forget the previous stack")
+        sharedManager.shelfViewModel.clearAll()
+        sharedManager.hideShelfWindow()
         print("Passed \(checks) window and menu regression checks")
     }
 }

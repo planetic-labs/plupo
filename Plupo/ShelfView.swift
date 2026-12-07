@@ -17,7 +17,7 @@ struct ShelfView: View {
     var body: some View {
         ZStack {
             // Vibancy Acrylic Background
-            VisualEffectView(material: .hudWindow, blendingMode: .behindWindow, state: .active)
+            VisualEffectView()
                 .cornerRadius(12)
             
             if isPointerDropTarget {
@@ -55,32 +55,26 @@ struct ShelfView: View {
                         ScrollView(.vertical, showsIndicators: false) {
                             ScrollViewReader { proxy in
                                 LazyVStack(spacing: 8) {
-                                    ForEach(viewModel.displayItems(sortedBy: prefs.shelfSortOrder)) { item in
-                                        if let stack = viewModel.stacks.first(where: { $0.members.contains(item.id) }) {
-                                            if stack.members.first == item.id {
-                                                stackHeader(stack, first: item)
-                                                    .id(stack.id)
-                                            }
-                                            if viewModel.expandedStacks.contains(stack.id) {
-                                                ShelfItemView(item: item, viewModel: viewModel)
-                                                    .padding(.leading, 8)
-                                                    .id(item.id)
-                                            }
+                                    ForEach(viewModel.displayRows(sortedBy: prefs.shelfSortOrder)) { row in
+                                        if let stack = row.header {
+                                            stackHeader(stack, first: row.item)
+                                                .id(row.id)
                                         } else {
-                                            ShelfItemView(item: item, viewModel: viewModel)
-                                                .id(item.id)
+                                            ShelfItemView(item: row.item, viewModel: viewModel)
+                                                .padding(.leading, row.indented ? 8 : 0)
+                                                .id(row.id)
                                         }
                                     }
                                 }
                                 .padding(8)
+                                .onChange(of: viewModel.keyboardRowID) {
+                                    if let id = viewModel.keyboardRowID { proxy.scrollTo(id) }
+                                }
                                 .onChange(of: viewModel.items.count) {
                                     // Auto scroll to latest item
                                     if let lastItem = viewModel.items.last {
                                         withAnimation(.easeOut(duration: 0.2)) {
-                                            let stack = viewModel.stacks.first { $0.members.contains(lastItem.id) }
-                                            let target = stack.flatMap {
-                                                viewModel.expandedStacks.contains($0.id) ? nil : $0.id
-                                            } ?? lastItem.id
+                                            let target = viewModel.displayRowID(for: lastItem)
                                             let anchor: UnitPoint? = switch prefs.shelfSortOrder {
                                             case .oldestFirst: .bottom
                                             case .newestFirst: .top
@@ -100,6 +94,21 @@ struct ShelfView: View {
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                             .padding(8)
+                    }
+
+                    if let status = viewModel.fileTransferStatus {
+                        HStack {
+                            Text(status)
+                                .font(.caption2)
+                                .lineLimit(1)
+                            Spacer()
+                            Button("Cancel") {
+                                viewModel.fileTransferCancelled = true
+                                viewModel.fileTransferStatus = "Finishing current file…"
+                            }
+                            .controlSize(.small)
+                        }
+                        .padding(8)
                     }
 
                     if let error = viewModel.dropError {
@@ -130,7 +139,7 @@ struct ShelfView: View {
                 .allowsHitTesting(false)
         )
         // Set up drop destination
-        .onDrop(of: [.item, .fileURL, .url, .plainText], isTargeted: $isTargeted) { providers in
+        .onDrop(of: ShelfImportPolicy.shelfTypes, isTargeted: $isTargeted) { providers in
             return viewModel.handleDroppedProviders(providers)
         }
     }
@@ -158,6 +167,11 @@ struct ShelfView: View {
         }
         .padding(.horizontal, 8)
         .background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 10))
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(expanded ? "Expanded" : "Collapsed")
+        .accessibilityAction(named: Text(expanded ? "Collapse stack" : "Expand stack")) {
+            viewModel.toggleStack(stack.id)
+        }
     }
 
     // Header View

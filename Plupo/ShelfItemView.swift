@@ -61,6 +61,14 @@ struct ShelfItemView: View {
                 // Keep native dragging away from the hover action buttons.
                 .padding(.trailing, isHovering ? 66 : 0)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(item.title)
+        .accessibilityValue(item.subtitle)
+        .accessibilityAddTraits(viewModel.selectedIDs.contains(item.id) ? .isSelected : [])
+        .accessibilityAction(named: Text("Select")) { viewModel.select(item.id, extending: false) }
+        .accessibilityAction(named: Text("Quick Look")) { showQuickLook() }
+        .accessibilityAction(named: Text(item.isLocked ? "Unlock" : "Lock")) { viewModel.toggleLock(for: item) }
+        .accessibilityAction(named: Text("Remove")) { viewModel.removeItem(item) }
         .onHover { hovering in
             withAnimation(.easeInOut(duration: 0.15)) {
                 isHovering = hovering
@@ -87,11 +95,8 @@ struct ShelfItemView: View {
                 Image(systemName: "eye.fill")
                     .font(.system(size: 9, weight: .semibold))
                     .foregroundColor(.secondary)
-                    .frame(width: 18, height: 18)
-                    .background(Color(NSColor.controlBackgroundColor).opacity(0.8))
-                    .clipShape(Circle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(CardActionButtonStyle())
             .help("Quick Look")
             
             // Lock Button
@@ -101,11 +106,8 @@ struct ShelfItemView: View {
                 Image(systemName: item.isLocked ? "lock.fill" : "lock.open.fill")
                     .font(.system(size: 9, weight: .semibold))
                     .foregroundColor(item.isLocked ? .accentColor : .secondary)
-                    .frame(width: 18, height: 18)
-                    .background(Color(NSColor.controlBackgroundColor).opacity(0.8))
-                    .clipShape(Circle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(CardActionButtonStyle())
             .help(item.isLocked ? "Unlock item. Option-click to unlock all items."
                                 : "Lock item. Option-click to lock all items.")
             
@@ -114,11 +116,8 @@ struct ShelfItemView: View {
                 Image(systemName: "xmark")
                     .font(.system(size: 8, weight: .bold))
                     .foregroundColor(.red.opacity(0.8))
-                    .frame(width: 18, height: 18)
-                    .background(Color(NSColor.controlBackgroundColor).opacity(0.8))
-                    .clipShape(Circle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(CardActionButtonStyle())
             .help("Remove item")
         }
     }
@@ -143,5 +142,14 @@ struct ShelfItemView: View {
         case .medium: return 40
         case .large: return 50
         }
+    }
+}
+
+private struct CardActionButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .frame(width: 18, height: 18)
+            .background(Color(NSColor.controlBackgroundColor).opacity(0.8))
+            .clipShape(Circle())
     }
 }

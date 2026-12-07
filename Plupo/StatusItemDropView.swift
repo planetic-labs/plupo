@@ -1,17 +1,15 @@
 import AppKit
 
 final class StatusItemDropView: NSView {
-    private static let supportedTypes: [NSPasteboard.PasteboardType] = [.fileURL, .URL, .png, .tiff, .string]
-
     private weak var button: NSStatusBarButton?
-    private let onDrop: ([NSItemProvider]) -> Bool
+    private let onDrop: ([NSItemProvider], Int) -> Bool
 
-    init(button: NSStatusBarButton, onDrop: @escaping ([NSItemProvider]) -> Bool) {
+    init(button: NSStatusBarButton, onDrop: @escaping ([NSItemProvider], Int) -> Bool) {
         self.button = button
         self.onDrop = onDrop
         super.init(frame: button.bounds)
         autoresizingMask = [.width, .height]
-        registerForDraggedTypes(Self.supportedTypes)
+        registerForDraggedTypes(ShelfImportPolicy.pasteboardTypes)
     }
 
     required init?(coder: NSCoder) { nil }
@@ -25,9 +23,7 @@ final class StatusItemDropView: NSView {
     }
 
     override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
-        guard !(sender.draggingSource is NativeDragSource.DragView),
-              sender.draggingSourceOperationMask.contains(.copy),
-              sender.draggingPasteboard.availableType(from: Self.supportedTypes) != nil else { return [] }
+        guard sender.canImportToShelf else { return [] }
         button?.highlight(true)
         return .copy
     }
@@ -42,21 +38,17 @@ final class StatusItemDropView: NSView {
 
     override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
         defer { button?.highlight(false) }
-        return onDrop(Self.providers(from: sender.draggingPasteboard))
+        guard sender.canImportToShelf else { return false }
+        let pasteboard = sender.draggingPasteboard
+        return onDrop(ShelfImportPolicy.providers(from: pasteboard), pasteboard.pasteboardItems?.count ?? 0)
     }
 
-    static func providers(from pasteboard: NSPasteboard) -> [NSItemProvider] {
-        (pasteboard.pasteboardItems ?? []).compactMap { item in
-            let provider = NSItemProvider()
-            for type in supportedTypes {
-                guard let data = item.data(forType: type) else { continue }
-                // Snapshot the representation while the drag pasteboard is still valid.
-                provider.registerDataRepresentation(forTypeIdentifier: type.rawValue, visibility: .all) { completion in
-                    completion(data, nil)
-                    return nil
-                }
-            }
-            return provider.registeredTypeIdentifiers.isEmpty ? nil : provider
-        }
+}
+
+extension NSDraggingInfo {
+    var canImportToShelf: Bool {
+        !(draggingSource is NativeDragSource.DragView)
+            && draggingSourceOperationMask.contains(.copy)
+            && draggingPasteboard.availableType(from: ShelfImportPolicy.pasteboardTypes) != nil
     }
 }

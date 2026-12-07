@@ -62,82 +62,104 @@ enum IconSize: String, CaseIterable {
 class PreferencesStore: ObservableObject {
     static let shared = PreferencesStore()
     
-    private let defaults = UserDefaults.standard
-
-    @Published var copyNewScreenshots = UserDefaults.standard.bool(forKey: "copyNewScreenshots") {
-        didSet { defaults.set(copyNewScreenshots, forKey: "copyNewScreenshots") }
+    private enum Key {
+        static let alignment = "alignment"
+        static let copyNewScreenshots = "copyNewScreenshots"
+        static let dropToNotch = "dropToNotch"
+        static let excludedDragApps = "excludedDragApps"
+        static let iconSize = "iconSize"
+        static let keepItemsAfterDrag = "keepItemsAfterDrag"
+        static let launchAtLogin = "launchAtLogin"
+        static let pointerShelfOffsetX = "pointerShelfOffsetX"
+        static let pointerShelfOffsetY = "pointerShelfOffsetY"
+        static let position = "position"
+        static let shakeSensitivity = "shakeSensitivity"
+        static let shelfSortOrder = "shelfSortOrder"
+        static let shelfVerticalOffset = "shelfVerticalOffset"
+        static let showBehavior = "showBehavior"
+        static let showNearPointerOnShake = "showNearPointerOnShake"
+        static let showNearScreenEdge = "showNearScreenEdge"
+        static let showOnDragStart = "showOnDragStart"
+        static let showOnShake = "showOnShake"
+        static let showPointerOnDragStart = "showPointerOnDragStart"
+        static let showPointerOnShake = "showPointerOnShake"
+        static let showSideShelfOnShake = "showSideShelfOnShake"
     }
 
-    @Published var shelfSortOrder = UserDefaults.standard.string(forKey: "shelfSortOrder")
-        .flatMap(ShelfSortOrder.init(rawValue:)) ?? .oldestFirst {
-        didSet { defaults.set(shelfSortOrder.rawValue, forKey: "shelfSortOrder") }
+    private let defaults: UserDefaults
+
+    @Published var copyNewScreenshots: Bool {
+        didSet { defaults.set(copyNewScreenshots, forKey: Key.copyNewScreenshots) }
     }
-    
+
+    @Published var shelfSortOrder: ShelfSortOrder {
+        didSet { defaults.set(shelfSortOrder.rawValue, forKey: Key.shelfSortOrder) }
+    }
+
     @Published var position: ShelfPosition {
-        didSet { defaults.set(position.rawValue, forKey: "position") }
+        didSet { defaults.set(position.rawValue, forKey: Key.position) }
     }
     
     let legacyAlignment: ShelfAlignment
     var shelfVerticalOffset: CGFloat? {
-        didSet { defaults.set(shelfVerticalOffset.map { Double($0) }, forKey: "shelfVerticalOffset") }
+        didSet { defaults.set(shelfVerticalOffset.map { Double($0) }, forKey: Key.shelfVerticalOffset) }
     }
 
 
     @Published var showBehavior: ShowBehavior {
-        didSet { defaults.set(showBehavior.rawValue, forKey: "showBehavior") }
+        didSet { defaults.set(showBehavior.rawValue, forKey: Key.showBehavior) }
     }
     
     @Published var showNearScreenEdge: Bool {
-        didSet { defaults.set(showNearScreenEdge, forKey: "showNearScreenEdge") }
+        didSet { defaults.set(showNearScreenEdge, forKey: Key.showNearScreenEdge) }
     }
 
     @Published var showOnDragStart: Bool {
-        didSet { defaults.set(showOnDragStart, forKey: "showOnDragStart") }
+        didSet { defaults.set(showOnDragStart, forKey: Key.showOnDragStart) }
     }
 
     @Published var excludedDragApps: [String: String] {
-        didSet { defaults.set(excludedDragApps, forKey: "excludedDragApps") }
+        didSet { defaults.set(excludedDragApps, forKey: Key.excludedDragApps) }
     }
 
-    @Published var showPointerOnDragStart = UserDefaults.standard.bool(forKey: "showPointerOnDragStart") {
-        didSet { defaults.set(showPointerOnDragStart, forKey: "showPointerOnDragStart") }
+    @Published var showPointerOnDragStart: Bool {
+        didSet { defaults.set(showPointerOnDragStart, forKey: Key.showPointerOnDragStart) }
     }
 
     @Published var showNearPointerOnShake: Bool {
-        didSet { defaults.set(showNearPointerOnShake, forKey: "showPointerOnShake") }
+        didSet { defaults.set(showNearPointerOnShake, forKey: Key.showPointerOnShake) }
     }
 
     static let pointerShelfPresetDistance = 150
 
-    @Published var pointerShelfOffsetX = UserDefaults.standard.integer(forKey: "pointerShelfOffsetX") {
-        didSet { defaults.set(pointerShelfOffsetX, forKey: "pointerShelfOffsetX") }
+    @Published var pointerShelfOffsetX: Int {
+        didSet { defaults.set(pointerShelfOffsetX, forKey: Key.pointerShelfOffsetX) }
     }
 
-    @Published var pointerShelfOffsetY = UserDefaults.standard.object(forKey: "pointerShelfOffsetY") as? Int
-        ?? pointerShelfPresetDistance {
-        didSet { defaults.set(pointerShelfOffsetY, forKey: "pointerShelfOffsetY") }
+    @Published var pointerShelfOffsetY: Int {
+        didSet { defaults.set(pointerShelfOffsetY, forKey: Key.pointerShelfOffsetY) }
     }
 
     @Published var showOnShake: Bool {
-        didSet { defaults.set(showOnShake, forKey: "showSideShelfOnShake") }
+        didSet { defaults.set(showOnShake, forKey: Key.showSideShelfOnShake) }
     }
 
     var anyShelfShowsOnShake: Bool { showOnShake || showNearPointerOnShake }
 
     @Published var shakeSensitivity: ShakeSensitivity {
-        didSet { defaults.set(shakeSensitivity.rawValue, forKey: "shakeSensitivity") }
+        didSet { defaults.set(shakeSensitivity.rawValue, forKey: Key.shakeSensitivity) }
     }
 
     @Published var dropToNotch: Bool {
-        didSet { defaults.set(dropToNotch, forKey: "dropToNotch") }
+        didSet { defaults.set(dropToNotch, forKey: Key.dropToNotch) }
     }
 
     @Published var keepItemsAfterDrag: Bool {
-        didSet { defaults.set(keepItemsAfterDrag, forKey: "keepItemsAfterDrag") }
+        didSet { defaults.set(keepItemsAfterDrag, forKey: Key.keepItemsAfterDrag) }
     }
     
     @Published var iconSize: IconSize {
-        didSet { defaults.set(iconSize.rawValue, forKey: "iconSize") }
+        didSet { defaults.set(iconSize.rawValue, forKey: Key.iconSize) }
     }
     
     @Published private(set) var launchAtLogin = false
@@ -164,28 +186,36 @@ class PreferencesStore: ObservableObject {
         refreshLoginStatus()
     }
 
-    private init() {
-        self.position = ShelfPosition(rawValue: defaults.string(forKey: "position") ?? "") ?? .right
-        self.shelfVerticalOffset = (defaults.object(forKey: "shelfVerticalOffset") as? Double).map { CGFloat($0) }
-        self.legacyAlignment = ShelfAlignment(rawValue: defaults.string(forKey: "alignment") ?? "") ?? .center
-        self.showBehavior = ShowBehavior(rawValue: defaults.string(forKey: "showBehavior") ?? "") ?? .dragStarts
-        self.dropToNotch = defaults.object(forKey: "dropToNotch") as? Bool ?? true
-        let edgeActivation = defaults.object(forKey: "showNearScreenEdge") as? Bool
-            ?? defaults.object(forKey: "showOnDragStart") as? Bool ?? true
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        self.copyNewScreenshots = defaults.bool(forKey: Key.copyNewScreenshots)
+        self.shelfSortOrder = defaults.string(forKey: Key.shelfSortOrder)
+            .flatMap(ShelfSortOrder.init(rawValue:)) ?? .oldestFirst
+        self.showPointerOnDragStart = defaults.bool(forKey: Key.showPointerOnDragStart)
+        self.pointerShelfOffsetX = defaults.integer(forKey: Key.pointerShelfOffsetX)
+        self.pointerShelfOffsetY = defaults.object(forKey: Key.pointerShelfOffsetY) as? Int
+            ?? Self.pointerShelfPresetDistance
+        self.position = ShelfPosition(rawValue: defaults.string(forKey: Key.position) ?? "") ?? .right
+        self.shelfVerticalOffset = (defaults.object(forKey: Key.shelfVerticalOffset) as? Double).map { CGFloat($0) }
+        self.legacyAlignment = ShelfAlignment(rawValue: defaults.string(forKey: Key.alignment) ?? "") ?? .center
+        self.showBehavior = ShowBehavior(rawValue: defaults.string(forKey: Key.showBehavior) ?? "") ?? .dragStarts
+        self.dropToNotch = defaults.object(forKey: Key.dropToNotch) as? Bool ?? true
+        let edgeActivation = defaults.object(forKey: Key.showNearScreenEdge) as? Bool
+            ?? defaults.object(forKey: Key.showOnDragStart) as? Bool ?? true
         self.showNearScreenEdge = edgeActivation
-        self.showOnDragStart = defaults.object(forKey: "showOnDragStart") as? Bool ?? true
-        self.shakeSensitivity = ShakeSensitivity(rawValue: defaults.string(forKey: "shakeSensitivity") ?? "") ?? .medium
-        self.excludedDragApps = defaults.dictionary(forKey: "excludedDragApps") as? [String: String] ?? [:]
-        let legacyShake = defaults.bool(forKey: "showOnShake")
-        let legacyPointer = defaults.bool(forKey: "showNearPointerOnShake")
-        self.showOnShake = defaults.object(forKey: "showSideShelfOnShake") as? Bool
+        self.showOnDragStart = defaults.object(forKey: Key.showOnDragStart) as? Bool ?? true
+        self.shakeSensitivity = ShakeSensitivity(rawValue: defaults.string(forKey: Key.shakeSensitivity) ?? "") ?? .medium
+        self.excludedDragApps = defaults.dictionary(forKey: Key.excludedDragApps) as? [String: String] ?? [:]
+        let legacyShake = defaults.bool(forKey: Key.showOnShake)
+        let legacyPointer = defaults.bool(forKey: Key.showNearPointerOnShake)
+        self.showOnShake = defaults.object(forKey: Key.showSideShelfOnShake) as? Bool
             ?? (legacyShake && !legacyPointer)
-        self.showNearPointerOnShake = defaults.object(forKey: "showPointerOnShake") as? Bool
+        self.showNearPointerOnShake = defaults.object(forKey: Key.showPointerOnShake) as? Bool
             ?? (legacyShake && legacyPointer)
-        self.keepItemsAfterDrag = defaults.object(forKey: "keepItemsAfterDrag") as? Bool ?? false
-        self.iconSize = IconSize(rawValue: defaults.string(forKey: "iconSize") ?? "") ?? .medium
-        defaults.set(edgeActivation, forKey: "showNearScreenEdge")
-        defaults.removeObject(forKey: "launchAtLogin")
+        self.keepItemsAfterDrag = defaults.object(forKey: Key.keepItemsAfterDrag) as? Bool ?? false
+        self.iconSize = IconSize(rawValue: defaults.string(forKey: Key.iconSize) ?? "") ?? .medium
+        defaults.set(edgeActivation, forKey: Key.showNearScreenEdge)
+        defaults.removeObject(forKey: Key.launchAtLogin)
         refreshLoginStatus()
     }
 }

@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import ImageIO
 import Combine
 
 @main
@@ -23,7 +24,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private var shelfPersistenceSubscription: AnyCancellable?
     
     func applicationDidFinishLaunching(_ notification: Notification) {
-        PlupoTemporaryFiles.cleanup()
+        PlupoTemporaryFiles.cleanupExpiredSessions()
 
         // Set app as accessory (hides from Dock, acts as background agent)
         NSApp.setActivationPolicy(.accessory)
@@ -44,6 +45,18 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             button?.toolTip = issue
         }
         ShelfShortcut.shared.start()
+        ScreenshotMonitor.shared.onLatestScreenshot = { latest in
+            if PreferencesStore.shared.copyNewScreenshots,
+               case .image(let data, _) = latest.content,
+               let source = CGImageSourceCreateWithData(data as CFData, nil),
+               let type = CGImageSourceGetType(source) {
+                let entry = NSPasteboardItem()
+                if entry.setData(data, forType: NSPasteboard.PasteboardType(type as String)) {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.writeObjects([entry])
+                }
+            }
+        }
         ScreenshotMonitor.shared.restore()
         FolderMonitors.shared.restore()
         UpdateChecker.shared.start()
@@ -64,10 +77,17 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         savedShelf.close()
         ShelfShortcut.shared.stop()
         DragDetector.shared.stopMonitoring()
-        PlupoTemporaryFiles.cleanup()
+        PlupoTemporaryFiles.finishSession()
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if WindowManager.shared.shelfViewModel.fileTransferStatus != nil {
+            let alert = NSAlert()
+            alert.messageText = "Plupo is transferring files"
+            alert.informativeText = "Wait for the transfer to finish or cancel the remaining files on the shelf before quitting."
+            alert.runModal()
+            return .terminateCancel
+        }
         savedShelf.save()
         guard let error = savedShelf.writeError else { return .terminateNow }
         let alert = NSAlert()
@@ -82,13 +102,16 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         if let button = statusItem?.button {
             button.image = NSImage(systemSymbolName: "square.and.arrow.down", accessibilityDescription: "Plupo")
-            button.addSubview(StatusItemDropView(button: button) { providers in
-                WindowManager.shared.shelfViewModel.handleDroppedProviders(providers)
+            button.addSubview(StatusItemDropView(button: button) { providers, count in
+                WindowManager.shared.shelfViewModel.handleDroppedProviders(providers, originalCount: count)
             })
         }
         
         let menu = NSMenu()
-        menu.addItem(NSMenuItem(title: "Toggle Shelf", action: #selector(toggleShelf), keyEquivalent: "y"))
+        func addShortcutItem(_ action: MenuShortcutAction) {
+            menu.addItem(NSMenuItem(title: action.menuTitle, action: action.selector, keyEquivalent: action.defaultKey))
+        }
+        addShortcutItem(.toggleShelf)
         menu.addItem(NSMenuItem(title: "Add from Clipboard", action: #selector(addFromClipboard), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "Restore Last Removed", action: #selector(restoreLastRemoved), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "Remember Shelf Between Launches", action: #selector(toggleSavedShelf), keyEquivalent: ""))
@@ -96,21 +119,17 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         menu.addItem(NSMenuItem(title: "Install Finder Quick Action…", action: #selector(installFinderQuickAction), keyEquivalent: ""))
         menu.addItem(NSMenuItem.separator())
         menu.addItem(NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: ""))
-        menu.addItem(NSMenuItem(title: "Preferences...", action: #selector(showPreferences), keyEquivalent: ","))
+        addShortcutItem(.preferences)
         menu.addItem(NSMenuItem.separator())
-        menu.addItem(NSMenuItem(title: "Quit Plupo", action: #selector(quitApp), keyEquivalent: "q"))
+        addShortcutItem(.quit)
         
         for item in menu.items where !item.isSeparatorItem { item.target = self }
         statusItem?.menu = menu
         let shortcuts = ShelfShortcut.shared
         menuShortcutSubscription = shortcuts.$menuShortcuts.combineLatest(shortcuts.$disabledMenuShortcuts)
             .sink { [weak menu] overrides, disabled in
-                let actions: [(MenuShortcutAction, Selector)] = [
-                    (.toggleShelf, #selector(AppDelegate.toggleShelf)),
-                    (.preferences, #selector(AppDelegate.showPreferences)),
-                    (.quit, #selector(AppDelegate.quitApp))
-                ]
-                for (action, selector) in actions {
+                for action in MenuShortcutAction.allCases {
+                    let selector = action.selector
                     guard let item = menu?.items.first(where: { $0.action == selector }) else { continue }
                     let custom = overrides[action.rawValue]
                     item.keyEquivalent = disabled.contains(action.rawValue) ? "" : (custom?.character ?? action.defaultKey)
@@ -251,5 +270,17 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     @objc func quitApp() {
         NSApp.terminate(nil)
+    }
+}
+
+private extension MenuShortcutAction {
+    var menuTitle: String { self == .preferences ? "Preferences..." : rawValue }
+
+    var selector: Selector {
+        switch self {
+        case .toggleShelf: return #selector(AppDelegate.toggleShelf)
+        case .preferences: return #selector(AppDelegate.showPreferences)
+        case .quit: return #selector(AppDelegate.quitApp)
+        }
     }
 }

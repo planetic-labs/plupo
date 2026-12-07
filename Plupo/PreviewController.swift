@@ -6,6 +6,7 @@ final class PreviewController: NSObject, NSWindowDelegate {
     private var window: NSWindow?
     private var preview: QLPreviewView?
     private var linkURL: URL?
+    private var fileAccess: ScopedFileAccess?
 
     func show(_ item: ShelfItem) {
         if window == nil {
@@ -19,14 +20,17 @@ final class PreviewController: NSObject, NSWindowDelegate {
         preview?.close()
         preview = nil
         linkURL = nil
+        fileAccess = nil
         window.title = item.title
         switch item.content {
         case .link(let url, _):
             let label = NSTextField(wrappingLabelWithString: url.absoluteString)
             label.isSelectable = true
-            let button = NSButton(title: "Open Link", target: self, action: #selector(openLink))
+            let button = NSButton(title: ShelfItem.isWebLink(url) ? "Open Link" : "Open Link…",
+                                  target: self, action: #selector(openLink))
+            let copy = NSButton(title: "Copy Address", target: self, action: #selector(copyLink))
             linkURL = url
-            let stack = NSStackView(views: [label, button])
+            let stack = NSStackView(views: [label, button, copy])
             stack.orientation = .vertical
             stack.spacing = 20
             let container = NSView()
@@ -48,6 +52,7 @@ final class PreviewController: NSObject, NSWindowDelegate {
                 return
             }
             view.previewItem = url as NSURL
+            fileAccess = ScopedFileAccess([url])
             view.autostarts = false
             view.shouldCloseWithWindow = false
             window.contentView = view
@@ -59,12 +64,46 @@ final class PreviewController: NSObject, NSWindowDelegate {
     }
 
     @objc private func openLink(_ sender: NSButton) {
-        if let url = linkURL { NSWorkspace.shared.open(url) }
+        guard let url = linkURL else { return }
+        let workspace = NSWorkspace.shared
+        if ShelfItem.isWebLink(url) {
+            workspace.open(url)
+            return
+        }
+        let handler = url.isFileURL ? nil : workspace.urlForApplication(toOpen: url)
+        let alert = NSAlert()
+        if let handler {
+            let appName = FileManager.default.displayName(atPath: handler.path)
+            alert.messageText = "Open this address in \(appName)?"
+            alert.informativeText = url.absoluteString
+            alert.addButton(withTitle: "Cancel")
+            alert.addButton(withTitle: "Copy Address")
+            alert.addButton(withTitle: "Open")
+            switch alert.runModal() {
+            case .alertSecondButtonReturn: copyLink()
+            case .alertThirdButtonReturn:
+                workspace.open([url], withApplicationAt: handler, configuration: .init(), completionHandler: nil)
+            default: break
+            }
+        } else {
+            alert.messageText = "No application can open this address"
+            alert.informativeText = url.absoluteString
+            alert.addButton(withTitle: "Close")
+            alert.addButton(withTitle: "Copy Address")
+            if alert.runModal() == .alertSecondButtonReturn { copyLink() }
+        }
+    }
+
+    @objc private func copyLink() {
+        guard let linkURL else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(linkURL.absoluteString, forType: .string)
     }
 
     func windowWillClose(_ notification: Notification) {
         preview?.close()
         preview = nil
+        fileAccess = nil
         window?.contentView = nil
     }
 }
