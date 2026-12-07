@@ -115,6 +115,18 @@ def latest_flag(tag, releases):
     return "--latest"
 
 
+def previous_published_tag(tag, releases, ancestors):
+    version = release_version(tag)
+    ancestor_tags = set(ancestors)
+    candidates = [
+        (release_version(release["tag_name"]), release["tag_name"])
+        for release in releases
+        if not release["draft"] and not release["prerelease"] and release["tag_name"] in ancestor_tags
+    ]
+    return max(((value, name) for value, name in candidates if value is not None and value < version),
+               default=((), ""))[1]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -133,9 +145,10 @@ def main():
         if command == "verify":
             command_parser.add_argument("attempt")
             command_parser.add_argument("directory", type=Path)
-    latest = sub.add_parser("latest")
-    latest.add_argument("repository")
-    latest.add_argument("tag")
+    for command in ("latest", "previous"):
+        release = sub.add_parser(command)
+        release.add_argument("repository")
+        release.add_argument("tag")
     args = parser.parse_args()
     if hasattr(args, "tag") and release_version(args.tag) is None:
         parser.error("Expected a version tag such as v0.1.12")
@@ -159,7 +172,12 @@ def main():
         verify(args.directory, args.repository, args.tag, args.sha, args.run_id, args.attempt)
     else:
         pages = github(f"repos/{args.repository}/releases", paginate=True)
-        print(latest_flag(args.tag, (release for page in pages for release in page)))
+        releases = (release for page in pages for release in page)
+        if args.command == "previous":
+            ancestors = subprocess.check_output(["git", "tag", "--merged", args.tag], text=True).splitlines()
+            print(previous_published_tag(args.tag, releases, ancestors))
+        else:
+            print(latest_flag(args.tag, releases))
 
 
 if __name__ == "__main__":

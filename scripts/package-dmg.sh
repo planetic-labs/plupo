@@ -61,5 +61,6 @@ PIP_CONFIG_FILE=/dev/null "$packaging_dir/bin/python" -I -m pip --isolated insta
 "$packaging_dir/bin/python" -m dmgbuild -s scripts/dmg/settings.py \
   -D "staging=$staging_dir" Plupo "$output_dir/Plupo-universal.dmg"
 hdiutil verify "$output_dir/Plupo-universal.dmg"
+bash scripts/verify-dmg-bundle.sh "$output_dir/Plupo-universal.dmg" "$version"
 python3 scripts/release-artifact.py record "$output_dir" "$version"
 echo "Created $output_dir/Plupo-universal.dmg"

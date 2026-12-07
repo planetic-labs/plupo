@@ -185,12 +185,7 @@ jobs:
             --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/build.yml" \
             --source-ref "refs/tags/$RELEASE_TAG" --source-digest "$VERIFIED_COMMIT" \
             --deny-self-hosted-runners
-          mount=$(mktemp -d)
-          trap 'hdiutil detach "$mount" >/dev/null 2>&1 || true; rmdir "$mount" 2>/dev/null || true' EXIT
-          hdiutil attach -readonly -nobrowse -mountpoint "$mount" distribution/Plupo-universal.dmg
-          python3 scripts/release-artifact.py bundle "$mount/Plupo.app" "${RELEASE_TAG#v}"
-          codesign --verify --deep --strict "$mount/Plupo.app"
-          python3 scripts/check-entitlements.py "$mount/Plupo.app"
+          bash scripts/verify-dmg-bundle.sh distribution/Plupo-universal.dmg "${RELEASE_TAG#v}"
       - name: Publish DMG
         env:
           GH_TOKEN: ${{ github.token }}
@@ -235,7 +230,7 @@ jobs:
 
           Then open Plupo from Applications. This command only changes the quarantine flag for this copy of Plupo. Verify the download separately using the attestation above.
           NOTES
-          previous_tag=$(git tag --merged "$RELEASE_TAG" --sort=-version:refname | awk -v current="$RELEASE_TAG" '$0 != current && /^v[0-9]+\.[0-9]+\.[0-9]+$/ { print; exit }')
+          previous_tag=$(python3 scripts/release-artifact.py previous "$GH_REPO" "$RELEASE_TAG")
           {
             if git cat-file -e "$RELEASE_TAG:CHANGELOG.md" 2>/dev/null; then
               notes=$(git show "$RELEASE_TAG:CHANGELOG.md" | python3 scripts/changelog.py "${RELEASE_TAG#v}")

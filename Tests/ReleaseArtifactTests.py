@@ -82,3 +82,11 @@ class ReleaseArtifactTests(unittest.TestCase):
         release = {"tag_name": "v0.1.12", "draft": False, "prerelease": False}
         self.assertEqual(artifact.latest_flag("v0.1.9", [release]), "--latest=false")
         self.assertEqual(artifact.latest_flag("v0.1.13", [release]), "--latest")
+
+    def test_previous_release_skips_failed_tags_and_drafts(self):
+        releases = [
+            {"tag_name": "v0.1.11", "draft": False, "prerelease": False},
+            {"tag_name": "v0.1.12", "draft": True, "prerelease": False},
+        ]
+        self.assertEqual(artifact.previous_published_tag("v0.1.13", releases, ["v0.1.11", "v0.1.12"]), "v0.1.11")
+        self.assertEqual(artifact.previous_published_tag("v0.1.13", releases, ["v0.1.12"]), "")

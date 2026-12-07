@@ -7,7 +7,7 @@ filesystem = 'HFS+'
 files = [str(staging / 'Plupo.app'), str(staging / 'LICENSE.txt'), str(staging / 'Read Me.txt')]
 symlinks = {'Applications': '/Applications'}
 hide = ['LICENSE.txt', 'Read Me.txt']
-hide_extensions = ['Plupo.app']
+# Hiding the app extension writes FinderInfo onto the signed bundle.
 background = str(Path('scripts/dmg/background.tiff').resolve())
 icon = str(staging / 'Plupo.app' / 'Contents' / 'Resources' / 'AppIcon.icns')
 window_rect = ((160, 160), (600, 412))
