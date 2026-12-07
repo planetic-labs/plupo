@@ -27,20 +27,34 @@ struct PublishedRelease: Decodable {
 
     struct Asset: Decodable { let name: String }
 
-    var downloadURL: URL? {
-        guard ReleaseVersion(tag_name) != nil,
-              let asset = ["Plupo-universal.dmg", "Plupo-arm64.dmg"].first(where: { name in
-                  assets.contains { $0.name == name }
-              }) else { return nil }
-        return URL(string: "https://github.com/planetic-labs/plupo/releases/download/\(tag_name)/\(asset)")
+    enum Architecture {
+        case arm64, intel
+
+        static var current: Self {
+            #if arch(arm64)
+            return .arm64
+            #else
+            var translated: Int32 = 0
+            var size = MemoryLayout.size(ofValue: translated)
+            let result = sysctlbyname("sysctl.proc_translated", &translated, &size, nil, 0)
+            return result == 0 && translated == 1 ? .arm64 : .intel
+            #endif
+        }
     }
 
-    func newerVersion(than current: String) -> ReleaseVersion? {
-        guard !draft, !prerelease,
-              downloadURL != nil,
-              let remote = ReleaseVersion(tag_name), let installed = ReleaseVersion(current),
-              remote > installed else { return nil }
-        return remote
+    enum Availability: Equatable {
+        case current, invalidRelease, incompatible, update(download: URL, notes: URL)
+    }
+
+    func availability(for current: String, architecture: Architecture) -> Availability {
+        guard !draft, !prerelease, let remote = ReleaseVersion(tag_name),
+              let installed = ReleaseVersion(current) else { return .invalidRelease }
+        guard remote > installed else { return .current }
+        let compatible = architecture == .arm64 ? ["Plupo-universal.dmg", "Plupo-arm64.dmg"] : ["Plupo-universal.dmg"]
+        guard let asset = compatible.first(where: { name in assets.contains { $0.name == name } }) else { return .incompatible }
+        let releases = URL(string: "https://github.com/planetic-labs/plupo/releases")!
+        return .update(download: releases.appendingPathComponent("download").appendingPathComponent(tag_name).appendingPathComponent(asset),
+                       notes: releases.appendingPathComponent("tag").appendingPathComponent(tag_name))
     }
 }
 
@@ -82,7 +96,8 @@ final class UpdateChecker: ObservableObject {
                 let release = try JSONDecoder().decode(PublishedRelease.self, from: data)
                 guard let current = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
                       ReleaseVersion(current) != nil else { throw URLError(.cannotParseResponse) }
-                if release.newerVersion(than: current) != nil, let downloadURL = release.downloadURL {
+                switch release.availability(for: current, architecture: .current) {
+                case .update(let downloadURL, let notesURL):
                     if !manual && defaults.string(forKey: "lastNotifiedUpdate") == release.tag_name { return }
                     // Respect a preference disabled while the request was in flight.
                     guard manual || automaticallyChecks else { return }
@@ -97,15 +112,25 @@ final class UpdateChecker: ObservableObject {
                     switch alert.runModal() {
                     case .alertFirstButtonReturn:
                         if !NSWorkspace.shared.open(downloadURL) {
-                            showMessage("Could not open the download", "Open the release page and download the DMG from Assets.")
+                            NSWorkspace.shared.open(notesURL)
                         }
                     case .alertSecondButtonReturn:
-                        NSWorkspace.shared.open(Self.releasesURL)
+                        NSWorkspace.shared.open(notesURL)
                     default:
                         break
                     }
-                } else if manual {
-                    showMessage("No newer update available", "Installed version: \(current).\nLatest published release: \(release.tag_name).")
+                case .current:
+                    if manual {
+                        showMessage("No newer update available", "Installed version: \(current).\nLatest published release: \(release.tag_name).")
+                    }
+                case .incompatible:
+                    if manual {
+                        showMessage("No compatible update for this Mac", "Plupo \(release.tag_name) is available, but this release has no compatible disk image.")
+                    }
+                case .invalidRelease:
+                    if manual {
+                        showMessage("Could not verify the latest release", "The release information from GitHub could not be validated.")
+                    }
                 }
             } catch {
                 if manual {

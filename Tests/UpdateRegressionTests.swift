@@ -15,17 +15,18 @@ struct UpdateRegressionTests {
             ])
             return try JSONDecoder().decode(PublishedRelease.self, from: data)
         }
-        try expect(release().newerVersion(than: "0.1.9") != nil)
-        try expect(release().newerVersion(than: "0.2.0") == nil)
-        try expect(release().newerVersion(than: "1.0") == nil)
-        try expect(release(draft: true).newerVersion(than: "0.1.0") == nil)
-        try expect(release(prerelease: true).newerVersion(than: "0.1.0") == nil)
-        try expect(release(asset: "Plupo-arm64.dmg").newerVersion(than: "0.1.0") != nil)
-        try expect(release(asset: "source.zip").newerVersion(than: "0.1.0") == nil)
-        try expect(release("v0.2.0-beta").newerVersion(than: "0.1.0") == nil)
-        try expect(release().downloadURL?.absoluteString ==
-                   "https://github.com/planetic-labs/plupo/releases/download/v0.2.0/Plupo-universal.dmg")
-        try expect(release(asset: "source.zip").downloadURL == nil)
+        let download = URL(string: "https://github.com/planetic-labs/plupo/releases/download/v0.2.0/Plupo-universal.dmg")!
+        let notes = URL(string: "https://github.com/planetic-labs/plupo/releases/tag/v0.2.0")!
+        try expect(release().availability(for: "0.1.9", architecture: .intel) == .update(download: download, notes: notes))
+        try expect(release().availability(for: "0.2.0", architecture: .arm64) == .current)
+        try expect(release(draft: true).availability(for: "0.1.0", architecture: .arm64) == .invalidRelease)
+        try expect(release(prerelease: true).availability(for: "0.1.0", architecture: .arm64) == .invalidRelease)
+        let armOnly = try release(asset: "Plupo-arm64.dmg")
+        expect(armOnly.availability(for: "0.1.0", architecture: .intel) == .incompatible)
+        expect(armOnly.availability(for: "0.1.0", architecture: .arm64)
+               == .update(download: download.deletingLastPathComponent().appendingPathComponent("Plupo-arm64.dmg"), notes: notes))
+        try expect(release(asset: "source.zip").availability(for: "0.1.0", architecture: .arm64) == .incompatible)
+        try expect(release("v0.2.0-beta").availability(for: "0.1.0", architecture: .arm64) == .invalidRelease)
         print("Passed update version and release eligibility checks")
     }
 }
