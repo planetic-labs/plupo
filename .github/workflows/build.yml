@@ -202,18 +202,6 @@ jobs:
 
           See the README for known limitations.
 
-          ### Verify your download
-
-          GitHub signs a build attestation for this DMG. Run this with the GitHub CLI from the directory containing the downloaded file:
-
-          ```sh
-          gh attestation verify Plupo-universal.dmg --repo planetic-labs/plupo \
-            --signer-workflow planetic-labs/plupo/.github/workflows/build.yml \
-            --source-ref "refs/tags/RELEASE_TAG" --deny-self-hosted-runners
-          ```
-
-          The attestation verifies that these exact bytes came from the release workflow for this tag. The separate SHA-256 checksum can detect a damaged download.
-
           ### First launch
 
           This build uses an ad-hoc signature. It has **no Apple Developer ID signature** and is **not notarized by Apple**. macOS may block it on first launch.
@@ -228,7 +216,7 @@ jobs:
           xattr -dr com.apple.quarantine /Applications/Plupo.app
           ```
 
-          Then open Plupo from Applications. This command only changes the quarantine flag for this copy of Plupo. Verify the download separately using the attestation above.
+          Then open Plupo from Applications. This command only changes the quarantine flag for this copy of Plupo.
           NOTES
           previous_tag=$(python3 scripts/release-artifact.py previous "$GH_REPO" "$RELEASE_TAG")
           {
@@ -241,7 +229,7 @@ jobs:
             if [[ -n "$previous_tag" ]]; then
               printf '**Full Changelog**: https://github.com/%s/compare/%s...%s\n\n' "$GH_REPO" "$previous_tag" "$RELEASE_TAG"
             fi
-            sed "s|refs/tags/RELEASE_TAG|refs/tags/$RELEASE_TAG|" release-notes.md
+            cat release-notes.md
           } > combined-notes.md
           latest=$(python3 scripts/release-artifact.py latest "$GH_REPO" "$RELEASE_TAG")
           gh release create "$RELEASE_TAG" \
