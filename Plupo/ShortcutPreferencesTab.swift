@@ -18,8 +18,16 @@ struct ShortcutPreferencesTab: View {
                     bindingRow("Show near pointer during drag", primary: shelfShortcut.pointerShortcutTitle,
                                id: ShelfShortcut.HotKeyAction.alternatePointer.rawValue, record: { shelfShortcut.recordPointerShortcut() },
                                clear: { shelfShortcut.clearPointerShortcut() })
+                    HStack(spacing: 8) {
+                        Text("Restore Last Removed").frame(maxWidth: .infinity, alignment: .leading)
+                        keyButton(shelfShortcut.restoreShortcutTitle,
+                                  record: { shelfShortcut.recordRestoreShortcut() },
+                                  clear: { shelfShortcut.setRestoreShortcut(disabled: true) })
+                        Color.clear.frame(width: 108, height: 1).accessibilityHidden(true)
+                    }
                     ForEach([shelfShortcut.errorMessage, shelfShortcut.clipboardError,
-                             shelfShortcut.pointerShortcutError, shelfShortcut.alternateShortcutError]
+                             shelfShortcut.pointerShortcutError, shelfShortcut.alternateShortcutError,
+                             shelfShortcut.restoreShortcutError]
                         .compactMap { $0 }, id: \.self) { error in
                         Text(error).font(.caption).foregroundStyle(.red)
                     }
@@ -30,6 +38,7 @@ struct ShortcutPreferencesTab: View {
                             shelfShortcut.applyClipboard(.disabled)
                             shelfShortcut.apply(.yoink)
                             shelfShortcut.applyClipboard(.doubleF5)
+                            shelfShortcut.setRestoreShortcut(disabled: false)
                         }
                         .buttonStyle(.link)
                         Spacer()

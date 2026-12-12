@@ -214,6 +214,10 @@ class WindowManager: NSObject {
         scheduleAutoHide()
     }
 
+    func restoreLastRemoved() {
+        if shelfViewModel.restoreLastRemoved() { showShelfWindow() }
+    }
+
     @discardableResult
     func addFromClipboard() -> Bool {
         guard shelfViewModel.importClipboard(.general) else { return false }

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Added
+
+- **Restore removed items from the keyboard.** Hold F5 for about a second and release it to restore the last removed batch, or assign a different shortcut in Preferences.
+
+
 ## 0.1.13
 
 ### Added

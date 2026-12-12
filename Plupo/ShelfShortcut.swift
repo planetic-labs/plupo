@@ -132,6 +132,8 @@ final class ShelfShortcut: ObservableObject {
         static let clipboardGlobalShortcut = "clipboardGlobalShortcut"
         static let customClipboardShortcut = "customClipboardShortcut"
         static let customShelfShortcut = "customShelfShortcut"
+        static let restoreShortcut = "restoreLastRemovedShortcut"
+        static let restoreShortcutDisabled = "restoreLastRemovedShortcutDisabled"
         static let disabledMenuShortcuts = "disabledMenuShortcuts"
         static let localMenuShortcuts = "localMenuShortcuts"
         static let pointerShelfShortcut = "pointerShelfShortcut"
@@ -230,13 +232,60 @@ final class ShelfShortcut: ObservableObject {
         UserDefaults.standard.object(forKey: Key.pointerShelfShortcutDisabled) as? Bool ?? true
     @Published private(set) var pointerShortcutError: String?
     nonisolated enum HotKeyAction: UInt32 {
-        case shelf = 1, clipboard, pointer, alternateShelf, alternateClipboard, alternatePointer, defaultPointer
+        case shelf = 1, clipboard, pointer, alternateShelf, alternateClipboard, alternatePointer, defaultPointer, restore, defaultRestore
 
         static let alternates: [Self] = [.alternateShelf, .alternateClipboard, .alternatePointer]
     }
 
-    private lazy var hotKeys = CarbonHotKeyRegistry { [weak self] action in
-        self?.handleHotKey(action)
+    private lazy var hotKeys = CarbonHotKeyRegistry { [weak self] action, duration in
+        self?.handleHotKey(action, duration: duration)
+    }
+
+    @Published private var restoreShortcut = ShelfShortcut.loadRecorded(Key.restoreShortcut)
+    @Published private var restoreDisabled = UserDefaults.standard.bool(forKey: Key.restoreShortcutDisabled)
+    @Published private(set) var restoreShortcutError: String?
+    private let f5Binding = (key: UInt32(kVK_F5), modifiers: UInt32(0))
+
+    var restoreShortcutTitle: String {
+        if restoreDisabled { return "Off" }
+        return restoreShortcut?.title ?? "Hold F5"
+    }
+
+    func recordRestoreShortcut() {
+        guard let shortcut = RecordedShortcut.record() else { return }
+        if (shortcut.key, shortcut.modifiers) == f5Binding {
+            setRestoreShortcut(nil, disabled: false)
+        } else if hotKeys.register((shortcut.key, shortcut.modifiers), for: .restore) {
+            setRestoreShortcut(shortcut, disabled: false)
+        } else {
+            restoreShortcutError = "This shortcut is unavailable. Choose a different one."
+        }
+    }
+
+    func setRestoreShortcut(_ shortcut: RecordedShortcut? = nil, disabled: Bool) {
+        if shortcut == nil { hotKeys.unregister(.restore) }
+        restoreShortcut = shortcut
+        restoreDisabled = disabled
+        UserDefaults.standard.set(try? JSONEncoder().encode(shortcut), forKey: Key.restoreShortcut)
+        UserDefaults.standard.set(disabled, forKey: Key.restoreShortcutDisabled)
+        refreshDefaultBindings()
+    }
+
+    private func refreshDefaultBindings() {
+        hotKeys.unregister(.defaultRestore)
+        refreshDefaultPointerRegistration()
+        if let restoreShortcut, !restoreDisabled {
+            restoreShortcutError = hotKeys.register((restoreShortcut.key, restoreShortcut.modifiers), for: .restore)
+                ? nil : "The restore shortcut is unavailable. Choose a different one."
+            return
+        }
+        restoreShortcutError = nil
+        guard !restoreDisabled else { return }
+        let sharesF5 = [HotKeyAction.shelf, .clipboard, .defaultPointer, .alternateShelf, .alternateClipboard, .alternatePointer]
+            .contains { hotKeys.binding(for: $0).map { $0 == f5Binding } == true }
+        if !sharesF5 && !hotKeys.register(f5Binding, for: .defaultRestore) {
+            restoreShortcutError = "F5 is unavailable. Choose a different restore shortcut."
+        }
     }
 
     var pointerShortcutTitle: String {
@@ -254,7 +303,7 @@ final class ShelfShortcut: ObservableObject {
             pointerShortcutDisabled = false
             UserDefaults.standard.removeObject(forKey: Key.pointerShelfShortcutDisabled)
             UserDefaults.standard.set(try? JSONEncoder().encode(shortcut), forKey: Key.pointerShelfShortcut)
-            refreshDefaultPointerRegistration()
+            refreshDefaultBindings()
         }
     }
 
@@ -265,17 +314,18 @@ final class ShelfShortcut: ObservableObject {
         pointerShortcutError = nil
         UserDefaults.standard.removeObject(forKey: Key.pointerShelfShortcut)
         UserDefaults.standard.set(true, forKey: Key.pointerShelfShortcutDisabled)
-        refreshDefaultPointerRegistration()
+        refreshDefaultBindings()
     }
 
     func restorePointerShortcut() {
         clearPointerShortcut()
         pointerShortcutDisabled = false
         UserDefaults.standard.set(false, forKey: Key.pointerShelfShortcutDisabled)
-        refreshDefaultPointerRegistration()
+        refreshDefaultBindings()
     }
 
     private func releaseDefaultPointerRegistration() {
+        hotKeys.unregister(.defaultRestore)
         hotKeys.unregister(.defaultPointer)
     }
 
@@ -309,6 +359,8 @@ final class ShelfShortcut: ObservableObject {
 
     func recordAlternate(_ id: UInt32) {
         guard let shortcut = RecordedShortcut.record() else { return }
+        hotKeys.unregister(.defaultRestore)
+        defer { refreshDefaultBindings() }
         guard registerAlternate(shortcut, id: id) else { return }
         alternateShortcuts[id] = shortcut
         saveAlternates()
@@ -319,6 +371,7 @@ final class ShelfShortcut: ObservableObject {
         alternateShortcuts.removeValue(forKey: id)
         alternateShortcutError = nil
         saveAlternates()
+        refreshDefaultBindings()
     }
 
     private func saveAlternates() {
@@ -398,14 +451,16 @@ final class ShelfShortcut: ObservableObject {
         refreshFnMonitor()
         apply(choice)
         if let pointerShortcut { registerPointerShortcut(pointerShortcut) }
+        hotKeys.unregister(.defaultRestore)
         for (id, shortcut) in alternateShortcuts { registerAlternate(shortcut, id: id) }
+        refreshDefaultBindings()
     }
 
     func apply(_ newChoice: ShelfShortcutChoice, rebind: Bool = false) {
         errorMessage = nil
         if !rebind, newChoice == choice, hotKeys.contains(.shelf) { return }
         releaseDefaultPointerRegistration()
-        defer { refreshDefaultPointerRegistration() }
+        defer { refreshDefaultBindings() }
 
         if newChoice == .yoink && clipboardChoice == .doubleF5 {
             unregisterClipboard()
@@ -433,7 +488,7 @@ final class ShelfShortcut: ObservableObject {
 
     func applyClipboard(_ newChoice: ClipboardShortcutChoice, rollback: () -> Void = {}) {
         releaseDefaultPointerRegistration()
-        defer { refreshDefaultPointerRegistration() }
+        defer { refreshDefaultBindings() }
         let previous = clipboardChoice
         clipboardChoice = newChoice
         refreshClipboardRegistration()
@@ -475,8 +530,13 @@ final class ShelfShortcut: ObservableObject {
         }
     }
 
-    private func handleHotKey(_ action: HotKeyAction) {
-        guard hotKeys.contains(action) else { return }
+    private func handleHotKey(_ action: HotKeyAction, duration: TimeInterval) {
+        guard let binding = hotKeys.binding(for: action) else { return }
+        if action == .restore || (!restoreDisabled && restoreShortcut == nil && binding == f5Binding && duration >= 1) {
+            resetKeySequence()
+            WindowManager.shared.restoreLastRemoved()
+            return
+        }
         switch action {
         case .pointer, .alternatePointer, .defaultPointer:
             DragDetector.shared.invokePointerShelfShortcut()
@@ -487,6 +547,7 @@ final class ShelfShortcut: ObservableObject {
         case .alternateClipboard:
             WindowManager.shared.addFromClipboard()
             return
+        case .restore, .defaultRestore: return
         case .shelf, .clipboard:
             break
         }

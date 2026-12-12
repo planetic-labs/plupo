@@ -237,8 +237,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     @objc func restoreLastRemoved() {
-        let manager = WindowManager.shared
-        if manager.shelfViewModel.restoreLastRemoved() { manager.showShelfWindow() }
+        WindowManager.shared.restoreLastRemoved()
     }
 
     @objc func installFinderQuickAction() {
