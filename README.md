@@ -102,6 +102,12 @@ Use **Check for Updates…** in the menu bar or in Preferences. Plupo can check 
 
 **In development**, use ↑ and ↓ to select rows on the focused shelf. Space opens Quick Look, ← and → collapse or expand a stack, ⌘L locks or unlocks the selection, and Delete removes it.
 
+### Run user actions
+
+**In development.** Choose **Run User Action → Open Scripts Folder…** from a card or stack menu. Place an Automator `.workflow` or an executable shell script (`.sh`, `.bash`, `.zsh` or `.command`) in that folder, then select it from the same menu.
+
+Shell scripts receive one file path per argument. Automator receives a list of file URLs. File cards pass the original paths. Text, links and images are exported to temporary files for the action.
+
 ## Privacy
 
 **In v0.1.11**, **Remember Shelf Between Launches** is enabled by default and can be turned off in the menu bar. With it on, file cards keep local names and bookmarks to original files. Text, web links, images, and imported screenshots can be stored in the local shelf snapshot, including the actual text and image bytes. Deleting an original screenshot leaves a saved copy on the shelf.

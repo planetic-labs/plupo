@@ -157,6 +157,7 @@ struct NativeDragSource: NSViewRepresentable {
                 appendShareAction(to: menu)
                 appendFileActions(to: menu)
                 appendZIPAction(to: menu)
+                appendUserActions(to: menu)
                 return menu
             }
             for (title, action) in [(item.isLocked ? "Unlock Item" : "Lock Item", #selector(toggleLock)),
@@ -173,6 +174,7 @@ struct NativeDragSource: NSViewRepresentable {
             appendShareAction(to: menu)
             appendFileActions(to: menu)
             appendZIPAction(to: menu)
+            appendUserActions(to: menu)
             if case .text(let text) = item.content, let color = ShelfColor(text) {
                 let submenu = NSMenu(title: "Copy Color")
                 for (label, value) in color.representations {
@@ -484,6 +486,51 @@ struct NativeDragSource: NSViewRepresentable {
                 let entry = NSMenuItem(title: title, action: nil, keyEquivalent: "")
                 entry.submenu = submenu
                 menu.addItem(entry)
+            }
+        }
+
+        private func appendUserActions(to menu: NSMenu) {
+            let selection = contextItems
+            guard !selection.isEmpty else { return }
+            let submenu = NSMenu(title: "Run User Action")
+            for action in ShelfUserAction.installedActions() {
+                let entry = actionItem(action.lastPathComponent, #selector(runUserAction(_:)))
+                entry.representedObject = action
+                submenu.addItem(entry)
+            }
+            if !submenu.items.isEmpty { submenu.addItem(.separator()) }
+            submenu.addItem(actionItem("Open Scripts Folder…", #selector(openUserActionsFolder)))
+            let item = NSMenuItem(title: submenu.title, action: nil, keyEquivalent: "")
+            item.submenu = submenu
+            menu.addItem(item)
+        }
+
+        @objc private func openUserActionsFolder() {
+            do {
+                try ShelfUserAction.openDirectory()
+            } catch {
+                guard let directory = ShelfUserAction.directory else { return }
+                let alert = NSAlert()
+                alert.messageText = "Open the Scripts Folder in Finder"
+                alert.informativeText = "Create this folder in Finder, then put your actions inside it.\n\n\(directory.path)"
+                alert.runModal()
+            }
+        }
+
+        @objc private func runUserAction(_ sender: NSMenuItem) {
+            guard let action = sender.representedObject as? URL, let model = viewModel else { return }
+            let selection = contextItems
+            let sources = selection.compactMap(\.exportSource)
+            guard !sources.isEmpty, sources.count == selection.count else {
+                model.reportIncompleteExport(selection.filter { $0.exportSource == nil }, total: selection.count)
+                return
+            }
+            Task {
+                do {
+                    try await ShelfUserAction.run(action, with: sources)
+                } catch {
+                    model.reportDropError("Could not run \(action.lastPathComponent). \(error.localizedDescription)")
+                }
             }
         }
 

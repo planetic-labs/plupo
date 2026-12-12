@@ -11,6 +11,7 @@
 - **Send files from Shortcuts.** Add **Add Files to Plupo** after an action that supplies files.
 - **Adjust folder import delay.** Choose how long a watched folder waits before adding a batch to the shelf.
 - **Collect email and color on the shelf.** Import supported Mail message files and copy recognized colors as HEX, RGB, or HSL.
+- **Run user actions on a selection.** Send shelf items to executable shell scripts or Automator workflows from the card or stack menu.
 
 ## 0.1.13
 
