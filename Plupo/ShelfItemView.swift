@@ -30,12 +30,17 @@ struct ShelfItemView: View {
                     .foregroundColor(.primary)
                     .lineLimit(1)
                 
-                Text(item.subtitle)
+                Text(item.isInTrash ? "Original in Trash" : item.subtitle)
                     .font(.system(size: 9, weight: .regular, design: .rounded))
                     .foregroundColor(.secondary)
                     .lineLimit(1)
             }
             
+            if item.isInTrash {
+                Image(systemName: "trash")
+                    .foregroundStyle(.secondary)
+                    .help("The original is in the Trash.")
+            }
             Spacer()
             
             // Action Buttons (visible on hover)
@@ -63,7 +68,7 @@ struct ShelfItemView: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(item.title)
-        .accessibilityValue(item.subtitle)
+        .accessibilityValue(item.isInTrash ? "Original in Trash" : item.subtitle)
         .accessibilityAddTraits(viewModel.selectedIDs.contains(item.id) ? .isSelected : [])
         .accessibilityAction(named: Text("Select")) { viewModel.select(item.id, extending: false) }
         .accessibilityAction(named: Text("Quick Look")) { showQuickLook() }
@@ -80,11 +85,15 @@ struct ShelfItemView: View {
     // Custom Thumbnail View
     @ViewBuilder
     private var thumbnailView: some View {
-        Image(nsImage: item.thumbnail)
-            .resizable()
-            .aspectRatio(contentMode: .fit)
-            .padding(4)
-            .background(Color.primary.opacity(0.04))
+        if case .text(let text) = item.content, let color = ShelfColor(text) {
+            Color(nsColor: color.appKitColor)
+        } else {
+            Image(nsImage: item.thumbnail)
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+                .padding(4)
+                .background(Color.primary.opacity(0.04))
+        }
     }
     
     // Action Buttons

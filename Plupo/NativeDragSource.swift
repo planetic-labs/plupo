@@ -398,12 +398,73 @@ struct NativeDragSource: NSViewRepresentable {
             }
         }
 
+        private var eligibleTrashItems: [(id: UUID, url: URL, identity: ShelfItem.FileIdentity)] {
+            fileItems.filter { PlupoTemporaryFiles.kind(of: $0.url) == .original && !ShelfItem.isInTrash($0.url) }
+        }
+
+        @objc private func moveOriginalsToTrash() {
+            let selection = eligibleTrashItems
+            guard let model = viewModel, !selection.isEmpty, model.fileTransferStatus == nil else { return }
+            let unique = Dictionary(grouping: selection, by: \.identity)
+            let alert = NSAlert()
+            alert.messageText = unique.count == 1 ? "Move the original to Trash?" : "Move \(unique.count) originals to Trash?"
+            alert.addButton(withTitle: "Move to Trash")
+            alert.addButton(withTitle: "Cancel")
+            alert.buttons[0].hasDestructiveAction = true
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+            model.fileTransferStatus = "Moving originals to Trash…"
+            model.fileTransferCancelled = false
+            Task {
+                defer { model.fileTransferStatus = nil }
+                var moved: [UUID: URL] = [:]
+                var failures: [String] = []
+                for group in unique.values {
+                    guard !model.fileTransferCancelled, let file = group.first else { break }
+                    do {
+                        let target: URL
+                        do {
+                            target = try await trashFile(file.url, identity: file.identity)
+                        } catch let error as CocoaError where error.code == .fileWriteNoPermission || error.code == .fileReadNoPermission {
+                            guard let folder = authorizeFolder(file.url.deletingLastPathComponent(),
+                                                               title: "Allow Access to the File’s Folder") else { throw error }
+                            let scoped = folder.startAccessingSecurityScopedResource()
+                            defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
+                            target = try await trashFile(file.url, identity: file.identity)
+                        }
+                        for card in group { moved[card.id] = target }
+                    } catch {
+                        failures.append(file.url.lastPathComponent)
+                    }
+                }
+                if !moved.isEmpty {
+                    model.finishFileMove(destinations: moved, keepItems: true)
+                    WindowManager.shared.savedShelf.retainReadAccess(to: Set(moved.values))
+                }
+                if !failures.isEmpty { model.reportDropError("Could not move to Trash: \(failures.joined(separator: ", "))") }
+            }
+        }
+
+        private func trashFile(_ url: URL, identity: ShelfItem.FileIdentity) async throws -> URL {
+            try await Task.detached(priority: .userInitiated) {
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                guard ShelfItem.FileIdentity(url) == identity else { throw CocoaError(.fileReadNoSuchFile) }
+                var target: NSURL?
+                try FileManager.default.trashItem(at: url, resultingItemURL: &target)
+                guard let target else { throw CocoaError(.fileNoSuchFile) }
+                return target as URL
+            }.value
+        }
+
         private func appendFileActions(to menu: NSMenu) {
             guard !fileItems.isEmpty else { return }
             menu.addItem(.separator())
             for (title, action) in [("Show in Finder", #selector(revealFiles)), ("Copy Path", #selector(copyPaths))] {
                 let entry = actionItem(title, action)
                 menu.addItem(entry)
+            }
+            if !eligibleTrashItems.isEmpty {
+                menu.addItem(actionItem("Move Originals to Trash…", #selector(moveOriginalsToTrash)))
             }
             let recentFolders = RecentFileDestinations.folders()
             for (title, move) in [("Copy to", false), ("Move to", true)] {

@@ -90,6 +90,24 @@ nonisolated struct ShelfItem: Identifiable, Sendable {
         case image(Data, name: String)
     }
 
+    static func isInTrash(_ url: URL) -> Bool {
+        let path = url.standardizedFileURL.pathComponents
+        if let trash = try? FileManager.default.url(for: .trashDirectory, in: .userDomainMask,
+                                                     appropriateFor: url, create: false) {
+            let root = trash.standardizedFileURL.pathComponents
+            if path.count > root.count && path.starts(with: root) { return true }
+        }
+        if let index = path.firstIndex(of: ".Trashes"), path.count > index + 2 {
+            return path[index + 1] == String(getuid())
+        }
+        return false
+    }
+
+    var isInTrash: Bool {
+        if case .file(let url) = content { return Self.isInTrash(url) }
+        return false
+    }
+
     let id: UUID
     let content: Content
     var isLocked = false

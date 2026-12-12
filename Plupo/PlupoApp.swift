@@ -23,6 +23,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private var menuShortcutSubscription: AnyCancellable?
     private var shelfPersistenceSubscription: AnyCancellable?
     
+    private var trashLocationTimer: Timer?
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         PlupoTemporaryFiles.cleanupExpiredSessions()
 
@@ -45,6 +47,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             button?.toolTip = issue
         }
         ShelfShortcut.shared.start()
+        trashLocationTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in
+            MainActor.assumeIsolated { WindowManager.shared.shelfViewModel.refreshTrashLocations() }
+        }
+        trashLocationTimer?.tolerance = 0.5
         ScreenshotMonitor.shared.onLatestScreenshot = { latest in
             if PreferencesStore.shared.copyNewScreenshots,
                case .image(let data, _) = latest.content,
@@ -72,6 +78,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        trashLocationTimer?.invalidate()
         FolderMonitors.shared.stop()
         ScreenshotMonitor.shared.stop()
         savedShelf.close()

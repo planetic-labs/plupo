@@ -250,6 +250,22 @@ struct RegressionTests {
         expect(savedMessage.pathExtension == "eml" && savedMessageData == messageData,
                "Import must retain the original email file bytes and extension")
 
+        let trashedFolder = archiveURL.deletingLastPathComponent()
+            .appendingPathComponent(".Trashes/\(getuid())", isDirectory: true)
+        try FileManager.default.createDirectory(at: trashedFolder, withIntermediateDirectories: true)
+        let trashShelf = ShelfViewModel()
+        let original = ShelfItem(content: .file(messageURL))
+        trashShelf.addItems([original])
+        let trashedFile = trashedFolder.appendingPathComponent(messageURL.lastPathComponent)
+        try FileManager.default.moveItem(at: messageURL, to: trashedFile)
+        trashShelf.refreshTrashLocations()
+        expect(trashShelf.items.first?.id == original.id && trashShelf.items.first?.isInTrash == true,
+               "A file moved to a volume Trash must keep its card and show its Trash state")
+        try FileManager.default.moveItem(at: trashedFile, to: messageURL)
+        trashShelf.refreshTrashLocations()
+        expect(trashShelf.items.first?.isInTrash == false && trashShelf.items.first?.title == "Message.eml",
+               "Moving an original back must clear its Trash state")
+
         let item = model.items[0]
         model.finishDrag(itemIDs: [item.id], operation: [], keepItems: false)
         expect(model.items.count == 2, "Rejected/cancelled drags must keep shelf content")

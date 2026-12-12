@@ -25,6 +25,41 @@ class ShelfViewModel: ObservableObject {
         }
     }
 
+    private struct ObservedFile {
+        let url: URL
+        let identity: ShelfItem.FileIdentity
+        let bookmark: Data
+    }
+
+    private var fileLocations: [UUID: ObservedFile] = [:]
+
+    func refreshTrashLocations() {
+        guard fileTransferStatus == nil else { return }
+        var moved: [UUID: URL] = [:]
+        for (id, file) in fileLocations {
+            guard ShelfItem.FileIdentity(file.url) != file.identity,
+                  let target = try? FileBookmarkAccess.unscoped.resolve(file.bookmark).url,
+                  (ShelfItem.isInTrash(file.url) || ShelfItem.isInTrash(target)),
+                  let current = ShelfItem.FileIdentity(target),
+                  file.identity.identifiesSameObject(as: current) else { continue }
+            moved[id] = target
+        }
+        if !moved.isEmpty { finishFileMove(destinations: moved, keepItems: true) }
+    }
+
+    private func updateFileLocations(_ items: [ShelfItem]) {
+        var locations: [UUID: ObservedFile] = [:]
+        for item in items {
+            guard case .file(let url) = item.content, let identity = item.fileIdentity else { continue }
+            if let previous = fileLocations[item.id], previous.url == url, previous.identity == identity {
+                locations[item.id] = previous
+            } else if let bookmark = try? FileBookmarkAccess.unscoped.bookmark(for: url) {
+                locations[item.id] = ObservedFile(url: url, identity: identity, bookmark: bookmark)
+            }
+        }
+        fileLocations = locations
+    }
+
     @Published private(set) var contents = Contents(items: [])
 
     private(set) var items: [ShelfItem] {
@@ -33,6 +68,7 @@ class ShelfViewModel: ObservableObject {
             let previous = contents
             let updated = Contents(items: newValue, reusing: previous)
             contents = updated
+            updateFileLocations(newValue)
             displayCache.removeAll()
             let survivingSelection = selectedIDs.intersection(updated.itemIDs)
             if survivingSelection != selectedIDs { selectedIDs = survivingSelection }
