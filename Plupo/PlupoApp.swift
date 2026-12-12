@@ -47,6 +47,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             button?.toolTip = issue
         }
         ShelfShortcut.shared.start()
+        ClipboardHistory.shared.start()
         trashLocationTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in
             MainActor.assumeIsolated { WindowManager.shared.shelfViewModel.refreshTrashLocations() }
         }
@@ -120,6 +121,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         }
         addShortcutItem(.toggleShelf)
         menu.addItem(NSMenuItem(title: "Add from Clipboard", action: #selector(addFromClipboard), keyEquivalent: ""))
+        let historyItem = NSMenuItem(title: "Clipboard History", action: nil, keyEquivalent: "")
+        let historyMenu = NSMenu(title: "Clipboard History")
+        historyMenu.delegate = ClipboardHistory.shared
+        historyItem.submenu = historyMenu
+        menu.addItem(historyItem)
         menu.addItem(NSMenuItem(title: "Restore Last Removed", action: #selector(restoreLastRemoved), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "Remember Shelf Between Launches", action: #selector(toggleSavedShelf), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "Saved Shelf Recovery…", action: #selector(showSavedShelfRecovery), keyEquivalent: ""))

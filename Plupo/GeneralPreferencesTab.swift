@@ -8,6 +8,7 @@ struct GeneralPreferencesTab: View {
 
     var body: some View {
         if let persistence { ShelfPrivacySettings(persistence: persistence) }
+        ClipboardHistorySettings()
         GroupBox(label: Text("System").font(.system(size: 11, weight: .bold))) {
             VStack(alignment: .leading, spacing: 10) {
                 Toggle("Launch Plupo at login", isOn: Binding(get: { prefs.launchAtLogin }, set: { prefs.setLaunchAtLogin($0) }))
