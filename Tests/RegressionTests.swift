@@ -93,6 +93,20 @@ struct RegressionTests {
         _ = shortcut.press(togglesShelf: false, allowsDoublePress: true, openedPointerShelf: false)
         expect(shortcut.timeout() == .none, "Clipboard-only double F5 has no single-press action")
 
+        expect(ShelfColor("#f00")?.representations.first?.value == "#FF0000"
+               && ShelfColor("rgb(255, 0, 0)")?.representations.first?.value == "#FF0000"
+               && ShelfColor("hsl(0, 100%, 50%)")?.representations.first?.value == "#FF0000",
+               "The three color formats should resolve to the same RGB value")
+        expect(ShelfColor("rgb(256, 0, 0)") == nil && ShelfColor("hsl(nan, 50%, 50%)") == nil,
+               "Invalid color components must remain plain text")
+        let archivedColor = try NSKeyedArchiver.archivedData(withRootObject: NSColor(srgbRed: 1, green: 0, blue: 0, alpha: 1),
+                                                             requiringSecureCoding: true)
+        if case .text(let color) = ShelfViewModel.decode(archivedColor as NSData, type: NSPasteboard.PasteboardType.color.rawValue, name: nil) {
+            expect(color == "#FF0000", "A native color should retain its RGB values")
+        } else {
+            expect(false, "A native color should import as a color string")
+        }
+
         let stackModel = ShelfViewModel()
         let fileProviders = ["One.pdf", "Two.pdf"].map { name in
             let provider = NSItemProvider()
@@ -215,6 +229,26 @@ struct RegressionTests {
                 try? FileManager.default.removeItem(at: loadedURL.deletingLastPathComponent())
             }
         }
+
+        let messageURL = archiveURL.deletingLastPathComponent().appendingPathComponent("Message.eml")
+        let messageData = Data("Subject: Regression check\r\n\r\nMessage body.".utf8)
+        try messageData.write(to: messageURL)
+        let messageProvider = NSItemProvider()
+        messageProvider.suggestedName = "Regression email"
+        messageProvider.registerFileRepresentation(forTypeIdentifier: UTType.emailMessage.identifier,
+                                                   fileOptions: [], visibility: .all) { done in
+            done(messageURL, false, nil)
+            return nil
+        }
+        let messageShelf = ShelfViewModel()
+        let acceptedMessage = await load(messageShelf, [messageProvider])
+        guard acceptedMessage, case .file(let savedMessage)? = messageShelf.items.first?.content else {
+            fatalError("A provider-backed message must be added as an email file")
+        }
+        defer { try? FileManager.default.removeItem(at: savedMessage.deletingLastPathComponent()) }
+        let savedMessageData = try Data(contentsOf: savedMessage)
+        expect(savedMessage.pathExtension == "eml" && savedMessageData == messageData,
+               "Import must retain the original email file bytes and extension")
 
         let item = model.items[0]
         model.finishDrag(itemIDs: [item.id], operation: [], keepItems: false)

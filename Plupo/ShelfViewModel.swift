@@ -661,7 +661,7 @@ class ShelfViewModel: ObservableObject {
             let remaining = deadline - ProcessInfo.processInfo.systemUptime
             guard remaining > 0 else { return nil }
             if let item = await loadRepresentation(timeout: min(importTimeout, remaining), start: { gate, finish in
-                if type.conforms(to: .url) {
+                if type.conforms(to: .url) || identifier == NSPasteboard.PasteboardType.color.rawValue {
                     return provider.loadDataRepresentation(forTypeIdentifier: identifier) { data, error in
                         guard !gate.isCancelled else { return }
                         DispatchQueue.main.async {
@@ -672,6 +672,25 @@ class ShelfViewModel: ObservableObject {
                                 return
                             }
                             finish(Imported(content: content, cost: data.count))
+                        }
+                    }
+                }
+                if ShelfImportPolicy.isMailMessage(type) {
+                    return provider.loadFileRepresentation(forTypeIdentifier: identifier) { url, error in
+                        var result: Imported?
+                        if !gate.isCancelled, error == nil, let url,
+                           let data = PlupoTemporaryFiles.readImportData(url) {
+                            let ext = ["eml", "emlx"].contains(url.pathExtension.lowercased()) ? url.pathExtension : "eml"
+                            let proposed = (name ?? url.lastPathComponent) as NSString
+                            let base = proposed.pathExtension.isEmpty ? proposed.lastPathComponent : (proposed.lastPathComponent as NSString).deletingPathExtension
+                            if let file = PlupoTemporaryFiles.writeExport(data, itemID: UUID(), fileName: "\(base).\(ext)", kind: .imported) {
+                                result = Imported(content: .file(file), cost: data.count, temporaryFile: file)
+                            }
+                        }
+                        let imported = result
+                        DispatchQueue.main.async {
+                            if gate.isCancelled { imported?.discardTemporaryFile() }
+                            else { finish(imported) }
                         }
                     }
                 }
@@ -740,6 +759,15 @@ class ShelfViewModel: ObservableObject {
     }
 
     static func decode(_ value: NSSecureCoding?, type identifier: String, name: String?) -> ShelfItem.Content? {
+        if identifier == NSPasteboard.PasteboardType.color.rawValue,
+           let data = value as? Data,
+           let decoded = try? NSKeyedUnarchiver.unarchivedObject(ofClass: NSColor.self, from: data),
+           let color = decoded.usingColorSpace(.sRGB) {
+            let values = [color.redComponent, color.greenComponent, color.blueComponent]
+            guard values.allSatisfy(\.isFinite) else { return nil }
+            let bytes = values.map { Int((min(1, max(0, $0)) * 255).rounded()) }
+            return .text(String(format: "#%02X%02X%02X", bytes[0], bytes[1], bytes[2]))
+        }
         guard let type = UTType(identifier) else { return nil }
         if type.conforms(to: .fileURL) || type.conforms(to: .url) {
             let url: URL?
@@ -769,12 +797,21 @@ class ShelfViewModel: ObservableObject {
 }
 
 enum ShelfImportPolicy {
-    static let shelfTypes: [UTType] = [.item, .fileURL, .url, .plainText]
-    static let pasteboardTypes: [NSPasteboard.PasteboardType] = [.fileURL, .URL, .png, .tiff, .string]
+    static let shelfTypes: [UTType] = [.item, .fileURL, .url, .plainText, .emailMessage]
+        + ["com.apple.mail.email", "com.apple.mail.emlx", NSPasteboard.PasteboardType.color.rawValue].compactMap { UTType($0) }
+
+    nonisolated static func isMailMessage(_ type: UTType) -> Bool {
+        type.conforms(to: .emailMessage) || ["com.apple.mail.email", "com.apple.mail.emlx"].contains(type.identifier)
+    }
+    static let pasteboardTypes: [NSPasteboard.PasteboardType] = [.fileURL, .URL, .png, .tiff, .color, .string]
     private static let priorities: [UTType] = [.fileURL, .url, .image, .plainText]
 
     static func read(_ entry: NSPasteboardItem, remaining: Int) -> (NSPasteboard.PasteboardType, Data)? {
         for priority in priorities {
+            if priority == .plainText, entry.types.contains(.color),
+               let color = entry.data(forType: .color), color.count <= min(remaining, 256 * 1024) {
+                return (.color, color)
+            }
             guard let type = entry.types.first(where: { UTType($0.rawValue)?.conforms(to: priority) == true }) else { continue }
             let limit = priority == .image ? PlupoTemporaryFiles.maximumImportBytes : 256 * 1024
             guard remaining > 0, let data = entry.data(forType: type), data.count <= min(limit, remaining) else { return nil }
@@ -792,6 +829,12 @@ enum ShelfImportPolicy {
                 if !result.contains(identifier) { result.append(identifier) }
             }
         }
+        let specialized = identifiers.filter {
+            (UTType($0).map(isMailMessage) == true || $0 == NSPasteboard.PasteboardType.color.rawValue)
+                && !result.contains($0)
+        }
+        let insertAt = result.firstIndex { UTType($0)?.conforms(to: .plainText) == true } ?? result.endIndex
+        result.insert(contentsOf: specialized, at: insertAt)
         if identifiers.contains(UTType.text.identifier) { result.append(UTType.text.identifier) }
         // Finder may advertise the file's content type without public.file-url.
         for identifier in identifiers {

@@ -10,7 +10,7 @@ output_dir=$(mktemp -d "${TMPDIR:-/tmp}/plupo-tests.XXXXXX")
 trap 'rm -rf "$output_dir"' EXIT
 if [ "$mode" != --window ]; then
   xcrun swiftc -parse-as-library -swift-version 5 -default-isolation MainActor \
-    Plupo/ShelfItem.swift Plupo/PlupoTemporaryFiles.swift Plupo/ShelfViewModel.swift \
+    Plupo/ShelfItem.swift Plupo/ShelfColor.swift Plupo/PlupoTemporaryFiles.swift Plupo/ShelfViewModel.swift \
     Plupo/ShelfVisibilityState.swift Plupo/ShelfShortcutSequence.swift Plupo/PreferencesStore.swift Plupo/ShelfPersistence.swift Tests/StackRegressionTests.swift Tests/RegressionTests.swift \
     -o "$output_dir/regression-tests"
   "$output_dir/regression-tests"

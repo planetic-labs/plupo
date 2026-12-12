@@ -6,6 +6,7 @@
 
 - **Restore removed items from the keyboard.** Hold F5 for about a second and release it to restore the last removed batch, or assign a different shortcut in Preferences.
 
+- **Collect email and color on the shelf.** Import supported Mail message files and copy recognized colors as HEX, RGB, or HSL.
 
 ## 0.1.13
 

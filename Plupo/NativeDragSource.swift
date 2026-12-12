@@ -173,6 +173,17 @@ struct NativeDragSource: NSViewRepresentable {
             appendShareAction(to: menu)
             appendFileActions(to: menu)
             appendZIPAction(to: menu)
+            if case .text(let text) = item.content, let color = ShelfColor(text) {
+                let submenu = NSMenu(title: "Copy Color")
+                for (label, value) in color.representations {
+                    let entry = actionItem("\(label) · \(value)", #selector(copyColor(_:)))
+                    entry.representedObject = value
+                    submenu.addItem(entry)
+                }
+                let colors = NSMenuItem(title: "Copy Color", action: nil, keyEquivalent: "")
+                colors.submenu = submenu
+                menu.addItem(colors)
+            }
             if case .file(let file) = item.content {
                 appendOpenWith(to: menu, file: file)
                 if [.imported, .archive].contains(PlupoTemporaryFiles.kind(of: file)) {
@@ -182,6 +193,12 @@ struct NativeDragSource: NSViewRepresentable {
                 menu.insertItem(rename, at: 2)
             }
             return menu
+        }
+
+        @objc private func copyColor(_ sender: NSMenuItem) {
+            guard let value = sender.representedObject as? String else { return }
+            NSPasteboard.general.clearContents()
+            NSPasteboard.general.setString(value, forType: .string)
         }
 
         private func appendTemporaryFileActions(to menu: NSMenu) {
