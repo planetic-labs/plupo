@@ -30,6 +30,10 @@ final class ScreenshotMonitor: ObservableObject {
             }.map { $0.trimmingCharacters(in: CharacterSet(charactersIn: ".")) }.filter { !$0.isEmpty })
         }
     }
+    @Published var processingDelay = 0.8 {
+        didSet { defaults.set(processingDelay, forKey: "\(bookmarkKey).processingDelay") }
+    }
+
     @Published var useSingleStack = false {
         didSet {
             defaults.set(useSingleStack, forKey: "\(bookmarkKey).singleStack")
@@ -82,6 +86,7 @@ final class ScreenshotMonitor: ObservableObject {
     }
 
     func restore() {
+        processingDelay = min(10, max(0, defaults.object(forKey: "\(bookmarkKey).processingDelay") as? Double ?? 0.8))
         extensions = defaults.string(forKey: "\(bookmarkKey).extensions") ?? ""
         useSingleStack = defaults.bool(forKey: "\(bookmarkKey).singleStack")
         guard let bookmark = defaults.data(forKey: bookmarkKey) else { return }
@@ -237,8 +242,9 @@ final class ScreenshotMonitor: ObservableObject {
         folder = nil
         extensions = ""
         useSingleStack = false
+        processingDelay = 0.8
         errorMessage = nil
-        for key in [bookmarkKey, enabledKey, "\(bookmarkKey).extensions", "\(bookmarkKey).singleStack"] {
+        for key in [bookmarkKey, enabledKey, "\(bookmarkKey).extensions", "\(bookmarkKey).singleStack", "\(bookmarkKey).processingDelay"] {
             defaults.removeObject(forKey: key)
         }
     }
@@ -374,7 +380,7 @@ final class ScreenshotMonitor: ObservableObject {
         } else {
             if !imported.isEmpty {
                 readyBatch.append(contentsOf: imported)
-                if batchDeadline == nil { batchDeadline = now.addingTimeInterval(0.8) }
+                if batchDeadline == nil { batchDeadline = now.addingTimeInterval(processingDelay) }
             }
             if let batchDeadline, now >= batchDeadline { flushBatch() }
         }
