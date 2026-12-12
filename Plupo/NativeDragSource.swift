@@ -157,6 +157,7 @@ struct NativeDragSource: NSViewRepresentable {
                 appendShareAction(to: menu)
                 appendFileActions(to: menu)
                 appendZIPAction(to: menu)
+                appendImageActions(to: menu)
                 appendUserActions(to: menu)
                 return menu
             }
@@ -174,6 +175,7 @@ struct NativeDragSource: NSViewRepresentable {
             appendShareAction(to: menu)
             appendFileActions(to: menu)
             appendZIPAction(to: menu)
+            appendImageActions(to: menu)
             appendUserActions(to: menu)
             if case .text(let text) = item.content, let color = ShelfColor(text) {
                 let submenu = NSMenu(title: "Copy Color")
@@ -530,6 +532,102 @@ struct NativeDragSource: NSViewRepresentable {
                     try await ShelfUserAction.run(action, with: sources)
                 } catch {
                     model.reportDropError("Could not run \(action.lastPathComponent). \(error.localizedDescription)")
+                }
+            }
+        }
+
+        private enum ImageCommand: Int, CaseIterable {
+            case resize, convert, compress, stripMetadata, stitch, pdf
+
+            var title: String {
+                switch self {
+                case .resize: "Resize…"
+                case .convert: "Convert Format…"
+                case .compress: "Compress as JPEG…"
+                case .stripMetadata: "Remove Metadata"
+                case .stitch: "Combine Images…"
+                case .pdf: "Create PDF"
+                }
+            }
+
+            func configuration() -> ShelfImageAction? {
+                switch self {
+                case .stripMetadata: return .stripMetadata
+                case .pdf: return .pdf
+                case .resize, .compress:
+                    let resize = self == .resize
+                    let alert = dialog(resize ? "Resize Images" : "Compress Images")
+                    alert.informativeText = resize
+                        ? "Enter the maximum length of the longest side in pixels (1–16384). Images keep their proportions."
+                        : "Enter JPEG quality from 1 to 100. Lower values favor smaller files. Transparent areas become white."
+                    let field = NSTextField(string: resize ? "1600" : "70")
+                    field.frame = NSRect(x: 0, y: 0, width: 120, height: 24)
+                    alert.accessoryView = field
+                    alert.window.initialFirstResponder = field
+                    while alert.runModal() == .alertFirstButtonReturn {
+                        if let value = Int(field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)),
+                           (1...(resize ? 16_384 : 100)).contains(value) {
+                            return resize ? .resize(value) : .compress(Double(value) / 100)
+                        }
+                        NSSound.beep()
+                    }
+                    return nil
+                case .convert, .stitch:
+                    let convert = self == .convert
+                    let formats = ShelfImageAction.Format.writable
+                    guard !convert || !formats.isEmpty else { return nil }
+                    let alert = dialog(convert ? "Convert Images" : "Combine Images")
+                    alert.informativeText = convert ? "Choose an output format." : "Choose how to arrange images in shelf order."
+                    let picker = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 220, height: 28))
+                    picker.addItems(withTitles: convert ? formats.map(\.rawValue) : ["Top to Bottom", "Left to Right"])
+                    alert.accessoryView = picker
+                    guard alert.runModal() == .alertFirstButtonReturn else { return nil }
+                    let index = picker.indexOfSelectedItem
+                    if convert {
+                        guard formats.indices.contains(index) else { return nil }
+                        return .convert(formats[index])
+                    }
+                    return .stitch(horizontal: index == 1)
+                }
+            }
+
+            private func dialog(_ title: String) -> NSAlert {
+                let alert = NSAlert()
+                alert.messageText = title
+                alert.addButton(withTitle: "Create Copy")
+                alert.addButton(withTitle: "Cancel")
+                return alert
+            }
+        }
+
+        private func appendImageActions(to menu: NSMenu) {
+            let selection = contextItems
+            guard !selection.isEmpty, selection.allSatisfy(ShelfImageAction.supports) else { return }
+            let submenu = NSMenu(title: "Image Actions")
+            for command in ImageCommand.allCases where command != .stitch || selection.count > 1 {
+                let entry = actionItem(command.title, #selector(runImageAction(_:)))
+                entry.tag = command.rawValue
+                submenu.addItem(entry)
+            }
+            let entry = NSMenuItem(title: submenu.title, action: nil, keyEquivalent: "")
+            entry.submenu = submenu
+            menu.addItem(entry)
+        }
+
+        @objc private func runImageAction(_ sender: NSMenuItem) {
+            let selection = contextItems
+            guard let model = viewModel, !selection.isEmpty, selection.allSatisfy(ShelfImageAction.supports),
+                  let command = ImageCommand(rawValue: sender.tag), let action = command.configuration() else { return }
+            Task {
+                do {
+                    let result = try await Task.detached(priority: .userInitiated) { try action.run(selection) }.value
+                    if !result.files.isEmpty { WindowManager.shared.addOpenedFiles(result.files) }
+                    if !result.errors.isEmpty {
+                        let details = result.errors.prefix(3).joined(separator: "\n")
+                        model.reportDropError("Could not process \(result.errors.count) image(s).\n\(details)")
+                    }
+                } catch {
+                    model.reportDropError(error.localizedDescription)
                 }
             }
         }

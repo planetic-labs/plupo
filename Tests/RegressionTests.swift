@@ -374,6 +374,30 @@ struct RegressionTests {
                "Dimensions must be rejected before attempting to decode oversized image pixels")
         let mismatchedImage = ShelfViewModel.decode(pngSample as NSData, type: UTType.jpeg.identifier, name: "../photo.command")!
         let pngCard = ShelfItem(content: mismatchedImage)
+        let imageActions: [(ShelfImageAction, String)] = [
+            (.resize(1), "png"), (.convert(.tiff), "tiff"), (.compress(0.7), "jpg"),
+            (.stripMetadata, "png"), (.stitch(horizontal: true), "png"), (.pdf, "pdf")
+        ]
+        for (action, suffix) in imageActions {
+            let result = try action.run([pngCard, pngCard])
+            defer {
+                for file in result.files {
+                    try? FileManager.default.removeItem(at: file.deletingLastPathComponent())
+                }
+            }
+            expect(result.errors.isEmpty && !result.files.isEmpty, "Image action must produce readable output: \(action)")
+            for file in result.files {
+                expect(file.pathExtension == suffix, "Image action must use the actual output extension")
+                if suffix == "pdf" {
+                    expect(CGPDFDocument(file as CFURL)?.numberOfPages == 2, "PDF must contain one page per image")
+                } else {
+                    let source = CGImageSourceCreateWithURL(file as CFURL, nil)
+                    let image = source.flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
+                    let width = file.lastPathComponent == "Combined Images.png" ? 2 : 1
+                    expect(image?.width == width && image?.height == 1, "Image output must decode at its expected dimensions")
+                }
+            }
+        }
         let pngExport = pngCard.exportURL!
         defer { try? FileManager.default.removeItem(at: pngExport.deletingLastPathComponent()) }
         let exportedPNG = try Data(contentsOf: pngExport)
