@@ -1,0 +1,136 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Add from Clipboard": {
+      "extractionState": "manual"
+    },
+    "Cancel": {
+      "extractionState": "manual"
+    },
+    "Clear shortcut": {
+      "extractionState": "manual"
+    },
+    "Copy files": {
+      "extractionState": "manual"
+    },
+    "Custom": {
+      "extractionState": "manual"
+    },
+    "F5 is unavailable. Choose a different restore shortcut.": {
+      "extractionState": "manual"
+    },
+    "F5 is unavailable. Choose another shortcut.": {
+      "extractionState": "manual"
+    },
+    "F5 twice": {
+      "extractionState": "manual"
+    },
+    "Global": {
+      "extractionState": "manual"
+    },
+    "Hold F5": {
+      "extractionState": "manual"
+    },
+    "Keep items on shelf": {
+      "extractionState": "manual"
+    },
+    "Menu and Preferences": {
+      "extractionState": "manual"
+    },
+    "Move original files": {
+      "extractionState": "manual"
+    },
+    "Not set": {
+      "extractionState": "manual"
+    },
+    "Off": {
+      "extractionState": "manual"
+    },
+    "Open Preferences": {
+      "extractionState": "manual"
+    },
+    "Option–Shift–A is unavailable. On macOS 15 or later, try Control–Option–A.": {
+      "extractionState": "manual"
+    },
+    "Plupo couldn’t start keyboard shortcut handling.": {
+      "extractionState": "manual"
+    },
+    "Press a key with Command or Control, or press a function key. Escape cancels.": {
+      "extractionState": "manual"
+    },
+    "Press a keyboard shortcut": {
+      "extractionState": "manual"
+    },
+    "Quit Plupo": {
+      "extractionState": "manual"
+    },
+    "Restore Global Defaults": {
+      "extractionState": "manual"
+    },
+    "Restore Last Removed": {
+      "extractionState": "manual"
+    },
+    "Restore Menu Defaults": {
+      "extractionState": "manual"
+    },
+    "Select multiple cards": {
+      "extractionState": "manual"
+    },
+    "Shelf gestures": {
+      "extractionState": "manual"
+    },
+    "Shortcut unavailable: %@.": {
+      "extractionState": "manual"
+    },
+    "Shortcuts": {
+      "extractionState": "manual"
+    },
+    "Show near pointer during drag": {
+      "extractionState": "manual"
+    },
+    "The restore shortcut is unavailable. Choose a different one.": {
+      "extractionState": "manual"
+    },
+    "This shortcut is already assigned to a menu command.": {
+      "extractionState": "manual"
+    },
+    "This shortcut is unavailable. Choose a different one.": {
+      "extractionState": "manual"
+    },
+    "Toggle Shelf": {
+      "extractionState": "manual"
+    },
+    "shortcuts.gesture.copy.keys": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌥ during drag"
+          }
+        }
+      }
+    },
+    "shortcuts.gesture.move.keys": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌘ during drag"
+          }
+        }
+      }
+    },
+    "⇧ at drop": {
+      "extractionState": "manual"
+    },
+    "⌃⌥Space": {
+      "extractionState": "manual"
+    },
+    "⌘-click": {
+      "extractionState": "manual"
+    }
+  },
+  "version": "1.0"
+}
