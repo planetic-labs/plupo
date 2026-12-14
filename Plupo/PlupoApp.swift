@@ -264,21 +264,32 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     private func installQuickAction(named name: String) {
-        guard let workflow = Bundle.main.url(forResource: name, withExtension: "workflow"),
-              let installer = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.AutomatorInstaller") else {
-            showQuickActionInstallError(name: name)
+        let workspace = NSWorkspace.shared
+        // The system installer can be present without a Launch Services registration.
+        let systemInstaller = FileManager.default.urls(for: .coreServiceDirectory, in: .systemDomainMask).first?
+            .appendingPathComponent("Automator Installer.app", isDirectory: true)
+        let installer = workspace.urlForApplication(withBundleIdentifier: "com.apple.AutomatorInstaller")
+            ?? systemInstaller.flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0 : nil }
+        guard let workflow = Bundle.main.url(forResource: name, withExtension: "workflow"), let installer else {
+            showQuickActionInstallError(details: String(localized: "The installer could not open “\(name)”."))
             return
         }
-        NSWorkspace.shared.open([workflow], withApplicationAt: installer, configuration: .init()) { _, error in
-            guard error != nil else { return }
-            Task { @MainActor in self.showQuickActionInstallError(name: name) }
+        workspace.open([workflow], withApplicationAt: installer, configuration: .init()) { _, error in
+            guard let error else { return }
+            Task { @MainActor in
+                self.showQuickActionInstallError(details: error.localizedDescription)
+            }
         }
     }
 
-    private func showQuickActionInstallError(name: String) {
+    private func showQuickActionInstallError(details: String) {
+        showIntegrationMessage(String(localized: "Could not open the Quick Action installer"), details: details)
+    }
+
+    private func showIntegrationMessage(_ title: String, details: String) {
         let alert = NSAlert()
-        alert.messageText = String(localized: "Could not open the Quick Action installer")
-        alert.informativeText = String(localized: "The installer could not open “\(name)”.")
+        alert.messageText = title
+        alert.informativeText = details
         alert.runModal()
     }
 
