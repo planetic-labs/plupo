@@ -48,7 +48,10 @@ codesign --verify --deep --strict "$app"
 ditto "$app" "$staging_dir/Plupo.app"
 if [[ -n "$sparkle_key" ]]; then
   releases="https://github.com/$GITHUB_REPOSITORY/releases"
-  bash scripts/configure-sparkle.sh "$staging_dir/Plupo.app" "$releases/latest/download/appcast.xml" "$sparkle_key"
+  owner=$(printf '%s' "${GITHUB_REPOSITORY%%/*}" | tr '[:upper:]' '[:lower:]')
+  repository=${GITHUB_REPOSITORY#*/}
+  feed="https://${owner}.github.io/$repository/appcast.xml"
+  bash scripts/configure-sparkle.sh "$staging_dir/Plupo.app" "$feed" "$sparkle_key"
   updates="$working_dir/updates"
   mkdir -p "$updates"
   ditto -c -k --sequesterRsrc --keepParent "$staging_dir/Plupo.app" "$updates/Plupo-update.zip"

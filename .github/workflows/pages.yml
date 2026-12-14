@@ -6,7 +6,11 @@ on:
     paths:
       - 'website/**'
       - '.github/workflows/pages.yml'
+      - 'scripts/publish-appcast.py'
   workflow_dispatch:
+  workflow_run:
+    workflows: ['Build and release Plupo']
+    types: [completed]
 
 permissions:
   contents: read
@@ -18,6 +22,12 @@ concurrency:
 jobs:
   deploy:
     name: Publish GitHub Pages
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       (github.event.workflow_run.event == 'workflow_dispatch' ||
+        (github.event.workflow_run.event == 'push' && startsWith(github.event.workflow_run.head_branch, 'v'))))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -30,6 +40,13 @@ jobs:
     steps:
       - name: Check out website
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Generate the Sparkle appcast
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/publish-appcast.py "$GITHUB_REPOSITORY" website/appcast.xml
       - name: Configure Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - name: Upload website

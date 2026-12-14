@@ -106,7 +106,7 @@ Use **Check for Updates…** in the menu bar or in Preferences. Plupo can check 
 
 Experiments are off by default. In **Preferences → General → Experimental Features**, turn them on to see the features available in your build. Xcode resolves Sparkle through Swift Package Manager. **Check for One-Click Updates…** opens the installer in builds with a feed and signing key configured. Other builds show a setup message from the same button. The regular GitHub update check remains available.
 
-For tagged builds, set the GitHub Actions repository variable `PLUPO_SPARKLE_PUBLIC_KEY` and the matching secret `PLUPO_SPARKLE_PRIVATE_KEY`. With both configured, the release builds the normal Plupo app with Sparkle, packages it into the DMG and update ZIP, and publishes the ZIP and appcast together. Keep the same signing key for later releases and store a secure backup. Builds without the release keys retain the existing DMG workflow.
+For tagged builds, set the GitHub Actions repository variable `PLUPO_SPARKLE_PUBLIC_KEY` and the matching secret `PLUPO_SPARKLE_PRIVATE_KEY`. With both configured, the release builds the normal Plupo app with Sparkle, packages it into the DMG and update ZIP, and publishes the signed ZIP and its appcast entry together. The Pages workflow assembles the public feed at `https://planetic-labs.github.io/plupo/appcast.xml` from published release assets. Sparkle checks that address and downloads the ZIP from GitHub Releases. Keep the same signing key for later releases and store a secure backup. Builds without the release keys retain the existing DMG workflow.
 
 ### Import from Alfred, Raycast, Mail, and Print
 
