@@ -19,6 +19,9 @@
     "Copy files": {
       "extractionState": "manual"
     },
+    "Could not import print PDF: %@": {
+      "extractionState": "manual"
+    },
     "Could not open the Quick Action installer": {
       "extractionState": "manual"
     },

@@ -131,6 +131,23 @@ enum PlupoTemporaryFiles {
         guard !isInside(target, root: source) else { throw CocoaError(.fileWriteInvalidFileName) }
     }
 
+    nonisolated static func isPrintSpoolPDF(_ url: URL) -> Bool {
+        guard ShelfItem.isLocalFileURL(url), url.pathExtension.lowercased() == "pdf" else { return false }
+        let path = url.resolvingSymlinksInPath().pathComponents
+        guard path.starts(with: ["/", "private", "var", "folders"]), path.count == 9, path[6] == "T" else {
+            return false
+        }
+        return path[7].hasPrefix("printing.")
+    }
+
+    nonisolated static func retainPrintedPDF(_ url: URL) throws -> URL {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let values = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+        guard values.isRegularFile == true, values.isSymbolicLink != true else { throw CocoaError(.fileReadUnsupportedScheme) }
+        return try keepFile(url, in: session.appendingPathComponent(Kind.imported.rawValue, isDirectory: true))
+    }
+
     nonisolated static func keepFile(_ source: URL, in parent: URL = managed) throws -> URL {
         try validateDestination(parent, for: source)
         let folder = try makeOwnedDirectory(in: parent)

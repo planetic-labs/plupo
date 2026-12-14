@@ -75,7 +75,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     
     func application(_ application: NSApplication, open urls: [URL]) {
         _ = savedShelf
-        WindowManager.shared.addOpenedFiles(urls)
+        WindowManager.shared.addOpenedDocuments(urls)
     }
 
     func applicationWillTerminate(_ notification: Notification) {

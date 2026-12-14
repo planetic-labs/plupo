@@ -17,6 +17,7 @@
 - **Send files from Alfred.** Install a Universal Action to add files and folders to the shelf.
 - **Import from Raycast.** Run commands to add selected Finder files or clipboard contents to the shelf.
 - **Collect Mail attachments.** Install a Quick Action to send attachments from selected messages to the shelf.
+- **Send a PDF from the print dialog.** Install the PDF menu action to add a printable document to the shelf.
 
 ### Changed
 

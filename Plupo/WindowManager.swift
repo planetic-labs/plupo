@@ -225,6 +225,29 @@ class WindowManager: NSObject {
         return true
     }
 
+    func addOpenedDocuments(_ urls: [URL]) {
+        var documents: [URL] = []
+        var failedPDFs: [String] = []
+        // Capture print spool files during the open event, before the print system cleans them up.
+        for url in urls {
+            guard PlupoTemporaryFiles.isPrintSpoolPDF(url) else {
+                documents.append(url)
+                continue
+            }
+            do {
+                documents.append(try PlupoTemporaryFiles.retainPrintedPDF(url))
+            } catch {
+                failedPDFs.append(url.lastPathComponent)
+            }
+        }
+        addOpenedFiles(documents)
+        if !failedPDFs.isEmpty {
+            let names = failedPDFs.joined(separator: ", ")
+            shelfViewModel.reportDropError(String(localized: "Could not import print PDF: \(names)"))
+            showShelfWindow()
+        }
+    }
+
     func addOpenedFiles(_ urls: [URL]) {
         let files = urls.filter(ShelfItem.isLocalFileURL)
         guard !files.isEmpty else { return }

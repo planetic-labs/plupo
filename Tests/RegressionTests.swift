@@ -344,6 +344,13 @@ struct RegressionTests {
         expect(export.deletingLastPathComponent().lastPathComponent == safeID.uuidString, "Export filenames must not escape their directory")
         let permissions = try FileManager.default.attributesOfItem(atPath: export.path)[.posixPermissions] as! NSNumber
         expect(permissions.intValue == 0o600, "Temporary exports must be private")
+        let printSpoolPDF = URL(fileURLWithPath: "/private/var/folders/ab/token/T/printing.123.4/Document.pdf")
+        expect(PlupoTemporaryFiles.isPrintSpoolPDF(printSpoolPDF), "A print spool PDF must be retained during opening")
+        expect(!PlupoTemporaryFiles.isPrintSpoolPDF(printSpoolPDF.deletingPathExtension().appendingPathExtension("txt")),
+               "The print path must not capture non-PDF files")
+        expect(!PlupoTemporaryFiles.isPrintSpoolPDF(URL(fileURLWithPath: "/Users/example/printing.123.4/Document.pdf")),
+               "Ordinary PDFs must keep their original file references")
+
         let pngSample = Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aB9sAAAAASUVORK5CYII=")!
         // A valid 1-bit TIFF keeps the encoded bytes below the import limit while exceeding the pixel limit.
         let width: UInt32 = 8192
