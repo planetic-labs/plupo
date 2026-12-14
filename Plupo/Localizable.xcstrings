@@ -1,7 +1,13 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Add Clipboard to Plupo": {
+      "extractionState": "manual"
+    },
     "Add from Clipboard": {
+      "extractionState": "manual"
+    },
+    "Added clipboard contents to Plupo.": {
       "extractionState": "manual"
     },
     "Cancel": {
@@ -59,6 +65,9 @@
       "extractionState": "manual"
     },
     "Press a keyboard shortcut": {
+      "extractionState": "manual"
+    },
+    "Put the current clipboard contents onto the Plupo shelf.": {
       "extractionState": "manual"
     },
     "Quit Plupo": {

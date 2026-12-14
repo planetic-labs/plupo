@@ -109,6 +109,7 @@ These integrations are optional. Install Plupo in Applications and launch it onc
 | Source | Setup and use |
 | --- | --- |
 | Alfred | In a checkout of this repository, run `./integrations/alfred/build-workflow.sh "$PWD/Add-to-Plupo.alfredworkflow"`. Open the resulting archive in Alfred with Powerpack. Select one or more files or folders in Alfred and choose **Add to Plupo** from Universal Actions. If you installed Plupo elsewhere, change the destination application in the workflow. |
+| Raycast | Add the [Raycast scripts directory](integrations/raycast) under **Raycast Settings → Extensions → Script Commands → Add Directories**. Run **Add Finder Selection to Plupo** after selecting files in Finder. Allow Finder automation if macOS asks. For **Add Clipboard to Plupo**, create a shortcut named **Plupo Clipboard Import** containing Plupo’s **Add Clipboard to Plupo** action. |
 
 ### Run user actions
 
