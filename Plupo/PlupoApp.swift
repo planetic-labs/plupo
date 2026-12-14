@@ -132,6 +132,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         menu.addItem(NSMenuItem(title: "Install Finder Quick Action…", action: #selector(installFinderQuickAction), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: String(localized: "Install Mail Attachments Quick Action…"),
                                 action: #selector(installMailAttachmentsQuickAction), keyEquivalent: ""))
+        let alfredWorkflow = NSMenuItem(title: String(localized: "Install Alfred Workflow…"),
+                                        action: #selector(installAlfredWorkflow), keyEquivalent: "")
+        alfredWorkflow.toolTip = String(localized: "Send selected files and folders from Alfred to the Plupo shelf.")
+        menu.addItem(alfredWorkflow)
         let pdfService = NSMenuItem(title: String(localized: "Add Plupo to the PDF Menu…"),
                                     action: #selector(installPDFService), keyEquivalent: "")
         pdfService.toolTip = String(localized: "Send documents to the Plupo shelf from the PDF menu in the system Print dialog.")
@@ -288,6 +292,31 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     private func showQuickActionInstallError(details: String) {
         showIntegrationMessage(String(localized: "Could not open the Quick Action installer"), details: details)
+    }
+
+    @objc func installAlfredWorkflow() {
+        guard let alfred = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.runningwithcrayons.Alfred") else {
+            showIntegrationMessage(
+                String(localized: "Alfred Is Required"),
+                details: String(localized: "Install Alfred with Powerpack, then choose Install Alfred Workflow again.")
+            )
+            return
+        }
+        guard let workflow = Bundle.main.url(forResource: "Add-to-Plupo", withExtension: "alfredworkflow") else {
+            showAlfredWorkflowOpenError()
+            return
+        }
+        NSWorkspace.shared.open([workflow], withApplicationAt: alfred, configuration: .init()) { _, error in
+            guard error != nil else { return }
+            Task { @MainActor in self.showAlfredWorkflowOpenError() }
+        }
+    }
+
+    private func showAlfredWorkflowOpenError() {
+        showIntegrationMessage(
+            String(localized: "Could Not Open the Alfred Workflow"),
+            details: String(localized: "Open Alfred and try installing the workflow again.")
+        )
     }
 
     @objc func installPDFService() {

@@ -34,6 +34,9 @@
     "Added clipboard contents to Plupo.": {
       "extractionState": "manual"
     },
+    "Alfred Is Required": {
+      "extractionState": "manual"
+    },
     "All files": {},
     "Allow in System Settings…": {},
     "Also save text, web links, and images": {},
@@ -67,6 +70,9 @@
     "Copy new screenshots to the clipboard": {},
     "Copying and automatic screenshot copying write to the system clipboard. Clearing saved data leaves the clipboard intact.": {},
     "Could Not Add Plupo to the PDF Menu": {
+      "extractionState": "manual"
+    },
+    "Could Not Open the Alfred Workflow": {
       "extractionState": "manual"
     },
     "Could not import print PDF: %@": {
@@ -120,6 +126,12 @@
       "extractionState": "manual"
     },
     "Includes pasted passwords, if present, and imported screenshots. With this off, these cards stay in the current session. A saved screenshot copy can outlive its original file.": {},
+    "Install Alfred Workflow…": {
+      "extractionState": "manual"
+    },
+    "Install Alfred with Powerpack, then choose Install Alfred Workflow again.": {
+      "extractionState": "manual"
+    },
     "Install Mail Attachments Quick Action…": {
       "extractionState": "manual"
     },
@@ -149,6 +161,9 @@
     },
     "Offsets from the pointer to the shelf center. Positive X moves right, positive Y moves down.": {},
     "On MacBooks with a notch, drag files to the strip just below the camera.": {},
+    "Open Alfred and try installing the workflow again.": {
+      "extractionState": "manual"
+    },
     "Open Preferences": {
       "extractionState": "manual"
     },
@@ -215,6 +230,9 @@
       "extractionState": "manual"
     },
     "Send documents to the Plupo shelf from the PDF menu in the system Print dialog.": {
+      "extractionState": "manual"
+    },
+    "Send selected files and folders from Alfred to the Plupo shelf.": {
       "extractionState": "manual"
     },
     "Separate extensions with commas, for example pdf, png.": {},

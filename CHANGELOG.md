@@ -14,7 +14,7 @@
 - **Run user actions on a selection.** Send shelf items to executable shell scripts or Automator workflows from the card or stack menu.
 - **Process images from the shelf.** Resize, convert, compress, remove metadata, combine images, or create a PDF from the Image Actions menu. Results appear as new cards.
 - **Expand the shelf for a closer look.** Open a wider view to read long filenames and review more items, then return to the compact shelf.
-- **Send files from Alfred.** Install a Universal Action to add files and folders to the shelf.
+- **Send files from Alfred.** Install the workflow from the Plupo menu bar to add files and folders from Alfred’s Universal Actions.
 - **Import from Raycast.** Run commands to add selected Finder files or clipboard contents to the shelf.
 - **Collect Mail attachments.** Install a Quick Action to send attachments from selected messages to the shelf.
 - **Send a PDF from the print dialog.** Set up the PDF menu action from the Plupo menu bar to add a printable document to the shelf.
