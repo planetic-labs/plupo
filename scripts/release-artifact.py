@@ -14,6 +14,7 @@ import sys
 DMG = "Plupo-universal.dmg"
 CHECKSUM = "SHA256SUMS.txt"
 METADATA = "BUILD-METADATA.json"
+UPDATE_FILES = {"Plupo-update.zip", "appcast.xml"}
 WORKFLOW = ".github/workflows/build.yml"
 
 
@@ -33,8 +34,9 @@ def validate_bundles(app, version):
     for bundle, executable in bundles:
         with (bundle / "Contents/Info.plist").open("rb") as stream:
             info = plistlib.load(stream)
-        if info.get("CFBundleShortVersionString") != version or info.get("CFBundleVersion") != "1":
-            raise ValueError(f"{bundle.name} does not have version {version} (build 1)")
+        build = version if bundle == app and info.get("SUEnableInstallerLauncherService") is True else "1"
+        if info.get("CFBundleShortVersionString") != version or info.get("CFBundleVersion") != build:
+            raise ValueError(f"{bundle.name} does not have version {version} (build {build})")
         if info.get("CFBundleExecutable") != executable:
             raise ValueError(f"Unexpected executable in {bundle.name}")
         binary = bundle / "Contents/MacOS" / executable
@@ -50,9 +52,20 @@ def expected_metadata(repository, ref, sha, version, run_id, attempt, checksum):
     }
 
 
+def update_digests(directory):
+    present = {name for name in UPDATE_FILES if (directory / name).exists()}
+    if not present:
+        return {}
+    if present != UPDATE_FILES:
+        raise ValueError("Sparkle releases must contain both the appcast and the update ZIP")
+    return {"sparkle": {name: digest(directory / name) for name in sorted(present)}}
+
+
 def verify(directory, repository, tag, sha, run_id, attempt):
     files = list(directory.iterdir())
-    if {file.name for file in files} != {DMG, CHECKSUM, METADATA} or any(
+    names = {file.name for file in files}
+    mandatory = {DMG, CHECKSUM, METADATA}
+    if names not in (mandatory, mandatory | UPDATE_FILES) or any(
         file.is_symlink() or not file.is_file() for file in files
     ):
         raise ValueError("Artifact must contain exactly the DMG, checksum and build metadata")
@@ -61,6 +74,7 @@ def verify(directory, repository, tag, sha, run_id, attempt):
         raise ValueError("Artifact checksum must name and match the expected DMG")
     actual = json.loads((directory / METADATA).read_text(encoding="utf-8"))
     expected = expected_metadata(repository, f"refs/tags/{tag}", sha, tag[1:], run_id, attempt, checksum)
+    expected.update(update_digests(directory))
     if actual != expected:
         raise ValueError("DMG metadata does not match the release repository, tag, commit, version or run")
 
@@ -164,6 +178,7 @@ def main():
         checksum = digest(args.directory / DMG)
         data = expected_metadata(os.getenv("GITHUB_REPOSITORY", ""), ref, sha, args.version,
                                  os.getenv("GITHUB_RUN_ID", ""), os.getenv("GITHUB_RUN_ATTEMPT", ""), checksum)
+        data.update(update_digests(args.directory))
         (args.directory / CHECKSUM).write_text(f"{checksum}  {DMG}\n", encoding="ascii")
         (args.directory / METADATA).write_text(json.dumps(data, sort_keys=True) + "\n", encoding="utf-8")
     elif args.command == "source":

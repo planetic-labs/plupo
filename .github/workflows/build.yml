@@ -61,6 +61,8 @@ jobs:
         env:
           RELEASE_TAG: ${{ github.ref_name }}
           IS_TAG: ${{ startsWith(github.ref, 'refs/tags/') }}
+          PLUPO_SPARKLE_PUBLIC_KEY: ${{ startsWith(github.ref, 'refs/tags/') && vars.PLUPO_SPARKLE_PUBLIC_KEY || '' }}
+          PLUPO_SPARKLE_PRIVATE_KEY: ${{ startsWith(github.ref, 'refs/tags/') && secrets.PLUPO_SPARKLE_PRIVATE_KEY || '' }}
         run: |
           version=0.0.0
           if [[ "$IS_TAG" == true ]]; then
@@ -76,6 +78,8 @@ jobs:
             build/distribution/Plupo-universal.dmg
             build/distribution/SHA256SUMS.txt
             build/distribution/BUILD-METADATA.json
+            build/distribution/Plupo-update.zip
+            build/distribution/appcast.xml
           if-no-files-found: error
           retention-days: 7
       - name: Record verified commit
@@ -232,7 +236,10 @@ jobs:
             cat release-notes.md
           } > combined-notes.md
           latest=$(python3 scripts/release-artifact.py latest "$GH_REPO" "$RELEASE_TAG")
-          gh release create "$RELEASE_TAG" \
-            distribution/Plupo-universal.dmg distribution/SHA256SUMS.txt distribution/BUILD-METADATA.json \
+          assets=(distribution/Plupo-universal.dmg distribution/SHA256SUMS.txt distribution/BUILD-METADATA.json)
+          if [[ -f distribution/appcast.xml ]]; then
+            assets+=(distribution/Plupo-update.zip distribution/appcast.xml)
+          fi
+          gh release create "$RELEASE_TAG" "${assets[@]}" \
             --verify-tag --title "Plupo $RELEASE_TAG" \
             --notes-file combined-notes.md "$latest"

@@ -20,6 +20,7 @@
 - **Import from Raycast.** Run commands to add selected Finder files or clipboard contents to the shelf.
 - **Collect Mail attachments.** Install a Quick Action to send attachments from selected messages to the shelf.
 - **Send a PDF from the print dialog.** Set up the PDF menu action from the Plupo menu bar to add a printable document to the shelf.
+- **Try experimental features from Preferences.** Enable the section to try one-click updates in builds configured for the experiment.
 
 ### Changed
 

@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		9988ABCD0000000000000001 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 9988ABCD0000000000000003 /* Sparkle */; };
 		8820AABB0000000000000006 /* PlupoShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 8820AABB0000000000000001 /* PlupoShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
@@ -57,6 +58,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				9988ABCD0000000000000001 /* Sparkle in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -103,6 +105,7 @@
 			);
 			name = Plupo;
 			packageProductDependencies = (
+				9988ABCD0000000000000003 /* Sparkle */,
 			);
 			productName = Plupo;
 			productReference = 179763362FD449900025FC6C /* Plupo.app */;
@@ -147,6 +150,9 @@
 			knownRegions = (
 				en,
 				Base,
+			);
+			packageReferences = (
+				9988ABCD0000000000000002 /* XCRemoteSwiftPackageReference "Sparkle" */,
 			);
 			mainGroup = 1797632D2FD449900025FC6C;
 			minimizedProjectReferenceProxies = 1;
@@ -462,6 +468,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+/* Begin XCRemoteSwiftPackageReference section */
+		9988ABCD0000000000000002 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = exactVersion;
+				version = 2.11.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		9988ABCD0000000000000003 /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 9988ABCD0000000000000002 /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
+		};
+/* End XCSwiftPackageProductDependency section */
+
 	};
 	rootObject = 1797632E2FD449900025FC6C /* Project object */;
 }

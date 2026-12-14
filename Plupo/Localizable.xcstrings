@@ -47,6 +47,9 @@
     "Card Size:": {},
     "Change Folder…": {},
     "Change…": {},
+    "Check for One-Click Updates…": {
+      "extractionState": "manual"
+    },
     "Check for Updates…": {},
     "Check for updates on launch": {},
     "Checking…": {},
@@ -90,17 +93,26 @@
     "Delete the saved shelf and turn off restoration?": {},
     "Dismiss message": {},
     "Done": {},
+    "Downloads and installs a signed update after you confirm. The regular update check is still available.": {
+      "extractionState": "manual"
+    },
     "Drag items here": {},
     "Drag the whole stack": {},
     "Drag to move the shelf": {},
     "Drop files near the camera notch": {},
     "Drop onto Plupo": {},
     "Earlier saved copies are still on disk. Choose whether to remove them or keep saving this content.": {},
+    "Enable experimental features": {
+      "extractionState": "manual"
+    },
     "Exclude an App…": {},
     "Excluded Apps": {},
     "Expand Plupo Shelf": {},
     "Expand stack": {},
     "Expanded": {},
+    "Experimental Features": {
+      "extractionState": "manual"
+    },
     "F5 is unavailable. Choose a different restore shortcut.": {
       "extractionState": "manual"
     },
@@ -154,6 +166,9 @@
       "extractionState": "manual"
     },
     "Not set": {
+      "extractionState": "manual"
+    },
+    "OK": {
       "extractionState": "manual"
     },
     "Off": {
@@ -278,6 +293,9 @@
     "The restore shortcut is unavailable. Choose a different one.": {
       "extractionState": "manual"
     },
+    "This build includes Sparkle. To install an update, configure a feed URL and public signing key when building Plupo.": {
+      "extractionState": "manual"
+    },
     "This shortcut is already assigned to a menu command.": {
       "extractionState": "manual"
     },
@@ -287,10 +305,16 @@
     "Toggle Shelf": {
       "extractionState": "manual"
     },
+    "Try features that are still being tested.": {
+      "extractionState": "manual"
+    },
     "Unlock": {},
     "Unlock item. Option-click to unlock all items.": {},
     "Unpin": {},
     "Up to 30 entries are kept in memory until you quit. Items marked private and copies from excluded apps are skipped when the source can be identified.": {},
+    "Update Feed Not Configured": {
+      "extractionState": "manual"
+    },
     "Updates": {},
     "Wait before adding a batch of new files to the shelf.": {},
     "When both shelves use the same trigger, the shelf near the pointer takes priority.": {},

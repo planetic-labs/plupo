@@ -14,6 +14,22 @@ working_dir=$(mktemp -d "${TMPDIR:-/tmp}/plupo-dmg.XXXXXX")
 trap 'rm -rf "$working_dir"' EXIT
 staging_dir="$working_dir/staging"
 mkdir -p "$staging_dir" "$output_dir"
+sparkle_key=${PLUPO_SPARKLE_PUBLIC_KEY:-}
+sparkle_private_key=${PLUPO_SPARKLE_PRIVATE_KEY:-}
+unset PLUPO_SPARKLE_PRIVATE_KEY
+# Avoid reusing assets from a previous package when building without Sparkle.
+rm -f "$output_dir/Plupo-update.zip" "$output_dir/appcast.xml"
+if [[ -n "$sparkle_key" || -n "$sparkle_private_key" ]]; then
+  : "${PLUPO_SPARKLE_PUBLIC_KEY:?A public key and matching private key are required}"
+  : "${sparkle_private_key:?A public key and matching private key are required}"
+  : "${GITHUB_REPOSITORY:?GitHub repository required for the release feed}"
+  [[ "${GITHUB_REF:-}" == "refs/tags/v$version" ]]
+  kit=${PLUPO_SPARKLE_KIT:-"$working_dir/sparkle"}
+  if [[ -z "${PLUPO_SPARKLE_KIT:-}" ]]; then
+    bash scripts/fetch-sparkle.sh "$kit"
+  fi
+
+fi
 
 xcodebuild -project Plupo.xcodeproj -scheme Plupo \
   -configuration Release -destination 'generic/platform=macOS' \
@@ -28,9 +44,19 @@ xcodebuild -project Plupo.xcodeproj -scheme Plupo \
 
 app="$derived_dir/Build/Products/Release/Plupo.app"
 codesign --verify --deep --strict "$app"
-python3 scripts/check-entitlements.py "$app"
 # Shipping only the app avoids Xcode logs, debug symbols and local configuration.
 ditto "$app" "$staging_dir/Plupo.app"
+if [[ -n "$sparkle_key" ]]; then
+  releases="https://github.com/$GITHUB_REPOSITORY/releases"
+  bash scripts/configure-sparkle.sh "$staging_dir/Plupo.app" "$releases/latest/download/appcast.xml" "$sparkle_key"
+  updates="$working_dir/updates"
+  mkdir -p "$updates"
+  ditto -c -k --sequesterRsrc --keepParent "$staging_dir/Plupo.app" "$updates/Plupo-update.zip"
+  printf '%s' "$sparkle_private_key" |
+    "$kit/bin/generate_appcast" --ed-key-file - --download-url-prefix "$releases/download/v$version/" "$updates"
+  mv "$updates/Plupo-update.zip" "$updates/appcast.xml" "$output_dir/"
+fi
+python3 scripts/check-entitlements.py "$staging_dir/Plupo.app"
 python3 scripts/release-artifact.py bundle "$staging_dir/Plupo.app" "$version"
 cp LICENSE "$staging_dir/LICENSE.txt"
 cat > "$staging_dir/Read Me.txt" <<'NOTES'
