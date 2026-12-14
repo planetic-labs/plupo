@@ -262,12 +262,10 @@ struct ShelfView: View {
             Spacer()
             
             // Item Counter
-            if !viewModel.usesCompactLayout {
-                Text("\(viewModel.items.count) items")
-                    .font(.system(size: 10, weight: .semibold, design: .rounded))
-                    .foregroundColor(.secondary)
-                Spacer()
-            }
+            Text("\(viewModel.items.count) items")
+                .font(.system(size: 10, weight: .semibold, design: .rounded))
+                .foregroundColor(.secondary)
+            Spacer()
             
             // Hide Panel Button
             Button(action: {
@@ -290,12 +288,10 @@ struct ShelfView: View {
                 .font(.system(size: 24))
                 .foregroundColor(.secondary.opacity(0.6))
             
-            if !viewModel.usesCompactLayout {
-                Text("Drag items here")
-                    .font(.system(size: 11, weight: .medium, design: .rounded))
-                    .foregroundColor(.secondary.opacity(0.7))
-                    .multilineTextAlignment(.center)
-            }
+            Text("Drag items here")
+                .font(.system(size: 11, weight: .medium, design: .rounded))
+                .foregroundColor(.secondary.opacity(0.7))
+                .multilineTextAlignment(.center)
         }
         .help("Drag items here")
         .accessibilityLabel("Drag items here")

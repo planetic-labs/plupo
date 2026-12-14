@@ -22,7 +22,7 @@ class WindowManager: NSObject {
     private var dragEdgePanel: NSPanel?
     private var preferencesWindow: NSWindow?
     
-    private var windowWidth: CGFloat { shelfViewModel.usesCompactLayout ? 64 : 150 }
+    private let windowWidth: CGFloat = 150
     private let windowHeight: CGFloat = 420
     private var isAnimating = false
     private var shelfMoveOffset: NSPoint?

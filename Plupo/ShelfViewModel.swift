@@ -283,7 +283,6 @@ class ShelfViewModel: ObservableObject {
     @Published var persistenceMessage: String? {
         didSet { if oldValue != persistenceMessage { onItemsChanged?() } }
     }
-    var usesCompactLayout: Bool { items.isEmpty && dropError == nil && persistenceMessage == nil }
 
     var onItemsChanged: (() -> Void)?
     var onDropStarted: (() -> Void)?

@@ -15,6 +15,10 @@
 - **Process images from the shelf.** Resize, convert, compress, remove metadata, combine images, or create a PDF from the Image Actions menu. Results appear as new cards.
 - **Expand the shelf for a closer look.** Open a wider view to read long filenames and review more items, then return to the compact shelf.
 
+### Changed
+
+- **Keep the shelf width steady.** The empty shelf opens at the standard width and keeps it when you add files.
+
 ## 0.1.13
 
 ### Added
