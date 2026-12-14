@@ -14,6 +14,7 @@
 - **Run user actions on a selection.** Send shelf items to executable shell scripts or Automator workflows from the card or stack menu.
 - **Process images from the shelf.** Resize, convert, compress, remove metadata, combine images, or create a PDF from the Image Actions menu. Results appear as new cards.
 - **Expand the shelf for a closer look.** Open a wider view to read long filenames and review more items, then return to the compact shelf.
+- **Send files from Alfred.** Install a Universal Action to add files and folders to the shelf.
 
 ### Changed
 

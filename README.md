@@ -102,6 +102,14 @@ Use **Check for Updates…** in the menu bar or in Preferences. Plupo can check 
 
 **In development**, use ↑ and ↓ to select rows on the focused shelf. Space opens Quick Look, ← and → collapse or expand a stack, ⌘L locks or unlocks the selection, and Delete removes it.
 
+### Import from Alfred, Raycast, Mail, and Print
+
+These integrations are optional. Install Plupo in Applications and launch it once before setting them up.
+
+| Source | Setup and use |
+| --- | --- |
+| Alfred | In a checkout of this repository, run `./integrations/alfred/build-workflow.sh "$PWD/Add-to-Plupo.alfredworkflow"`. Open the resulting archive in Alfred with Powerpack. Select one or more files or folders in Alfred and choose **Add to Plupo** from Universal Actions. If you installed Plupo elsewhere, change the destination application in the workflow. |
+
 ### Run user actions
 
 **In development.** Choose **Run User Action → Open Scripts Folder…** from a card or stack menu. Place an Automator `.workflow` or an executable shell script (`.sh`, `.bash`, `.zsh` or `.command`) in that folder, then select it from the same menu.
