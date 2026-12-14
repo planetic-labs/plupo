@@ -1,9 +1,9 @@
 import AppKit
 
 enum ShelfUserAction {
-    private static let shellExtensions: Set<String> = ["sh", "bash", "zsh", "command"]
+    nonisolated private static let shellExtensions: Set<String> = ["sh", "bash", "zsh", "command"]
 
-    static var directory: URL? {
+    nonisolated static var directory: URL? {
         FileManager.default.urls(for: .applicationScriptsDirectory, in: .userDomainMask).first
     }
 
@@ -15,7 +15,7 @@ enum ShelfUserAction {
             .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
     }
 
-    private static func isInstalledAction(_ url: URL) -> Bool {
+    nonisolated private static func isInstalledAction(_ url: URL) -> Bool {
         guard let directory,
               url.deletingLastPathComponent().resolvingSymlinksInPath() == directory.resolvingSymlinksInPath(),
               let values = try? url.resourceValues(forKeys: [.isSymbolicLinkKey, .isRegularFileKey, .isDirectoryKey]),
