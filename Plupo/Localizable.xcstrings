@@ -10,10 +10,16 @@
     },
     "Add Files to Plupo": {},
     "Add Folder…": {},
+    "Add Plupo to the PDF Menu…": {
+      "extractionState": "manual"
+    },
     "Add from Clipboard": {
       "extractionState": "manual"
     },
     "Add new screenshots to the shelf": {},
+    "Add to PDF Menu": {
+      "extractionState": "manual"
+    },
     "Added %lld files to Plupo.": {},
     "Added %lld of %lld files to Plupo.": {
       "localizations": {
@@ -60,6 +66,9 @@
     },
     "Copy new screenshots to the clipboard": {},
     "Copying and automatic screenshot copying write to the system clipboard. Clearing saved data leaves the clipboard intact.": {},
+    "Could Not Add Plupo to the PDF Menu": {
+      "extractionState": "manual"
+    },
     "Could not import print PDF: %@": {
       "extractionState": "manual"
     },
@@ -107,6 +116,9 @@
       "extractionState": "manual"
     },
     "Import delay: %@ seconds": {},
+    "In the system Print dialog, choose PDF → Add PDF to Plupo to put the document on your shelf.": {
+      "extractionState": "manual"
+    },
     "Includes pasted passwords, if present, and imported screenshots. With this off, these cards stay in the current session. A saved screenshot copy can outlive its original file.": {},
     "Install Mail Attachments Quick Action…": {
       "extractionState": "manual"
@@ -147,6 +159,9 @@
     "Other local data": {},
     "Pin": {},
     "Plupo": {},
+    "Plupo Added to the PDF Menu": {
+      "extractionState": "manual"
+    },
     "Plupo couldn’t start keyboard shortcut handling.": {
       "extractionState": "manual"
     },
@@ -193,7 +208,19 @@
     "Select multiple cards": {
       "extractionState": "manual"
     },
+    "Select the PDF Services Folder": {
+      "extractionState": "manual"
+    },
+    "Select the PDF Services folder. If it’s missing, create it inside Library using New Folder.": {
+      "extractionState": "manual"
+    },
+    "Send documents to the Plupo shelf from the PDF menu in the system Print dialog.": {
+      "extractionState": "manual"
+    },
     "Separate extensions with commas, for example pdf, png.": {},
+    "Set Up PDF Import": {
+      "extractionState": "manual"
+    },
     "Shake sensitivity": {},
     "Shelf": {},
     "Shelf Near Pointer": {},
@@ -251,6 +278,9 @@
     "When both shelves use the same trigger, the shelf near the pointer takes priority.": {},
     "X": {},
     "Y": {},
+    "You can also open Print → PDF → Edit Menu…, click +, and select Plupo in Applications.": {
+      "extractionState": "manual"
+    },
     "pt": {},
     "shortcuts.gesture.copy.keys": {
       "extractionState": "manual",

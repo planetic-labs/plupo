@@ -132,6 +132,10 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         menu.addItem(NSMenuItem(title: "Install Finder Quick Action…", action: #selector(installFinderQuickAction), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: String(localized: "Install Mail Attachments Quick Action…"),
                                 action: #selector(installMailAttachmentsQuickAction), keyEquivalent: ""))
+        let pdfService = NSMenuItem(title: String(localized: "Add Plupo to the PDF Menu…"),
+                                    action: #selector(installPDFService), keyEquivalent: "")
+        pdfService.toolTip = String(localized: "Send documents to the Plupo shelf from the PDF menu in the system Print dialog.")
+        menu.addItem(pdfService)
         menu.addItem(NSMenuItem.separator())
         menu.addItem(NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: ""))
         addShortcutItem(.preferences)
@@ -284,6 +288,46 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     private func showQuickActionInstallError(details: String) {
         showIntegrationMessage(String(localized: "Could not open the Quick Action installer"), details: details)
+    }
+
+    @objc func installPDFService() {
+        let title = String(localized: "Set Up PDF Import")
+        let instructions = String(localized: "In the system Print dialog, choose PDF → Add PDF to Plupo to put the document on your shelf.")
+        let fallback = String(localized: "You can also open Print → PDF → Edit Menu…, click +, and select Plupo in Applications.")
+        guard let home = FileManager.default.homeDirectory(forUser: NSUserName()) else {
+            showIntegrationMessage(title, details: fallback)
+            return
+        }
+        let library = home.appendingPathComponent("Library", isDirectory: true)
+        let services = library.appendingPathComponent("PDF Services", isDirectory: true)
+
+        let picker = NSOpenPanel()
+        picker.title = title
+        picker.message = instructions + "\n\n" + String(localized: "Select the PDF Services folder. If it’s missing, create it inside Library using New Folder.")
+        picker.prompt = String(localized: "Add to PDF Menu")
+        picker.canChooseFiles = false
+        picker.canChooseDirectories = true
+        picker.canCreateDirectories = true
+        picker.directoryURL = FileManager.default.fileExists(atPath: services.path) ? services : library
+        guard picker.runModal() == .OK, let folder = picker.url else { return }
+        guard folder.resolvingSymlinksInPath().path == services.resolvingSymlinksInPath().path else {
+            showIntegrationMessage(String(localized: "Select the PDF Services Folder"), details: fallback)
+            return
+        }
+
+        let scoped = folder.startAccessingSecurityScopedResource()
+        defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
+        let destination = folder.appendingPathComponent("Add PDF to Plupo")
+        let app = Bundle.main.bundleURL.resolvingSymlinksInPath()
+        let files = FileManager.default
+        do {
+            if destination.resolvingSymlinksInPath().path != app.path {
+                try files.createSymbolicLink(at: destination, withDestinationURL: app)
+            }
+            showIntegrationMessage(String(localized: "Plupo Added to the PDF Menu"), details: instructions)
+        } catch {
+            showIntegrationMessage(String(localized: "Could Not Add Plupo to the PDF Menu"), details: fallback)
+        }
     }
 
     private func showIntegrationMessage(_ title: String, details: String) {
