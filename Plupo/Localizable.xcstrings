@@ -1,33 +1,91 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "": {},
+    "%lld files": {},
+    "%lld items": {},
+    "Add App…": {},
     "Add Clipboard to Plupo": {
       "extractionState": "manual"
     },
+    "Add Files to Plupo": {},
+    "Add Folder…": {},
     "Add from Clipboard": {
       "extractionState": "manual"
+    },
+    "Add new screenshots to the shelf": {},
+    "Added %lld files to Plupo.": {},
+    "Added %lld of %lld files to Plupo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Added %1$lld of %2$lld files to Plupo."
+          }
+        }
+      }
     },
     "Added clipboard contents to Plupo.": {
       "extractionState": "manual"
     },
+    "All files": {},
+    "Allow in System Settings…": {},
+    "Also save text, web links, and images": {},
+    "By default, items are automatically removed from Plupo when you drag them into another application.": {},
     "Cancel": {
       "extractionState": "manual"
     },
+    "Card Size:": {},
+    "Change Folder…": {},
+    "Change…": {},
+    "Check for Updates…": {},
+    "Check for updates on launch": {},
+    "Checking…": {},
+    "Checks GitHub when Plupo starts. Updates are downloaded and installed manually.": {},
+    "Choose Folder…": {},
+    "Choose the folder where macOS saves screenshots.": {},
+    "Clear Clipboard History": {},
+    "Clear all unlocked items": {},
     "Clear shortcut": {
       "extractionState": "manual"
     },
+    "Clipboard History": {},
+    "Collapse stack": {},
+    "Collapsed": {},
+    "Command-click to select multiple items. While dragging originals, hold Command to move or Option to copy.": {},
+    "Common password managers are excluded by default.": {},
+    "Copy": {},
     "Copy files": {
       "extractionState": "manual"
     },
+    "Copy new screenshots to the clipboard": {},
+    "Copying and automatic screenshot copying write to the system clipboard. Clearing saved data leaves the clipboard intact.": {},
     "Could not import print PDF: %@": {
       "extractionState": "manual"
     },
     "Could not open the Quick Action installer": {
       "extractionState": "manual"
     },
+    "Current cards stay available until you quit. This deletes the saved snapshot from Plupo’s storage.": {},
     "Custom": {
       "extractionState": "manual"
     },
+    "Delete Saved Shelf": {},
+    "Delete Saved Shelf…": {},
+    "Delete the saved shelf and turn off restoration?": {},
+    "Dismiss message": {},
+    "Done": {},
+    "Drag items here": {},
+    "Drag the whole stack": {},
+    "Drag to move the shelf": {},
+    "Drop files near the camera notch": {},
+    "Drop onto Plupo": {},
+    "Earlier saved copies are still on disk. Choose whether to remove them or keep saving this content.": {},
+    "Exclude an App…": {},
+    "Excluded Apps": {},
+    "Expand Plupo Shelf": {},
+    "Expand stack": {},
+    "Expanded": {},
     "F5 is unavailable. Choose a different restore shortcut.": {
       "extractionState": "manual"
     },
@@ -37,21 +95,37 @@
     "F5 twice": {
       "extractionState": "manual"
     },
+    "File Extensions": {},
+    "Files": {},
+    "Folder Monitoring": {},
+    "Forget Recent Destination Folders": {},
+    "General": {},
     "Global": {
       "extractionState": "manual"
     },
     "Hold F5": {
       "extractionState": "manual"
     },
+    "Import delay: %@ seconds": {},
+    "Includes pasted passwords, if present, and imported screenshots. With this off, these cards stay in the current session. A saved screenshot copy can outlive its original file.": {},
     "Install Mail Attachments Quick Action…": {
       "extractionState": "manual"
     },
+    "Items & Dragging": {},
+    "Keep Saving Content": {},
+    "Keep all arrivals in one stack": {},
     "Keep items on shelf": {
       "extractionState": "manual"
     },
+    "Keep items on shelf after dragging them out": {},
+    "Launch Plupo at login": {},
+    "Lock": {},
+    "Lock item. Option-click to lock all items.": {},
     "Menu and Preferences": {
       "extractionState": "manual"
     },
+    "Minimize Plupo Shelf": {},
+    "Monitoring": {},
     "Move original files": {
       "extractionState": "manual"
     },
@@ -61,12 +135,18 @@
     "Off": {
       "extractionState": "manual"
     },
+    "Offsets from the pointer to the shelf center. Positive X moves right, positive Y moves down.": {},
+    "On MacBooks with a notch, drag files to the strip just below the camera.": {},
     "Open Preferences": {
       "extractionState": "manual"
     },
+    "Open settings": {},
     "Option–Shift–A is unavailable. On macOS 15 or later, try Control–Option–A.": {
       "extractionState": "manual"
     },
+    "Other local data": {},
+    "Pin": {},
+    "Plupo": {},
     "Plupo couldn’t start keyboard shortcut handling.": {
       "extractionState": "manual"
     },
@@ -76,27 +156,48 @@
     "Press a keyboard shortcut": {
       "extractionState": "manual"
     },
+    "Put files from a previous Shortcuts action onto the Plupo shelf.": {},
     "Put the current clipboard contents onto the Plupo shelf.": {
       "extractionState": "manual"
     },
+    "Quick Look": {},
     "Quit Plupo": {
       "extractionState": "manual"
     },
+    "Recent Copy To and Move To folders are saved locally as separate bookmarks.": {},
+    "Record clipboard history": {},
+    "Remember file cards between launches": {},
+    "Remove": {},
+    "Remove %@": {},
+    "Remove Saved Copies": {},
+    "Remove item": {},
+    "Remove monitored folder": {},
     "Restore Global Defaults": {
       "extractionState": "manual"
     },
     "Restore Last Removed": {
       "extractionState": "manual"
     },
+    "Restore Last Removed keeps the last removed batch in memory until another removal or quit.": {},
     "Restore Menu Defaults": {
       "extractionState": "manual"
     },
     "Return to Compact Shelf": {
       "extractionState": "manual"
     },
+    "Saves names, file bookmarks, and stack membership. File contents stay at their original locations.": {},
+    "Screen Edge:": {},
+    "Screenshot added to the shelf.": {},
+    "Screenshots": {},
+    "Select": {},
     "Select multiple cards": {
       "extractionState": "manual"
     },
+    "Separate extensions with commas, for example pdf, png.": {},
+    "Shake sensitivity": {},
+    "Shelf": {},
+    "Shelf Near Pointer": {},
+    "Shelf Privacy": {},
     "Shelf gestures": {
       "extractionState": "manual"
     },
@@ -109,12 +210,26 @@
     "Show Shelf Details": {
       "extractionState": "manual"
     },
+    "Show Shelf:": {},
     "Show near pointer during drag": {
       "extractionState": "manual"
     },
+    "Show near screen edge": {},
+    "Show when a drag starts": {},
+    "Show when shaking while dragging": {},
+    "Show while holding Fn": {},
+    "Side Shelf": {},
+    "Skip automatic shelf activation when a drag starts in these apps.": {},
+    "Sort by": {},
+    "Sort shelf": {},
+    "Starts the app automatically when you log into your Mac so it's always ready.": {},
+    "System": {},
+    "Take a screenshot with Shift-Command-4 to test this folder.": {},
+    "Temporary imports, ZIPs, and transfer copies can stay on disk for at least 24 hours after the last use. Files you explicitly keep in Plupo are stored separately and stay on disk until you delete them.": {},
     "The installer could not open “%@”.": {
       "extractionState": "manual"
     },
+    "The original is in the Trash.": {},
     "The restore shortcut is unavailable. Choose a different one.": {
       "extractionState": "manual"
     },
@@ -127,6 +242,16 @@
     "Toggle Shelf": {
       "extractionState": "manual"
     },
+    "Unlock": {},
+    "Unlock item. Option-click to unlock all items.": {},
+    "Unpin": {},
+    "Up to 30 entries are kept in memory until you quit. Items marked private and copies from excluded apps are skipped when the source can be identified.": {},
+    "Updates": {},
+    "Wait before adding a batch of new files to the shelf.": {},
+    "When both shelves use the same trigger, the shelf near the pointer takes priority.": {},
+    "X": {},
+    "Y": {},
+    "pt": {},
     "shortcuts.gesture.copy.keys": {
       "extractionState": "manual",
       "localizations": {
