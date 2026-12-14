@@ -19,6 +19,9 @@
     "Copy files": {
       "extractionState": "manual"
     },
+    "Could not open the Quick Action installer": {
+      "extractionState": "manual"
+    },
     "Custom": {
       "extractionState": "manual"
     },
@@ -35,6 +38,9 @@
       "extractionState": "manual"
     },
     "Hold F5": {
+      "extractionState": "manual"
+    },
+    "Install Mail Attachments Quick Action…": {
       "extractionState": "manual"
     },
     "Keep items on shelf": {
@@ -101,6 +107,9 @@
       "extractionState": "manual"
     },
     "Show near pointer during drag": {
+      "extractionState": "manual"
+    },
+    "The installer could not open “%@”.": {
       "extractionState": "manual"
     },
     "The restore shortcut is unavailable. Choose a different one.": {

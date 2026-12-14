@@ -130,6 +130,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         menu.addItem(NSMenuItem(title: "Remember Shelf Between Launches", action: #selector(toggleSavedShelf), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "Saved Shelf Recovery…", action: #selector(showSavedShelfRecovery), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: "Install Finder Quick Action…", action: #selector(installFinderQuickAction), keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: String(localized: "Install Mail Attachments Quick Action…"),
+                                action: #selector(installMailAttachmentsQuickAction), keyEquivalent: ""))
         menu.addItem(NSMenuItem.separator())
         menu.addItem(NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: ""))
         addShortcutItem(.preferences)
@@ -254,21 +256,29 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     @objc func installFinderQuickAction() {
-        guard let workflow = Bundle.main.url(forResource: "Add to Plupo", withExtension: "workflow"),
+        installQuickAction(named: "Add to Plupo")
+    }
+
+    @objc func installMailAttachmentsQuickAction() {
+        installQuickAction(named: "Add Mail Attachments to Plupo")
+    }
+
+    private func installQuickAction(named name: String) {
+        guard let workflow = Bundle.main.url(forResource: name, withExtension: "workflow"),
               let installer = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.AutomatorInstaller") else {
-            showQuickActionInstallError()
+            showQuickActionInstallError(name: name)
             return
         }
         NSWorkspace.shared.open([workflow], withApplicationAt: installer, configuration: .init()) { _, error in
             guard error != nil else { return }
-            Task { @MainActor in self.showQuickActionInstallError() }
+            Task { @MainActor in self.showQuickActionInstallError(name: name) }
         }
     }
 
-    private func showQuickActionInstallError() {
+    private func showQuickActionInstallError(name: String) {
         let alert = NSAlert()
-        alert.messageText = "Could not open the Finder Quick Action installer"
-        alert.informativeText = "You can still add selected files from Finder using Share → Add to Plupo."
+        alert.messageText = String(localized: "Could not open the Quick Action installer")
+        alert.informativeText = String(localized: "The installer could not open “\(name)”.")
         alert.runModal()
     }
 
