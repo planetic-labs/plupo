@@ -38,11 +38,12 @@ struct WindowRegressionTests {
         preferences.showBehavior = .always
         try await settle()
         expect(panel.alphaValue == 1, "Always Visible must apply to a hidden shelf immediately")
-        expect(panel.frame.width == 64, "An empty shelf must open at its compact width")
+        expect(panel.frame.width == 150, "An empty shelf must open at its standard width")
         expect(manager.shelfViewModel.handleDroppedProviders([NSItemProvider(object: "width test" as NSString)]),
                "The shelf must accept the test drop")
-        try await waitForWindow { panel.frame.width == 150 }
-        expect(panel.frame.width == 150, "Adding the first item must expand the shelf")
+        try await waitForWindow { manager.shelfViewModel.items.count == 1 }
+        expect(manager.shelfViewModel.items.count == 1 && panel.frame.width == 150,
+               "Adding the first item must keep the standard width")
         manager.minimizeShelf()
         try await settle()
         expect(panel.frame.width == 22 && panel.alphaValue == 1 && manager.shelfViewModel.items.count == 1,
@@ -51,8 +52,9 @@ struct WindowRegressionTests {
         try await settle()
         expect(panel.frame.width == 150 && panel.alphaValue == 1, "Expanding the handle must reopen the shelf")
         manager.shelfViewModel.clearAll()
-        try await waitForWindow { panel.frame.width == 64 }
-        expect(panel.frame.width == 64, "Removing the last item must restore the compact width")
+        try await settle()
+        expect(manager.shelfViewModel.items.isEmpty && panel.frame.width == 150,
+               "Removing the last item must keep the standard width")
         preferences.showBehavior = .dragStarts
         manager.showShelfWindow()
         manager.dragDidEnd() // Schedule hiding an empty shelf.
