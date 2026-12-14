@@ -347,6 +347,11 @@ class WindowManager: NSObject {
         updateShelfPosition()
     }
 
+    func toggleShelfDetails() {
+        shelfViewModel.showsShelfDetails.toggle()
+        updateShelfPosition()
+    }
+
     func moveShelfWithPointer() {
         guard let panel = shelfPanel, !isAnimating else { return }
         let pointer = NSEvent.mouseLocation
@@ -404,8 +409,12 @@ class WindowManager: NSObject {
 
     private func getTargetFrame(for screen: NSScreen, isVisibleState: Bool, collapsed: Bool = false) -> NSRect {
         let prefs = preferences
-        return ShelfGeometry.sideFrame(in: screen.visibleFrame, position: prefs.position,
-                                       size: CGSize(width: windowWidth, height: windowHeight),
+        let area = screen.visibleFrame
+        let size = shelfViewModel.showsShelfDetails
+            ? CGSize(width: min(390, max(1, area.width - 16)),
+                     height: min(520, max(1, area.height - 40)))
+            : CGSize(width: windowWidth, height: windowHeight)
+        return ShelfGeometry.sideFrame(in: area, position: prefs.position, size: size,
                                        offset: prefs.shelfVerticalOffset, legacyAlignment: prefs.legacyAlignment,
                                        visible: isVisibleState, collapsed: collapsed)
     }

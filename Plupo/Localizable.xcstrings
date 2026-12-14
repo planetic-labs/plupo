@@ -73,6 +73,9 @@
     "Restore Menu Defaults": {
       "extractionState": "manual"
     },
+    "Return to Compact Shelf": {
+      "extractionState": "manual"
+    },
     "Select multiple cards": {
       "extractionState": "manual"
     },
@@ -83,6 +86,9 @@
       "extractionState": "manual"
     },
     "Shortcuts": {
+      "extractionState": "manual"
+    },
+    "Show Shelf Details": {
       "extractionState": "manual"
     },
     "Show near pointer during drag": {

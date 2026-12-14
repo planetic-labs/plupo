@@ -52,7 +52,7 @@ struct ShelfView: View {
                         placeholderView
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     } else {
-                        ScrollView(.vertical, showsIndicators: false) {
+                        ScrollView(.vertical, showsIndicators: viewModel.showsShelfDetails) {
                             ScrollViewReader { proxy in
                                 LazyVStack(spacing: 8) {
                                     ForEach(viewModel.displayRows(sortedBy: prefs.shelfSortOrder)) { row in
@@ -188,6 +188,22 @@ struct ShelfView: View {
                     .onEnded { _ in WindowManager.shared.finishMovingShelf() })
                 .help("Drag to move the shelf")
 
+            if !viewModel.items.isEmpty || viewModel.showsShelfDetails {
+                let title = viewModel.showsShelfDetails
+                    ? String(localized: "Return to Compact Shelf")
+                    : String(localized: "Show Shelf Details")
+                Button {
+                    WindowManager.shared.toggleShelfDetails()
+                } label: {
+                    headerIcon(viewModel.showsShelfDetails
+                               ? "arrow.down.right.and.arrow.up.left"
+                               : "arrow.up.left.and.arrow.down.right")
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(verbatim: title))
+                .help(Text(verbatim: title))
+            }
+
             // Clear All Button
             if !viewModel.items.isEmpty {
                 Menu {
@@ -197,9 +213,7 @@ struct ShelfView: View {
                         }
                     }
                 } label: {
-                    Image(systemName: "arrow.up.arrow.down")
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
+                    headerIcon("arrow.up.arrow.down", pointSize: 10)
                 }
                 .menuStyle(.borderlessButton)
                 .menuIndicator(.hidden)
@@ -212,9 +226,7 @@ struct ShelfView: View {
                         viewModel.clearAll()
                     }
                 }) {
-                    Image(systemName: "trash")
-                        .font(.system(size: 11))
-                        .foregroundColor(.secondary)
+                    headerIcon("trash")
                 }
                 .buttonStyle(.plain)
                 .help("Clear all unlocked items")
@@ -222,6 +234,17 @@ struct ShelfView: View {
         }
     }
     
+    private func headerIcon(_ name: String, pointSize: CGFloat = 11) -> Image {
+        let configuration = NSImage.SymbolConfiguration(pointSize: pointSize, weight: .regular)
+            .applying(NSImage.SymbolConfiguration(paletteColors: [.secondaryLabelColor]))
+        // The native menu button can override the label's SwiftUI font and tint.
+        if let symbol = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
+            .withSymbolConfiguration(configuration) {
+            return Image(nsImage: symbol).renderingMode(.original)
+        }
+        return Image(systemName: name)
+    }
+
     // Footer View
     private var footerView: some View {
         HStack {

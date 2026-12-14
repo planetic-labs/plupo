@@ -106,6 +106,7 @@ class ShelfViewModel: ObservableObject {
 
     @Published private(set) var expandedStacks = Set<UUID>()
     @Published var isCollapsed = false
+    @Published var showsShelfDetails = false
 
     func toggleStack(_ id: UUID) {
         guard stacksByID[id] != nil else { return }

@@ -28,8 +28,9 @@ struct ShelfItemView: View {
                 Text(item.title)
                     .font(.system(size: 11, weight: .medium, design: .rounded))
                     .foregroundColor(.primary)
-                    .lineLimit(1)
-                
+                    .lineLimit(viewModel.showsShelfDetails ? 2 : 1)
+                    .help(item.title)
+
                 Text(item.isInTrash ? "Original in Trash" : item.subtitle)
                     .font(.system(size: 9, weight: .regular, design: .rounded))
                     .foregroundColor(.secondary)
@@ -50,7 +51,7 @@ struct ShelfItemView: View {
             }
         }
         .padding(6)
-        .frame(height: cardHeight)
+        .frame(height: viewModel.showsShelfDetails ? max(cardHeight, 54) : cardHeight)
         .background(
             RoundedRectangle(cornerRadius: 10)
                 .fill(Color(NSColor.windowBackgroundColor).opacity(0.4))

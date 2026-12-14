@@ -13,6 +13,7 @@
 - **Collect email and color on the shelf.** Import supported Mail message files and copy recognized colors as HEX, RGB, or HSL.
 - **Run user actions on a selection.** Send shelf items to executable shell scripts or Automator workflows from the card or stack menu.
 - **Process images from the shelf.** Resize, convert, compress, remove metadata, combine images, or create a PDF from the Image Actions menu. Results appear as new cards.
+- **Expand the shelf for a closer look.** Open a wider view to read long filenames and review more items, then return to the compact shelf.
 
 ## 0.1.13
 
