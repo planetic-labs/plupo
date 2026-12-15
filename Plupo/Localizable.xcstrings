@@ -1,14 +1,748 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "" : {
-      "shouldTranslate" : false
+    "actions.folder.instructions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create this folder in Finder, then put your actions inside it.\n\n%@"
+          }
+        }
+      }
     },
-    "%@ (Default)" : {
-      "comment" : "Name of the default application in Open With."
+    "actions.folder.open" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Scripts Folder…"
+          }
+        }
+      }
     },
-    "%lld characters" : {
-      "comment" : "Length of a text card.",
+    "actions.folder.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the Scripts Folder in Finder"
+          }
+        }
+      }
+    },
+    "actions.run.error" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not run %1$@. %2$@"
+          }
+        }
+      }
+    },
+    "actions.run.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run User Action"
+          }
+        }
+      }
+    },
+    "app.name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plupo"
+          }
+        }
+      }
+    },
+    "archive.create" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create ZIP"
+          }
+        }
+      }
+    },
+    "archive.createError" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not create ZIP"
+          }
+        }
+      }
+    },
+    "clipboard.add" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add from Clipboard"
+          }
+        }
+      }
+    },
+    "clipboard.copyAgain" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Again"
+          }
+        }
+      }
+    },
+    "clipboard.empty.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy a file, link, image, or plain text and try again."
+          }
+        }
+      }
+    },
+    "clipboard.empty.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No supported items in the clipboard"
+          }
+        }
+      }
+    },
+    "clipboard.entry" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clipboard item"
+          }
+        }
+      }
+    },
+    "clipboard.history.clear" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear Clipboard History"
+          }
+        }
+      }
+    },
+    "clipboard.history.empty" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No clipboard entries"
+          }
+        }
+      }
+    },
+    "clipboard.history.enableHint" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enable in Preferences → General"
+          }
+        }
+      }
+    },
+    "clipboard.history.exclusionsHelp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Common password managers are excluded by default."
+          }
+        }
+      }
+    },
+    "clipboard.history.record" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Record clipboard history"
+          }
+        }
+      }
+    },
+    "clipboard.history.retention" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Up to 30 entries are kept in memory until you quit. Items marked private and copies from excluded apps are skipped when the source can be identified."
+          }
+        }
+      }
+    },
+    "clipboard.history.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clipboard History"
+          }
+        }
+      }
+    },
+    "clipboard.image" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clipboard image"
+          }
+        }
+      }
+    },
+    "clipboard.pin" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pin"
+          }
+        }
+      }
+    },
+    "clipboard.pinned" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinned · %@"
+          }
+        }
+      }
+    },
+    "clipboard.unpin" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unpin"
+          }
+        }
+      }
+    },
+    "color.copy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Color"
+          }
+        }
+      }
+    },
+    "common.cancel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        }
+      }
+    },
+    "common.close" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        }
+      }
+    },
+    "common.copy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy"
+          }
+        }
+      }
+    },
+    "common.done" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        }
+      }
+    },
+    "common.move" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move"
+          }
+        }
+      }
+    },
+    "common.off" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
+    "common.open" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open"
+          }
+        }
+      }
+    },
+    "common.retry" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retry"
+          }
+        }
+      }
+    },
+    "export.failedCount" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export failed: %lld"
+          }
+        }
+      }
+    },
+    "export.inaccessibleCount" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inaccessible: %lld"
+          }
+        }
+      }
+    },
+    "export.item.failure" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not prepare this item (%@)."
+          }
+        }
+      }
+    },
+    "export.items.partialFailure" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not prepare %lld of %lld items (%@). Select the available items and try again."
+          }
+        }
+      }
+    },
+    "export.unsupportedCount" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unsupported: %lld"
+          }
+        }
+      }
+    },
+    "files.authorize.destination" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow Access to the Transfer Folder"
+          }
+        }
+      }
+    },
+    "files.authorize.prompt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select the folder to grant access for this operation."
+          }
+        }
+      }
+    },
+    "files.authorize.source" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow Access to the File’s Folder"
+          }
+        }
+      }
+    },
+    "files.copy.partialFailure" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some files couldn’t be copied"
+          }
+        }
+      }
+    },
+    "files.copy.preparing" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparing copy…"
+          }
+        }
+      }
+    },
+    "files.copy.progress" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copying %1$lld of %2$lld · %3$@"
+          }
+        }
+      }
+    },
+    "files.copyPath" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Path"
+          }
+        }
+      }
+    },
+    "files.copyTo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy to"
+          }
+        }
+      }
+    },
+    "files.keep" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep Between Launches"
+          }
+        }
+      }
+    },
+    "files.local" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Local File"
+          }
+        }
+      }
+    },
+    "files.managed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved in Plupo"
+          }
+        }
+      }
+    },
+    "files.move.partialFailure" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some files couldn’t be moved"
+          }
+        }
+      }
+    },
+    "files.move.preparing" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparing move…"
+          }
+        }
+      }
+    },
+    "files.move.progress" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moving %1$lld of %2$lld · %3$@"
+          }
+        }
+      }
+    },
+    "files.move.unresolved" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plupo could not locate some moved files. Use Reconnect File… to find them."
+          }
+        }
+      }
+    },
+    "files.moveTo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move to"
+          }
+        }
+      }
+    },
+    "files.open.error" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not open %@"
+          }
+        }
+      }
+    },
+    "files.openWith.default" : {
+      "comment" : "Name of the default application in Open With.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (Default)"
+          }
+        }
+      }
+    },
+    "files.openWith.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open With"
+          }
+        }
+      }
+    },
+    "files.reconnect.action" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnect File…"
+          }
+        }
+      }
+    },
+    "files.reconnect.confirm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnect"
+          }
+        }
+      }
+    },
+    "files.reconnect.error" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not reconnect the file"
+          }
+        }
+      }
+    },
+    "files.reconnect.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnect the original drive and try again, or choose the file to attach to this card."
+          }
+        }
+      }
+    },
+    "files.reconnect.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnect File"
+          }
+        }
+      }
+    },
+    "files.rename.action" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rename…"
+          }
+        }
+      }
+    },
+    "files.rename.confirm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rename"
+          }
+        }
+      }
+    },
+    "files.rename.error" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not rename the file"
+          }
+        }
+      }
+    },
+    "files.rename.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rename File"
+          }
+        }
+      }
+    },
+    "files.reveal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show in Finder"
+          }
+        }
+      }
+    },
+    "files.saveAs" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save As…"
+          }
+        }
+      }
+    },
+    "files.temporary.archive" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temporary ZIP"
+          }
+        }
+      }
+    },
+    "files.temporary.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plupo can clean up temporary copies 24 hours after the last use. Save a copy to keep the file."
+          }
+        }
+      }
+    },
+    "files.temporary.imported" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temporary import"
+          }
+        }
+      }
+    },
+    "files.transfer.finishing" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finishing current file…"
+          }
+        }
+      }
+    },
+    "files.trash.action" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move Originals to Trash…"
+          }
+        }
+      }
+    },
+    "files.trash.confirm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move to Trash"
+          }
+        }
+      }
+    },
+    "files.trash.confirmMany" : {
       "localizations" : {
         "en" : {
           "variations" : {
@@ -16,13 +750,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld character"
+                  "value" : "Move %lld original to Trash?"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld characters"
+                  "value" : "Move %lld originals to Trash?"
                 }
               }
             }
@@ -30,8 +764,217 @@
         }
       }
     },
-    "%lld files" : {
-      "comment" : "Number of files in a stack.",
+    "files.trash.confirmOne" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move the original to Trash?"
+          }
+        }
+      }
+    },
+    "files.trash.error" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not move to Trash: %@"
+          }
+        }
+      }
+    },
+    "files.trash.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The original is in the Trash."
+          }
+        }
+      }
+    },
+    "files.trash.progress" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moving originals to Trash…"
+          }
+        }
+      }
+    },
+    "files.trash.status" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Original in Trash"
+          }
+        }
+      }
+    },
+    "files.unavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File unavailable"
+          }
+        }
+      }
+    },
+    "files.unavailableName" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unavailable File"
+          }
+        }
+      }
+    },
+    "images.actions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image Actions"
+          }
+        }
+      }
+    },
+    "images.combine.action" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Combine Images…"
+          }
+        }
+      }
+    },
+    "images.combine.horizontal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left to Right"
+          }
+        }
+      }
+    },
+    "images.combine.prompt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose how to arrange images in shelf order."
+          }
+        }
+      }
+    },
+    "images.combine.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Combine Images"
+          }
+        }
+      }
+    },
+    "images.combine.vertical" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Top to Bottom"
+          }
+        }
+      }
+    },
+    "images.compress.action" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compress as JPEG…"
+          }
+        }
+      }
+    },
+    "images.compress.prompt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter JPEG quality from 1 to 100. Lower values favor smaller files. Transparent areas become white."
+          }
+        }
+      }
+    },
+    "images.compress.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compress Images"
+          }
+        }
+      }
+    },
+    "images.convert.action" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Convert Format…"
+          }
+        }
+      }
+    },
+    "images.convert.prompt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose an output format."
+          }
+        }
+      }
+    },
+    "images.convert.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Convert Images"
+          }
+        }
+      }
+    },
+    "images.createCopy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create Copy"
+          }
+        }
+      }
+    },
+    "images.error.allocate" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not allocate the combined image."
+          }
+        }
+      }
+    },
+    "images.error.batch" : {
       "localizations" : {
         "en" : {
           "variations" : {
@@ -39,13 +982,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld file"
+                  "value" : "Could not process %lld image.\n%@"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld files"
+                  "value" : "Could not process %lld images.\n%@"
                 }
               }
             }
@@ -53,7 +996,1938 @@
         }
       }
     },
-    "%lld items" : {
+    "images.error.batchSize" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The output batch size limit was reached."
+          }
+        }
+      }
+    },
+    "images.error.combine" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not combine the images."
+          }
+        }
+      }
+    },
+    "images.error.combinedSize" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The combined image is too large."
+          }
+        }
+      }
+    },
+    "images.error.decode" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not decode the image."
+          }
+        }
+      }
+    },
+    "images.error.encode" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not encode the image."
+          }
+        }
+      }
+    },
+    "images.error.format" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The selected format is unavailable."
+          }
+        }
+      }
+    },
+    "images.error.input" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The original is unavailable or exceeds the image input limit."
+          }
+        }
+      }
+    },
+    "images.error.invalid" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use a readable, single-frame image within the size limit."
+          }
+        }
+      }
+    },
+    "images.error.operation" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid image operation."
+          }
+        }
+      }
+    },
+    "images.error.outputSize" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The output exceeds the size limit."
+          }
+        }
+      }
+    },
+    "images.error.pdf" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not create the PDF."
+          }
+        }
+      }
+    },
+    "images.error.pdfSize" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The PDF is too large."
+          }
+        }
+      }
+    },
+    "images.error.save" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not save the result."
+          }
+        }
+      }
+    },
+    "images.metadata.remove" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove Metadata"
+          }
+        }
+      }
+    },
+    "images.pdf.create" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create PDF"
+          }
+        }
+      }
+    },
+    "images.resize.action" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resize…"
+          }
+        }
+      }
+    },
+    "images.resize.prompt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter the maximum length of the longest side in pixels (1–16384). Images keep their proportions."
+          }
+        }
+      }
+    },
+    "images.resize.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resize Images"
+          }
+        }
+      }
+    },
+    "images.selection.limit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select between 1 and %lld images."
+          }
+        }
+      }
+    },
+    "import.busy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wait for the current import to finish."
+          }
+        }
+      }
+    },
+    "import.clipboard.description" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Put the current clipboard contents onto the Plupo shelf."
+          }
+        }
+      }
+    },
+    "import.clipboard.success" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added clipboard contents to Plupo."
+          }
+        }
+      }
+    },
+    "import.clipboard.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Clipboard to Plupo"
+          }
+        }
+      }
+    },
+    "import.files.description" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Put files from a previous Shortcuts action onto the Plupo shelf."
+          }
+        }
+      }
+    },
+    "import.files.parameter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files"
+          }
+        }
+      }
+    },
+    "import.files.partialSuccess" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added %1$lld of %2$lld files to Plupo."
+          }
+        }
+      },
+      "comment" : "First number is the number of files added. Second number is the total selected."
+    },
+    "import.files.success" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Added %lld file to Plupo."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Added %lld files to Plupo."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "import.files.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Files to Plupo"
+          }
+        }
+      }
+    },
+    "import.items.partialFailure" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Items that could not be imported: %lld of %lld. Check the format, size, and loading time."
+          }
+        }
+      }
+    },
+    "import.items.unsupported" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Could not import %lld item. No supported data was available."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Could not import %lld items. No supported data was available."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "integrations.alfred.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send selected files and folders from Alfred to the Plupo shelf."
+          }
+        }
+      }
+    },
+    "integrations.alfred.install" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install Alfred Workflow…"
+          }
+        }
+      }
+    },
+    "integrations.alfred.openError" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could Not Open the Alfred Workflow"
+          }
+        }
+      }
+    },
+    "integrations.alfred.required" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alfred Is Required"
+          }
+        }
+      }
+    },
+    "integrations.alfred.requirements" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install Alfred with Powerpack, then choose Install Alfred Workflow again."
+          }
+        }
+      }
+    },
+    "integrations.alfred.retry" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Alfred and try installing the workflow again."
+          }
+        }
+      }
+    },
+    "integrations.finder.install" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install Finder Quick Action…"
+          }
+        }
+      }
+    },
+    "integrations.mail.install" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install Mail Attachments Quick Action…"
+          }
+        }
+      }
+    },
+    "integrations.pdf.alternative" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can also open Print → PDF → Edit Menu…, click +, and select Plupo in Applications."
+          }
+        }
+      }
+    },
+    "integrations.pdf.chooseFolder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select the PDF Services Folder"
+          }
+        }
+      }
+    },
+    "integrations.pdf.confirm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to PDF Menu"
+          }
+        }
+      }
+    },
+    "integrations.pdf.folderHelp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select the PDF Services folder. If it’s missing, create it inside Library using New Folder."
+          }
+        }
+      }
+    },
+    "integrations.pdf.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send documents to the Plupo shelf from the PDF menu in the system Print dialog."
+          }
+        }
+      }
+    },
+    "integrations.pdf.importError" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not import print PDF: %@"
+          }
+        }
+      }
+    },
+    "integrations.pdf.install" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Plupo to the PDF Menu…"
+          }
+        }
+      }
+    },
+    "integrations.pdf.installError" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could Not Add Plupo to the PDF Menu"
+          }
+        }
+      }
+    },
+    "integrations.pdf.setup" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Set Up PDF Import"
+          }
+        }
+      }
+    },
+    "integrations.pdf.success" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plupo Added to the PDF Menu"
+          }
+        }
+      }
+    },
+    "integrations.pdf.successHelp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In the system Print dialog, choose PDF → Add PDF to Plupo to put the document on your shelf."
+          }
+        }
+      }
+    },
+    "integrations.quickAction.error" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The installer could not open “%@”."
+          }
+        }
+      }
+    },
+    "integrations.quickAction.installError" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not open the Quick Action installer"
+          }
+        }
+      }
+    },
+    "links.copyAddress" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Address"
+          }
+        }
+      }
+    },
+    "links.noHandler" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No application can open this address"
+          }
+        }
+      }
+    },
+    "links.open" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Link"
+          }
+        }
+      }
+    },
+    "links.openConfirm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open this address in %@?"
+          }
+        }
+      }
+    },
+    "links.openExternal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Link…"
+          }
+        }
+      }
+    },
+    "monitoring.access.restore" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the folder again to restore access."
+          }
+        }
+      }
+    },
+    "monitoring.change" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change…"
+          }
+        }
+      }
+    },
+    "monitoring.chooseFolder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Folder…"
+          }
+        }
+      }
+    },
+    "monitoring.delay" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import delay: %@"
+          }
+        }
+      }
+    },
+    "monitoring.delay.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wait before adding a batch of new files to the shelf."
+          }
+        }
+      }
+    },
+    "monitoring.error.access" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plupo lost access to the selected folder. Choose it again."
+          }
+        }
+      }
+    },
+    "monitoring.error.read" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plupo could not read the selected folder. Choose it again."
+          }
+        }
+      }
+    },
+    "monitoring.error.save" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plupo could not save access to that folder. Choose it again."
+          }
+        }
+      }
+    },
+    "monitoring.extensions.all" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All files"
+          }
+        }
+      }
+    },
+    "monitoring.extensions.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Separate extensions with commas, for example pdf, png."
+          }
+        }
+      }
+    },
+    "monitoring.extensions.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File Extensions"
+          }
+        }
+      }
+    },
+    "monitoring.folder.add" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Folder…"
+          }
+        }
+      }
+    },
+    "monitoring.folder.change" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change Folder…"
+          }
+        }
+      }
+    },
+    "monitoring.folder.choose" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a Folder to Monitor"
+          }
+        }
+      }
+    },
+    "monitoring.folder.confirm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monitor Folder"
+          }
+        }
+      }
+    },
+    "monitoring.folder.duplicate" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That folder is already configured."
+          }
+        }
+      }
+    },
+    "monitoring.folder.remove" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove monitored folder"
+          }
+        }
+      }
+    },
+    "monitoring.folder.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder Monitoring"
+          }
+        }
+      }
+    },
+    "monitoring.folder.unavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unavailable Folder"
+          }
+        }
+      }
+    },
+    "monitoring.screenshots.choose" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the Folder Where macOS Saves Screenshots"
+          }
+        }
+      }
+    },
+    "monitoring.screenshots.copy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy new screenshots to the clipboard"
+          }
+        }
+      }
+    },
+    "monitoring.screenshots.detected" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screenshot added to the shelf."
+          }
+        }
+      }
+    },
+    "monitoring.screenshots.enabled" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add new screenshots to the shelf"
+          }
+        }
+      }
+    },
+    "monitoring.screenshots.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the folder where macOS saves screenshots."
+          }
+        }
+      }
+    },
+    "monitoring.screenshots.test" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Take a screenshot with Shift-Command-4 to test this folder."
+          }
+        }
+      }
+    },
+    "monitoring.screenshots.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screenshots"
+          }
+        }
+      }
+    },
+    "monitoring.stack.enabled" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep all arrivals in one stack"
+          }
+        }
+      }
+    },
+    "persistence.attention" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plupo: Saved Shelf Needs Attention"
+          }
+        }
+      }
+    },
+    "persistence.error.cleanup" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not remove temporary shelf data. %@"
+          }
+        }
+      }
+    },
+    "persistence.error.permissions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not restrict access to the saved shelf. %@"
+          }
+        }
+      }
+    },
+    "persistence.error.read" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The saved shelf could not be read. Saving is paused. Use Saved Shelf Recovery in the menu bar."
+          }
+        }
+      }
+    },
+    "persistence.error.remove" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not remove the saved shelf"
+          }
+        }
+      }
+    },
+    "persistence.error.save" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not save the shelf. %@"
+          }
+        }
+      }
+    },
+    "persistence.keepSnapshot" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep Saved Shelf"
+          }
+        }
+      }
+    },
+    "persistence.recovery.action" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved Shelf Recovery…"
+          }
+        }
+      }
+    },
+    "persistence.recovery.error" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shelf recovery needs attention"
+          }
+        }
+      }
+    },
+    "persistence.recovery.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can locate the saved shelf or retry saving."
+          }
+        }
+      }
+    },
+    "persistence.recovery.instructions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The original snapshot is still in place. If you have a compatible copy, locate the snapshot in Finder, replace it, then choose Retry."
+          }
+        }
+      }
+    },
+    "persistence.recovery.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved Shelf Recovery"
+          }
+        }
+      }
+    },
+    "persistence.remember" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remember Shelf Between Launches"
+          }
+        }
+      }
+    },
+    "persistence.removeSnapshot" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove Saved Shelf"
+          }
+        }
+      }
+    },
+    "persistence.removeUnreadable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove the unreadable saved shelf?"
+          }
+        }
+      }
+    },
+    "persistence.removeUnreadableHelp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turning off shelf saving deletes the saved snapshot. Use Saved Shelf Recovery to locate it first."
+          }
+        }
+      }
+    },
+    "persistence.stillEnabled" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shelf saving is still enabled."
+          }
+        }
+      }
+    },
+    "preview.error.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not preview this item"
+          }
+        }
+      }
+    },
+    "preview.error.unavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file may no longer be available."
+          }
+        }
+      }
+    },
+    "preview.quickLook" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quick Look"
+          }
+        }
+      }
+    },
+    "privacy.clipboard.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copying and automatic screenshot copying write to the system clipboard. Clearing saved data leaves the clipboard intact."
+          }
+        }
+      }
+    },
+    "privacy.delete.action" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete Saved Shelf…"
+          }
+        }
+      }
+    },
+    "privacy.delete.confirm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete Saved Shelf"
+          }
+        }
+      }
+    },
+    "privacy.delete.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Current cards stay available until you quit. This deletes the saved snapshot from Plupo’s storage."
+          }
+        }
+      }
+    },
+    "privacy.delete.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete the saved shelf and turn off restoration?"
+          }
+        }
+      }
+    },
+    "privacy.destinations.forget" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forget Recent Destination Folders"
+          }
+        }
+      }
+    },
+    "privacy.destinations.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recent Copy To and Move To folders are saved locally as separate bookmarks."
+          }
+        }
+      }
+    },
+    "privacy.files.enabled" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remember file cards between launches"
+          }
+        }
+      }
+    },
+    "privacy.files.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saves names, file bookmarks, and stack membership. File contents stay at their original locations."
+          }
+        }
+      }
+    },
+    "privacy.inline.enabled" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Also save text, web links, and images"
+          }
+        }
+      }
+    },
+    "privacy.inline.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Includes pasted passwords, if present, and imported screenshots. With this off, these cards stay in the current session. A saved screenshot copy can outlive its original file."
+          }
+        }
+      }
+    },
+    "privacy.migration.defer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review Later"
+          }
+        }
+      }
+    },
+    "privacy.migration.description" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An earlier version saved text, web links, images, or screenshots. You can remove these saved copies and keep restoring file cards. You can also review this later in Preferences → General."
+          }
+        }
+      }
+    },
+    "privacy.migration.keep" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep Saving Content"
+          }
+        }
+      }
+    },
+    "privacy.migration.pending" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Earlier saved copies are still on disk. Choose whether to remove them or keep saving this content."
+          }
+        }
+      }
+    },
+    "privacy.migration.remove" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove Saved Copies"
+          }
+        }
+      }
+    },
+    "privacy.migration.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review what Plupo saves"
+          }
+        }
+      }
+    },
+    "privacy.other" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other local data"
+          }
+        }
+      }
+    },
+    "privacy.temporary.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temporary imports, ZIPs, and transfer copies can stay on disk for at least 24 hours after the last use. Files you explicitly keep in Plupo are stored separately and stay on disk until you delete them."
+          }
+        }
+      }
+    },
+    "privacy.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shelf Privacy"
+          }
+        }
+      }
+    },
+    "privacy.undo.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore Last Removed keeps the last removed batch in memory until another removal or quit."
+          }
+        }
+      }
+    },
+    "quit.action" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quit Plupo"
+          }
+        }
+      }
+    },
+    "quit.confirm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quit Anyway"
+          }
+        }
+      }
+    },
+    "quit.saveError" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The latest shelf changes could not be saved"
+          }
+        }
+      }
+    },
+    "quit.stay" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep Plupo Open"
+          }
+        }
+      }
+    },
+    "quit.transfer.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wait for the transfer to finish or cancel the remaining files on the shelf before quitting."
+          }
+        }
+      }
+    },
+    "quit.transfer.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plupo is transferring files"
+          }
+        }
+      }
+    },
+    "settings.cardSize" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Card Size:"
+          }
+        }
+      }
+    },
+    "settings.drag.keep" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep items on shelf after dragging them out"
+          }
+        }
+      }
+    },
+    "settings.drag.retentionHelp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "By default, items are automatically removed from Plupo when you drag them into another application."
+          }
+        }
+      }
+    },
+    "settings.drag.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Items & Dragging"
+          }
+        }
+      }
+    },
+    "settings.exclusions.add" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add App…"
+          }
+        }
+      }
+    },
+    "settings.exclusions.choose" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exclude an App…"
+          }
+        }
+      }
+    },
+    "settings.exclusions.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skip automatic shelf activation when a drag starts in these apps."
+          }
+        }
+      }
+    },
+    "settings.exclusions.remove" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove %@"
+          }
+        }
+      }
+    },
+    "settings.exclusions.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Excluded Apps"
+          }
+        }
+      }
+    },
+    "settings.login.allow" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow in System Settings…"
+          }
+        }
+      }
+    },
+    "settings.login.enabled" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Launch Plupo at login"
+          }
+        }
+      }
+    },
+    "settings.login.error" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not update launch at login. Install a signed copy of Plupo in Applications and try again."
+          }
+        }
+      }
+    },
+    "settings.login.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starts the app automatically when you log into your Mac so it's always ready."
+          }
+        }
+      }
+    },
+    "settings.menu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preferences…"
+          }
+        }
+      }
+    },
+    "settings.notch.enabled" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drop files near the camera notch"
+          }
+        }
+      }
+    },
+    "settings.notch.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On MacBooks with a notch, drag files to the strip just below the camera."
+          }
+        }
+      }
+    },
+    "settings.open" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Preferences"
+          }
+        }
+      }
+    },
+    "settings.pointer.offsetHelp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offsets from the pointer to the shelf center. Positive X moves right, positive Y moves down."
+          }
+        }
+      }
+    },
+    "settings.pointer.points" : {
+      "comment" : "Screen layout unit, points.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pt"
+          }
+        }
+      }
+    },
+    "settings.pointer.priority" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When both shelves use the same trigger, the shelf near the pointer takes priority."
+          }
+        }
+      }
+    },
+    "settings.pointer.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shelf Near Pointer"
+          }
+        }
+      }
+    },
+    "settings.pointer.x" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "X"
+          }
+        }
+      }
+    },
+    "settings.pointer.y" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Y"
+          }
+        }
+      }
+    },
+    "settings.shake.sensitivity" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shake sensitivity"
+          }
+        }
+      }
+    },
+    "settings.shelf.dragStart" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show when a drag starts"
+          }
+        }
+      }
+    },
+    "settings.shelf.edge" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Screen Edge:"
+          }
+        }
+      }
+    },
+    "settings.shelf.edgeTrigger" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show near screen edge"
+          }
+        }
+      }
+    },
+    "settings.shelf.holdFn" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show while holding Fn"
+          }
+        }
+      }
+    },
+    "settings.shelf.shake" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show when shaking while dragging"
+          }
+        }
+      }
+    },
+    "settings.shelf.visibility" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Shelf:"
+          }
+        }
+      }
+    },
+    "settings.side.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Side Shelf"
+          }
+        }
+      }
+    },
+    "settings.system" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System"
+          }
+        }
+      }
+    },
+    "settings.tab.general" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "General"
+          }
+        }
+      }
+    },
+    "settings.tab.monitoring" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monitoring"
+          }
+        }
+      }
+    },
+    "settings.tab.shelf" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shelf"
+          }
+        }
+      }
+    },
+    "settings.tab.shortcuts" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shortcuts"
+          }
+        }
+      }
+    },
+    "settings.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plupo Preferences"
+          }
+        }
+      }
+    },
+    "settings.updates.checkOnLaunch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check for updates on launch"
+          }
+        }
+      }
+    },
+    "settings.updates.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sparkle checks for updates when Plupo starts. You choose when to install them."
+          }
+        }
+      }
+    },
+    "settings.updates.preview" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Include preview updates"
+          }
+        }
+      }
+    },
+    "settings.updates.previewHelp" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preview builds may contain bugs. Turn this off to receive only future stable releases."
+          }
+        }
+      }
+    },
+    "settings.updates.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Updates"
+          }
+        }
+      }
+    },
+    "share.add" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to Plupo"
+          }
+        }
+      }
+    },
+    "shelf.accessibility.lock" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lock"
+          }
+        }
+      }
+    },
+    "shelf.accessibility.unlock" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock"
+          }
+        }
+      }
+    },
+    "shelf.action.lock" : {
+      "comment" : "Keep a card on the shelf after dragging it out.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lock Item"
+          }
+        }
+      }
+    },
+    "shelf.action.remove" : {
+      "comment" : "Remove the card from the shelf, keeping the original file.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove"
+          }
+        }
+      }
+    },
+    "shelf.action.unlock" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock Item"
+          }
+        }
+      }
+    },
+    "shelf.clearUnlocked" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear all unlocked items"
+          }
+        }
+      }
+    },
+    "shelf.compact" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Return to Compact Shelf"
+          }
+        }
+      }
+    },
+    "shelf.content.image" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Image"
+          }
+        }
+      }
+    },
+    "shelf.content.link" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link"
+          }
+        }
+      }
+    },
+    "shelf.content.text" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text"
+          }
+        }
+      }
+    },
+    "shelf.details" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Shelf Details"
+          }
+        }
+      }
+    },
+    "shelf.drop.accessibility" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drop onto Plupo"
+          }
+        }
+      }
+    },
+    "shelf.drop.prompt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag items here"
+          }
+        }
+      }
+    },
+    "shelf.expand" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expand Plupo Shelf"
+          }
+        }
+      }
+    },
+    "shelf.iconSize.large" : {
+      "comment" : "Option for IconSize.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Large"
+          }
+        }
+      }
+    },
+    "shelf.iconSize.medium" : {
+      "comment" : "Medium icon size.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medium"
+          }
+        }
+      }
+    },
+    "shelf.iconSize.small" : {
+      "comment" : "Option for IconSize.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Small"
+          }
+        }
+      }
+    },
+    "shelf.itemCount" : {
       "comment" : "Number of cards on the shelf.",
       "localizations" : {
         "en" : {
@@ -76,976 +2950,192 @@
         }
       }
     },
-    "⇧ at drop" : {
-      "extractionState" : "manual"
-    },
-    "⌃⌥Space" : {
-      "extractionState" : "manual"
-    },
-    "⌘-click" : {
-      "extractionState" : "manual"
-    },
-    "Above" : {
-
-    },
-    "Add App…" : {
-
-    },
-    "Add Clipboard to Plupo" : {
-      "extractionState" : "manual"
-    },
-    "Add Files to Plupo" : {
-
-    },
-    "Add Folder…" : {
-
-    },
-    "Add from Clipboard" : {
-      "extractionState" : "manual"
-    },
-    "Add new screenshots to the shelf" : {
-
-    },
-    "Add Plupo to the PDF Menu…" : {
-      "extractionState" : "manual"
-    },
-    "Add to PDF Menu" : {
-      "extractionState" : "manual"
-    },
-    "Add to Plupo" : {
-
-    },
-    "Added %lld files to Plupo." : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Added %lld file to Plupo."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Added %lld files to Plupo."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "Added %lld of %lld files to Plupo." : {
+    "shelf.lock.help" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Added %1$lld of %2$lld files to Plupo."
+            "value" : "Lock item. Option-click to lock all items."
           }
         }
       }
     },
-    "Added clipboard contents to Plupo." : {
-      "extractionState" : "manual"
-    },
-    "Alfred Is Required" : {
-      "extractionState" : "manual"
-    },
-    "All files" : {
-
-    },
-    "Allow Access to the File’s Folder" : {
-
-    },
-    "Allow Access to the Transfer Folder" : {
-
-    },
-    "Allow in System Settings…" : {
-
-    },
-    "Also save text, web links, and images" : {
-
-    },
-    "Always Visible" : {
-
-    },
-    "An earlier version saved text, web links, images, or screenshots. You can remove these saved copies and keep restoring file cards. You can also review this later in Preferences → General." : {
-
-    },
-    "Automatic" : {
-
-    },
-    "Below" : {
-
-    },
-    "By default, items are automatically removed from Plupo when you drag them into another application." : {
-
-    },
-    "Cancel" : {
-      "extractionState" : "manual"
-    },
-    "Card Size:" : {
-
-    },
-    "Change Folder…" : {
-
-    },
-    "Change…" : {
-
-    },
-    "Check for updates on launch" : {
-
-    },
-    "Check for Updates…" : {
-
-    },
-    "Choose a Folder to Monitor" : {
-
-    },
-    "Choose an output format." : {
-
-    },
-    "Choose Folder…" : {
-
-    },
-    "Choose how to arrange images in shelf order." : {
-
-    },
-    "Choose the folder again to restore access." : {
-
-    },
-    "Choose the Folder Where macOS Saves Screenshots" : {
-
-    },
-    "Choose the folder where macOS saves screenshots." : {
-
-    },
-    "Clear all unlocked items" : {
-
-    },
-    "Clear Clipboard History" : {
-
-    },
-    "Clear shortcut" : {
-      "extractionState" : "manual"
-    },
-    "Clipboard History" : {
-
-    },
-    "Clipboard image" : {
-
-    },
-    "Clipboard item" : {
-
-    },
-    "Close" : {
-
-    },
-    "Collapse stack" : {
-
-    },
-    "Collapsed" : {
-
-    },
-    "Combine Images" : {
-
-    },
-    "Combine Images…" : {
-
-    },
-    "Command-click to select multiple items. While dragging originals, hold Command to move or Option to copy." : {
-
-    },
-    "Common password managers are excluded by default." : {
-
-    },
-    "Compress as JPEG…" : {
-
-    },
-    "Compress Images" : {
-
-    },
-    "Convert Format…" : {
-
-    },
-    "Convert Images" : {
-
-    },
-    "Copy" : {
-
-    },
-    "Copy a file, link, image, or plain text and try again." : {
-
-    },
-    "Copy Address" : {
-
-    },
-    "Copy Again" : {
-
-    },
-    "Copy Color" : {
-
-    },
-    "Copy files" : {
-      "extractionState" : "manual"
-    },
-    "Copy new screenshots to the clipboard" : {
-
-    },
-    "Copy Path" : {
-
-    },
-    "Copy to" : {
-
-    },
-    "Copying %lld of %lld · %@" : {
+    "shelf.message.dismiss" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copying %1$lld of %2$lld · %3$@"
+            "value" : "Dismiss message"
           }
         }
       }
     },
-    "Copying and automatic screenshot copying write to the system clipboard. Clearing saved data leaves the clipboard intact." : {
-
-    },
-    "Could Not Add Plupo to the PDF Menu" : {
-      "extractionState" : "manual"
-    },
-    "Could not allocate the combined image." : {
-
-    },
-    "Could not combine the images." : {
-
-    },
-    "Could not create the PDF." : {
-
-    },
-    "Could not create ZIP" : {
-
-    },
-    "Could not decode the image." : {
-
-    },
-    "Could not encode the image." : {
-
-    },
-    "Could not import %lld items. No supported data was available." : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Could not import %lld item. No supported data was available."
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Could not import %lld items. No supported data was available."
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "Could not import print PDF: %@" : {
-      "extractionState" : "manual"
-    },
-    "Could not move to Trash: %@" : {
-
-    },
-    "Could not open %@" : {
-
-    },
-    "Could Not Open the Alfred Workflow" : {
-      "extractionState" : "manual"
-    },
-    "Could not open the Quick Action installer" : {
-      "extractionState" : "manual"
-    },
-    "Could not prepare %lld of %lld items (%@). Select the available items and try again." : {
-
-    },
-    "Could not prepare this item (%@)." : {
-
-    },
-    "Could not preview this item" : {
-
-    },
-    "Could not process %lld images.\n%@" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Could not process %lld image.\n%@"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Could not process %lld images.\n%@"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "Could not reconnect the file" : {
-
-    },
-    "Could not remove temporary shelf data. %@" : {
-
-    },
-    "Could not remove the saved shelf" : {
-
-    },
-    "Could not rename the file" : {
-
-    },
-    "Could not restrict access to the saved shelf. %@" : {
-
-    },
-    "Could not run %@. %@" : {
+    "shelf.minimize" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Could not run %1$@. %2$@"
+            "value" : "Minimize Plupo Shelf"
           }
         }
       }
     },
-    "Could not save the result." : {
-
-    },
-    "Could not save the shelf. %@" : {
-
-    },
-    "Could not update launch at login. Install a signed copy of Plupo in Applications and try again." : {
-
-    },
-    "Create Copy" : {
-
-    },
-    "Create PDF" : {
-
-    },
-    "Create this folder in Finder, then put your actions inside it.\n\n%@" : {
-
-    },
-    "Create ZIP" : {
-
-    },
-    "Current cards stay available until you quit. This deletes the saved snapshot from Plupo’s storage." : {
-
-    },
-    "Custom" : {
-      "extractionState" : "manual"
-    },
-    "Delete Saved Shelf" : {
-
-    },
-    "Delete Saved Shelf…" : {
-
-    },
-    "Delete the saved shelf and turn off restoration?" : {
-
-    },
-    "Dismiss message" : {
-
-    },
-    "Done" : {
-
-    },
-    "Drag items here" : {
-
-    },
-    "Drag the whole stack" : {
-
-    },
-    "Drag to move the shelf" : {
-
-    },
-    "Drop files near the camera notch" : {
-
-    },
-    "Drop onto Plupo" : {
-
-    },
-    "Earlier saved copies are still on disk. Choose whether to remove them or keep saving this content." : {
-
-    },
-    "Enable in Preferences → General" : {
-
-    },
-    "Enter JPEG quality from 1 to 100. Lower values favor smaller files. Transparent areas become white." : {
-
-    },
-    "Enter the maximum length of the longest side in pixels (1–16384). Images keep their proportions." : {
-
-    },
-    "Exclude an App…" : {
-
-    },
-    "Excluded Apps" : {
-
-    },
-    "Expand Plupo Shelf" : {
-
-    },
-    "Expand stack" : {
-
-    },
-    "Expanded" : {
-
-    },
-    "Export failed: %lld" : {
-
-    },
-    "F5 is unavailable. Choose a different restore shortcut." : {
-      "extractionState" : "manual"
-    },
-    "F5 is unavailable. Choose another shortcut." : {
-      "extractionState" : "manual"
-    },
-    "F5 twice" : {
-      "extractionState" : "manual"
-    },
-    "File Extensions" : {
-
-    },
-    "File unavailable" : {
-
-    },
-    "Files" : {
-
-    },
-    "Finishing current file…" : {
-
-    },
-    "Folder Monitoring" : {
-
-    },
-    "Forget Recent Destination Folders" : {
-
-    },
-    "General" : {
-
-    },
-    "Global" : {
-      "extractionState" : "manual"
-    },
-    "High" : {
-      "comment" : "Option for ShakeSensitivity."
-    },
-    "Hold F5" : {
-      "extractionState" : "manual"
-    },
-    "Image" : {
-
-    },
-    "Image Actions" : {
-
-    },
-    "Import delay: %@" : {
-
-    },
-    "In the system Print dialog, choose PDF → Add PDF to Plupo to put the document on your shelf." : {
-      "extractionState" : "manual"
-    },
-    "Inaccessible: %lld" : {
-
-    },
-    "Include preview updates" : {
-
-    },
-    "Includes pasted passwords, if present, and imported screenshots. With this off, these cards stay in the current session. A saved screenshot copy can outlive its original file." : {
-
-    },
-    "Install Alfred with Powerpack, then choose Install Alfred Workflow again." : {
-      "extractionState" : "manual"
-    },
-    "Install Alfred Workflow…" : {
-      "extractionState" : "manual"
-    },
-    "Install Finder Quick Action…" : {
-
-    },
-    "Install Mail Attachments Quick Action…" : {
-      "extractionState" : "manual"
-    },
-    "Invalid image operation." : {
-
-    },
-    "Items & Dragging" : {
-
-    },
-    "Items that could not be imported: %lld of %lld. Check the format, size, and loading time." : {
-
-    },
-    "Keep all arrivals in one stack" : {
-
-    },
-    "Keep Between Launches" : {
-
-    },
-    "Keep items on shelf" : {
-      "extractionState" : "manual"
-    },
-    "Keep items on shelf after dragging them out" : {
-
-    },
-    "Keep Plupo Open" : {
-
-    },
-    "Keep Saved Shelf" : {
-
-    },
-    "Keep Saving Content" : {
-
-    },
-    "Large" : {
-      "comment" : "Option for IconSize."
-    },
-    "Largest First" : {
-      "comment" : "Option for ShelfSortOrder."
-    },
-    "Launch Plupo at login" : {
-
-    },
-    "Left" : {
-      "comment" : "Option for ShelfPosition."
-    },
-    "Left to Right" : {
-
-    },
-    "Link" : {
-
-    },
-    "Local File" : {
-
-    },
-    "Lock" : {
-
-    },
-    "Lock Item" : {
-      "comment" : "Keep a card on the shelf after dragging it out."
-    },
-    "Lock item. Option-click to lock all items." : {
-
-    },
-    "Lock Selected" : {
-
-    },
-    "Low" : {
-      "comment" : "Option for ShakeSensitivity."
-    },
-    "Manual (Menu Bar)" : {
-
-    },
-    "Medium" : {
-      "comment" : "Option for ShakeSensitivity."
-    },
-    "Menu and Preferences" : {
-      "extractionState" : "manual"
-    },
-    "Minimize Plupo Shelf" : {
-
-    },
-    "Monitor Folder" : {
-
-    },
-    "Monitoring" : {
-
-    },
-    "Move" : {
-
-    },
-    "Move %lld originals to Trash?" : {
-      "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Move %lld original to Trash?"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "Move %lld originals to Trash?"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "Move original files" : {
-      "extractionState" : "manual"
-    },
-    "Move Originals to Trash…" : {
-
-    },
-    "Move the original to Trash?" : {
-
-    },
-    "Move to" : {
-
-    },
-    "Move to Trash" : {
-
-    },
-    "Moving %lld of %lld · %@" : {
+    "shelf.move.help" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Moving %1$lld of %2$lld · %3$@"
+            "value" : "Drag to move the shelf"
           }
         }
       }
     },
-    "Moving originals to Trash…" : {
-
-    },
-    "Name" : {
-      "comment" : "Option for ShelfSortOrder."
-    },
-    "Newest First" : {
-      "comment" : "Option for ShelfSortOrder."
-    },
-    "No application can open this address" : {
-
-    },
-    "No clipboard entries" : {
-
-    },
-    "No supported items in the clipboard" : {
-
-    },
-    "Not set" : {
-      "extractionState" : "manual"
-    },
-    "Off" : {
-      "extractionState" : "manual"
-    },
-    "Offsets from the pointer to the shelf center. Positive X moves right, positive Y moves down." : {
-
-    },
-    "OK" : {
-      "extractionState" : "manual"
-    },
-    "Oldest First" : {
-      "comment" : "Option for ShelfSortOrder."
-    },
-    "On MacBooks with a notch, drag files to the strip just below the camera." : {
-
-    },
-    "Open" : {
-
-    },
-    "Open Alfred and try installing the workflow again." : {
-      "extractionState" : "manual"
-    },
-    "Open Link" : {
-
-    },
-    "Open Link…" : {
-
-    },
-    "Open Preferences" : {
-      "extractionState" : "manual"
-    },
-    "Open Scripts Folder…" : {
-
-    },
-    "Open settings" : {
-
-    },
-    "Open the Scripts Folder in Finder" : {
-
-    },
-    "Open this address in %@?" : {
-
-    },
-    "Open With" : {
-
-    },
-    "Option–Shift–A is unavailable. On macOS 15 or later, try Control–Option–A." : {
-      "extractionState" : "manual"
-    },
-    "Original in Trash" : {
-
-    },
-    "Other local data" : {
-
-    },
-    "Pin" : {
-
-    },
-    "Pinned · %@" : {
-
-    },
-    "Plupo" : {
-      "shouldTranslate" : false
-    },
-    "Plupo Added to the PDF Menu" : {
-      "extractionState" : "manual"
-    },
-    "Plupo can clean up temporary copies 24 hours after the last use. Save a copy to keep the file." : {
-
-    },
-    "Plupo could not locate some moved files. Use Reconnect File… to find them." : {
-
-    },
-    "Plupo could not read the selected folder. Choose it again." : {
-
-    },
-    "Plupo could not save access to that folder. Choose it again." : {
-
-    },
-    "Plupo couldn’t start keyboard shortcut handling." : {
-      "extractionState" : "manual"
-    },
-    "Plupo is transferring files" : {
-
-    },
-    "Plupo lost access to the selected folder. Choose it again." : {
-
-    },
-    "Plupo Preferences" : {
-
-    },
-    "Plupo: Saved Shelf Needs Attention" : {
-
-    },
-    "Preferences…" : {
-
-    },
-    "Preparing copy…" : {
-
-    },
-    "Preparing move…" : {
-
-    },
-    "Press a key with Command or Control, or press a function key. Escape cancels." : {
-      "extractionState" : "manual"
-    },
-    "Press a keyboard shortcut" : {
-      "extractionState" : "manual"
-    },
-    "Preview builds may contain bugs. Turn this off to receive only future stable releases." : {
-
-    },
-    "pt" : {
-      "comment" : "Screen layout unit, points."
-    },
-    "Put files from a previous Shortcuts action onto the Plupo shelf." : {
-
-    },
-    "Put the current clipboard contents onto the Plupo shelf." : {
-      "extractionState" : "manual"
-    },
-    "Quick Look" : {
-
-    },
-    "Quit Anyway" : {
-
-    },
-    "Quit Plupo" : {
-      "extractionState" : "manual"
-    },
-    "Recent Copy To and Move To folders are saved locally as separate bookmarks." : {
-
-    },
-    "Reconnect" : {
-
-    },
-    "Reconnect File" : {
-
-    },
-    "Reconnect File…" : {
-
-    },
-    "Reconnect the original drive and try again, or choose the file to attach to this card." : {
-
-    },
-    "Record clipboard history" : {
-
-    },
-    "Remember file cards between launches" : {
-
-    },
-    "Remember Shelf Between Launches" : {
-
-    },
-    "Remove" : {
-      "comment" : "Remove the card from the shelf, keeping the original file."
-    },
-    "Remove %@" : {
-
-    },
-    "Remove item" : {
-
-    },
-    "Remove Metadata" : {
-
-    },
-    "Remove monitored folder" : {
-
-    },
-    "Remove Saved Copies" : {
-
-    },
-    "Remove Saved Shelf" : {
-
-    },
-    "Remove Selected" : {
-
-    },
-    "Remove the unreadable saved shelf?" : {
-
-    },
-    "Rename" : {
-
-    },
-    "Rename File" : {
-
-    },
-    "Rename…" : {
-
-    },
-    "Resize Images" : {
-
-    },
-    "Resize…" : {
-
-    },
-    "Restore Global Defaults" : {
-      "extractionState" : "manual"
-    },
-    "Restore Last Removed" : {
-      "extractionState" : "manual"
-    },
-    "Restore Last Removed keeps the last removed batch in memory until another removal or quit." : {
-
-    },
-    "Restore Menu Defaults" : {
-      "extractionState" : "manual"
-    },
-    "Retry" : {
-
-    },
-    "Return to Compact Shelf" : {
-      "extractionState" : "manual"
-    },
-    "Review Later" : {
-
-    },
-    "Review what Plupo saves" : {
-
-    },
-    "Right" : {
-      "comment" : "Option for ShelfPosition."
-    },
-    "Run User Action" : {
-
-    },
-    "Save As…" : {
-
-    },
-    "Saved in Plupo" : {
-
-    },
-    "Saved Shelf Recovery" : {
-
-    },
-    "Saved Shelf Recovery…" : {
-
-    },
-    "Saves names, file bookmarks, and stack membership. File contents stay at their original locations." : {
-
-    },
-    "Screen Edge:" : {
-
-    },
-    "Screenshot added to the shelf." : {
-
-    },
-    "Screenshots" : {
-
-    },
-    "Select" : {
-
-    },
-    "Select between 1 and %lld images." : {
-
-    },
-    "Select multiple cards" : {
-      "extractionState" : "manual"
-    },
-    "Select the folder to grant access for this operation." : {
-
-    },
-    "Select the PDF Services Folder" : {
-      "extractionState" : "manual"
-    },
-    "Select the PDF Services folder. If it’s missing, create it inside Library using New Folder." : {
-      "extractionState" : "manual"
-    },
-    "Send documents to the Plupo shelf from the PDF menu in the system Print dialog." : {
-      "extractionState" : "manual"
-    },
-    "Send selected files and folders from Alfred to the Plupo shelf." : {
-      "extractionState" : "manual"
-    },
-    "Separate extensions with commas, for example pdf, png." : {
-
-    },
-    "Set Up PDF Import" : {
-      "extractionState" : "manual"
-    },
-    "Shake sensitivity" : {
-
-    },
-    "Share…" : {
-
-    },
-    "Shelf" : {
-
-    },
-    "Shelf gestures" : {
-      "extractionState" : "manual"
-    },
-    "Shelf Near Pointer" : {
-
-    },
-    "Shelf Privacy" : {
-
-    },
-    "Shelf recovery needs attention" : {
-
-    },
-    "Shelf saving is still enabled." : {
-
-    },
-    "shelf.iconSize.medium" : {
-      "comment" : "Medium icon size.",
+    "shelf.position.above" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Above"
+          }
+        }
+      }
+    },
+    "shelf.position.below" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Below"
+          }
+        }
+      }
+    },
+    "shelf.position.left" : {
+      "comment" : "Option for ShelfPosition.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left"
+          }
+        }
+      }
+    },
+    "shelf.position.right" : {
+      "comment" : "Option for ShelfPosition.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right"
+          }
+        }
+      }
+    },
+    "shelf.remove.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove item"
+          }
+        }
+      }
+    },
+    "shelf.restore" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore Last Removed"
+          }
+        }
+      }
+    },
+    "shelf.select" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select"
+          }
+        }
+      }
+    },
+    "shelf.selection.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Command-click to select multiple items. While dragging originals, hold Command to move or Option to copy."
+          }
+        }
+      }
+    },
+    "shelf.selection.lock" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lock Selected"
+          }
+        }
+      }
+    },
+    "shelf.selection.remove" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove Selected"
+          }
+        }
+      }
+    },
+    "shelf.selection.unlock" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock Selected"
+          }
+        }
+      }
+    },
+    "shelf.settings" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open settings"
+          }
+        }
+      }
+    },
+    "shelf.shake.high" : {
+      "comment" : "Option for ShakeSensitivity.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "High"
+          }
+        }
+      }
+    },
+    "shelf.shake.low" : {
+      "comment" : "Option for ShakeSensitivity.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low"
+          }
+        }
+      }
+    },
+    "shelf.shake.medium" : {
+      "comment" : "Option for ShakeSensitivity.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1055,14 +3145,309 @@
         }
       }
     },
-    "Shortcut unavailable: %@." : {
-      "extractionState" : "manual"
+    "shelf.share" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share…"
+          }
+        }
+      }
     },
-    "Shortcuts" : {
-      "extractionState" : "manual"
+    "shelf.sort.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sort shelf"
+          }
+        }
+      }
+    },
+    "shelf.sort.largest" : {
+      "comment" : "Option for ShelfSortOrder.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Largest First"
+          }
+        }
+      }
+    },
+    "shelf.sort.name" : {
+      "comment" : "Option for ShelfSortOrder.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        }
+      }
+    },
+    "shelf.sort.newest" : {
+      "comment" : "Option for ShelfSortOrder.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Newest First"
+          }
+        }
+      }
+    },
+    "shelf.sort.oldest" : {
+      "comment" : "Option for ShelfSortOrder.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oldest First"
+          }
+        }
+      }
+    },
+    "shelf.sort.smallest" : {
+      "comment" : "Option for ShelfSortOrder.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smallest First"
+          }
+        }
+      }
+    },
+    "shelf.sort.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sort by"
+          }
+        }
+      }
+    },
+    "shelf.sort.type" : {
+      "comment" : "Option for ShelfSortOrder.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type"
+          }
+        }
+      }
+    },
+    "shelf.stack.collapse" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collapse stack"
+          }
+        }
+      }
+    },
+    "shelf.stack.collapsed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collapsed"
+          }
+        }
+      }
+    },
+    "shelf.stack.drag" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag the whole stack"
+          }
+        }
+      }
+    },
+    "shelf.stack.expand" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expand stack"
+          }
+        }
+      }
+    },
+    "shelf.stack.expanded" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expanded"
+          }
+        }
+      }
+    },
+    "shelf.stack.fileCount" : {
+      "comment" : "Number of files in a stack.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld file"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld files"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "shelf.stack.split" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Split Stack"
+          }
+        }
+      }
+    },
+    "shelf.text.characterCount" : {
+      "comment" : "Length of a text card.",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld character"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld characters"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "shelf.toggle" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toggle Shelf"
+          }
+        }
+      }
+    },
+    "shelf.unlock.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unlock item. Option-click to unlock all items."
+          }
+        }
+      }
+    },
+    "shelf.visibility.always" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Always Visible"
+          }
+        }
+      }
+    },
+    "shelf.visibility.automatic" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic"
+          }
+        }
+      }
+    },
+    "shelf.visibility.manual" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manual (Menu Bar)"
+          }
+        }
+      }
+    },
+    "shortcuts.clear" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear shortcut"
+          }
+        }
+      }
+    },
+    "shortcuts.clipboard.unavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Option–Shift–A is unavailable. On macOS 15 or later, try Control–Option–A."
+          }
+        }
+      }
+    },
+    "shortcuts.conflict" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This shortcut is unavailable. Choose a different one."
+          }
+        }
+      }
+    },
+    "shortcuts.custom" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom"
+          }
+        }
+      }
+    },
+    "shortcuts.doubleF5" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "F5 twice"
+          }
+        }
+      }
     },
     "shortcuts.gesture.copy.keys" : {
-      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1072,8 +3457,37 @@
         }
       }
     },
+    "shortcuts.gesture.copy.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy files"
+          }
+        }
+      }
+    },
+    "shortcuts.gesture.keep.keys" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⇧ at drop"
+          }
+        }
+      }
+    },
+    "shortcuts.gesture.keep.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep items on shelf"
+          }
+        }
+      }
+    },
     "shortcuts.gesture.move.keys" : {
-      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1083,200 +3497,225 @@
         }
       }
     },
-    "Show in Finder" : {
-
-    },
-    "Show near pointer during drag" : {
-      "extractionState" : "manual"
-    },
-    "Show near screen edge" : {
-
-    },
-    "Show Shelf Details" : {
-      "extractionState" : "manual"
-    },
-    "Show Shelf:" : {
-
-    },
-    "Show when a drag starts" : {
-
-    },
-    "Show when shaking while dragging" : {
-
-    },
-    "Show while holding Fn" : {
-
-    },
-    "Side Shelf" : {
-
-    },
-    "Skip automatic shelf activation when a drag starts in these apps." : {
-
-    },
-    "Small" : {
-      "comment" : "Option for IconSize."
-    },
-    "Smallest First" : {
-      "comment" : "Option for ShelfSortOrder."
-    },
-    "Some files couldn’t be copied" : {
-
-    },
-    "Some files couldn’t be moved" : {
-
-    },
-    "Sort by" : {
-
-    },
-    "Sort shelf" : {
-
-    },
-    "Space" : {
-
-    },
-    "Sparkle checks for updates when Plupo starts. You choose when to install them." : {
-
-    },
-    "Split Stack" : {
-
-    },
-    "Starts the app automatically when you log into your Mac so it's always ready." : {
-
-    },
-    "System" : {
-
-    },
-    "Take a screenshot with Shift-Command-4 to test this folder." : {
-
-    },
-    "Temporary import" : {
-
-    },
-    "Temporary imports, ZIPs, and transfer copies can stay on disk for at least 24 hours after the last use. Files you explicitly keep in Plupo are stored separately and stay on disk until you delete them." : {
-
-    },
-    "Temporary ZIP" : {
-
-    },
-    "Text" : {
-
-    },
-    "That folder is already configured." : {
-
-    },
-    "The combined image is too large." : {
-
-    },
-    "The file may no longer be available." : {
-
-    },
-    "The installer could not open “%@”." : {
-      "extractionState" : "manual"
-    },
-    "The latest shelf changes could not be saved" : {
-
-    },
-    "The original is in the Trash." : {
-
-    },
-    "The original is unavailable or exceeds the image input limit." : {
-
-    },
-    "The original snapshot is still in place. If you have a compatible copy, locate the snapshot in Finder, replace it, then choose Retry." : {
-
-    },
-    "The output batch size limit was reached." : {
-
-    },
-    "The output exceeds the size limit." : {
-
-    },
-    "The PDF is too large." : {
-
-    },
-    "The restore shortcut is unavailable. Choose a different one." : {
-      "extractionState" : "manual"
-    },
-    "The saved shelf could not be read. Saving is paused. Use Saved Shelf Recovery in the menu bar." : {
-
-    },
-    "The selected format is unavailable." : {
-
-    },
-    "This shortcut is already assigned to a menu command." : {
-      "extractionState" : "manual"
-    },
-    "This shortcut is unavailable. Choose a different one." : {
-      "extractionState" : "manual"
-    },
-    "Toggle Shelf" : {
-      "extractionState" : "manual"
-    },
-    "Top to Bottom" : {
-
-    },
-    "Turning off shelf saving deletes the saved snapshot. Use Saved Shelf Recovery to locate it first." : {
-
-    },
-    "Type" : {
-      "comment" : "Option for ShelfSortOrder."
-    },
-    "Unavailable File" : {
-
-    },
-    "Unavailable Folder" : {
-
-    },
-    "Unlock" : {
-
-    },
-    "Unlock Item" : {
-
-    },
-    "Unlock item. Option-click to unlock all items." : {
-
-    },
-    "Unlock Selected" : {
-
-    },
-    "Unpin" : {
-
-    },
-    "Unsupported: %lld" : {
-
-    },
-    "Up to 30 entries are kept in memory until you quit. Items marked private and copies from excluded apps are skipped when the source can be identified." : {
-
-    },
-    "Updates" : {
-
-    },
-    "Use a readable, single-frame image within the size limit." : {
-
-    },
-    "Wait before adding a batch of new files to the shelf." : {
-
-    },
-    "Wait for the current import to finish." : {
-
-    },
-    "Wait for the transfer to finish or cancel the remaining files on the shelf before quitting." : {
-
-    },
-    "When both shelves use the same trigger, the shelf near the pointer takes priority." : {
-
-    },
-    "X" : {
-      "shouldTranslate" : false
-    },
-    "Y" : {
-      "shouldTranslate" : false
-    },
-    "You can also open Print → PDF → Edit Menu…, click +, and select Plupo in Applications." : {
-      "extractionState" : "manual"
-    },
-    "You can locate the saved shelf or retry saving." : {
-
+    "shortcuts.gesture.move.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move original files"
+          }
+        }
+      }
+    },
+    "shortcuts.gesture.select.keys" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌘-click"
+          }
+        }
+      }
+    },
+    "shortcuts.gesture.select.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select multiple cards"
+          }
+        }
+      }
+    },
+    "shortcuts.gestures" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shelf gestures"
+          }
+        }
+      }
+    },
+    "shortcuts.global" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Global"
+          }
+        }
+      }
+    },
+    "shortcuts.global.reset" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore Global Defaults"
+          }
+        }
+      }
+    },
+    "shortcuts.holdF5" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold F5"
+          }
+        }
+      }
+    },
+    "shortcuts.key.controlOptionSpace" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌃⌥Space"
+          }
+        }
+      }
+    },
+    "shortcuts.key.space" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Space"
+          }
+        }
+      }
+    },
+    "shortcuts.menu" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menu and Preferences"
+          }
+        }
+      }
+    },
+    "shortcuts.menu.conflict" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This shortcut is already assigned to a menu command."
+          }
+        }
+      }
+    },
+    "shortcuts.menu.reset" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore Menu Defaults"
+          }
+        }
+      }
+    },
+    "shortcuts.pointer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show near pointer during drag"
+          }
+        }
+      }
+    },
+    "shortcuts.record.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Press a key with Command or Control, or press a function key. Escape cancels."
+          }
+        }
+      }
+    },
+    "shortcuts.record.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Press a keyboard shortcut"
+          }
+        }
+      }
+    },
+    "shortcuts.restore.fiveUnavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "F5 is unavailable. Choose a different restore shortcut."
+          }
+        }
+      }
+    },
+    "shortcuts.restore.unavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The restore shortcut is unavailable. Choose a different one."
+          }
+        }
+      }
+    },
+    "shortcuts.startError" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plupo couldn’t start keyboard shortcut handling."
+          }
+        }
+      }
+    },
+    "shortcuts.toggle.fiveUnavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "F5 is unavailable. Choose another shortcut."
+          }
+        }
+      }
+    },
+    "shortcuts.unassigned" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not set"
+          }
+        }
+      }
+    },
+    "shortcuts.unavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shortcut unavailable: %@."
+          }
+        }
+      }
+    },
+    "updates.check" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check for Updates…"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

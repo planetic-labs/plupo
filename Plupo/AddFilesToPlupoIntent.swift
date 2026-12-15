@@ -2,11 +2,11 @@ import AppIntents
 import Foundation
 
 struct AddFilesToPlupoIntent: AppIntent {
-    static let title: LocalizedStringResource = "Add Files to Plupo"
-    static let description = IntentDescription("Put files from a previous Shortcuts action onto the Plupo shelf.")
+    static let title: LocalizedStringResource = LocalizedStringResource("import.files.title", defaultValue: "Add Files to Plupo")
+    static let description = IntentDescription(LocalizedStringResource("import.files.description", defaultValue: "Put files from a previous Shortcuts action onto the Plupo shelf."))
     static let openAppWhenRun = true
 
-    @Parameter(title: "Files")
+    @Parameter(title: LocalizedStringResource("import.files.parameter", defaultValue: "Files"))
     var files: [IntentFile]
 
     @MainActor
@@ -33,8 +33,8 @@ struct AddFilesToPlupoIntent: AppIntent {
         guard !urls.isEmpty else { throw CocoaError(.fileReadUnsupportedScheme) }
         WindowManager.shared.addOpenedFiles(urls)
         if urls.count < files.count {
-            return .result(dialog: "Added \(urls.count) of \(files.count) files to Plupo.")
+            return .result(dialog: IntentDialog(LocalizedStringResource("import.files.partialSuccess", defaultValue: "Added \(urls.count) of \(files.count) files to Plupo.")))
         }
-        return .result(dialog: "Added \(urls.count) files to Plupo.")
+        return .result(dialog: IntentDialog(LocalizedStringResource("import.files.success", defaultValue: "Added \(urls.count) files to Plupo.")))
     }
 }

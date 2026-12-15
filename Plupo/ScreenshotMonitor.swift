@@ -101,22 +101,22 @@ final class ScreenshotMonitor: ObservableObject {
             }
             if defaults.bool(forKey: enabledKey) { setEnabled(true) }
         } catch {
-            errorMessage = String(localized: "Choose the folder again to restore access.")
+            errorMessage = String(localized: "monitoring.access.restore", defaultValue: "Choose the folder again to restore access.")
         }
     }
 
     @discardableResult
     func chooseFolder(excluding folders: [URL] = []) -> Bool {
         let panel = NSOpenPanel()
-        panel.title = screenshotsOnly ? String(localized: "Choose the Folder Where macOS Saves Screenshots") : String(localized: "Choose a Folder to Monitor")
-        panel.prompt = String(localized: "Monitor Folder")
+        panel.title = screenshotsOnly ? String(localized: "monitoring.screenshots.choose", defaultValue: "Choose the Folder Where macOS Saves Screenshots") : String(localized: "monitoring.folder.choose", defaultValue: "Choose a Folder to Monitor")
+        panel.prompt = String(localized: "monitoring.folder.confirm", defaultValue: "Monitor Folder")
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
         panel.directoryURL = folder ?? FileManager.default.urls(for: screenshotsOnly ? .desktopDirectory : .downloadsDirectory, in: .userDomainMask).first
         guard panel.runModal() == .OK, let url = panel.url else { return false }
         guard !folders.contains(where: { Self.sameFolder($0, url) }) else {
-            errorMessage = String(localized: "That folder is already configured.")
+            errorMessage = String(localized: "monitoring.folder.duplicate", defaultValue: "That folder is already configured.")
             return false
         }
 
@@ -130,7 +130,7 @@ final class ScreenshotMonitor: ObservableObject {
             setEnabled(true, updatingFolder: resolved)
             return true
         } catch {
-            errorMessage = String(localized: "Plupo could not save access to that folder. Choose it again.")
+            errorMessage = String(localized: "monitoring.error.save", defaultValue: "Plupo could not save access to that folder. Choose it again.")
             return false
         }
     }
@@ -147,7 +147,7 @@ final class ScreenshotMonitor: ObservableObject {
             do {
                 try await self.beginMonitoring(in: folder)
             } catch {
-                self.errorMessage = String(localized: "Plupo could not read the selected folder. Choose it again.")
+                self.errorMessage = String(localized: "monitoring.error.read", defaultValue: "Plupo could not read the selected folder. Choose it again.")
             }
         }
     }
@@ -277,7 +277,7 @@ final class ScreenshotMonitor: ObservableObject {
         guard let folder, !isScanning else { return }
         guard case .success(let listing) = result else {
             stop()
-            errorMessage = String(localized: "Plupo lost access to the selected folder. Choose it again.")
+            errorMessage = String(localized: "monitoring.error.access", defaultValue: "Plupo lost access to the selected folder. Choose it again.")
             return
         }
         isScanning = true

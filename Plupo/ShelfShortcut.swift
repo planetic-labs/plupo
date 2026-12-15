@@ -15,7 +15,7 @@ struct RecordedShortcut: Codable, Equatable {
         if let value = character.unicodeScalars.first?.value, (0xF704...0xF726).contains(value) {
             return label + "F\(value - 0xF703)"
         }
-        return label + (character == " " ? String(localized: "Space") : character.uppercased())
+        return label + (character == " " ? String(localized: "shortcuts.key.space", defaultValue: "Space") : character.uppercased())
     }
 
     var appKitModifiers: NSEvent.ModifierFlags {
@@ -29,9 +29,9 @@ struct RecordedShortcut: Codable, Equatable {
 
     static func record() -> Self? {
         let dialog = NSAlert()
-        dialog.messageText = String(localized: "Press a keyboard shortcut")
-        dialog.informativeText = String(localized: "Press a key with Command or Control, or press a function key. Escape cancels.")
-        dialog.addButton(withTitle: String(localized: "Cancel"))
+        dialog.messageText = String(localized: "shortcuts.record.title", defaultValue: "Press a keyboard shortcut")
+        dialog.informativeText = String(localized: "shortcuts.record.help", defaultValue: "Press a key with Command or Control, or press a function key. Escape cancels.")
+        dialog.addButton(withTitle: String(localized: "common.cancel", defaultValue: "Cancel"))
         var result: Self?
         let monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             MainActor.assumeIsolated { () -> Void in
@@ -78,9 +78,9 @@ enum ShelfShortcutChoice: String, CaseIterable, Identifiable {
 
     var displayTitle: String {
         switch self {
-        case .disabled: String(localized: "Off")
-        case .custom: String(localized: "Custom")
-        case .controlOptionSpace: String(localized: "⌃⌥Space")
+        case .disabled: String(localized: "common.off", defaultValue: "Off")
+        case .custom: String(localized: "shortcuts.custom", defaultValue: "Custom")
+        case .controlOptionSpace: String(localized: "shortcuts.key.controlOptionSpace", defaultValue: "⌃⌥Space")
         default: rawValue
         }
     }
@@ -108,9 +108,9 @@ enum ClipboardShortcutChoice: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .doubleF5: String(localized: "F5 twice")
-        case .disabled: String(localized: "Off")
-        case .custom: String(localized: "Custom")
+        case .doubleF5: String(localized: "shortcuts.doubleF5", defaultValue: "F5 twice")
+        case .disabled: String(localized: "common.off", defaultValue: "Off")
+        case .custom: String(localized: "shortcuts.custom", defaultValue: "Custom")
         default: rawValue
         }
     }
@@ -134,9 +134,9 @@ enum MenuShortcutAction: String, CaseIterable, Identifiable {
 
     var localizedTitle: String {
         switch self {
-        case .toggleShelf: String(localized: "Toggle Shelf")
-        case .preferences: String(localized: "Open Preferences")
-        case .quit: String(localized: "Quit Plupo")
+        case .toggleShelf: String(localized: "shelf.toggle", defaultValue: "Toggle Shelf")
+        case .preferences: String(localized: "settings.open", defaultValue: "Open Preferences")
+        case .quit: String(localized: "quit.action", defaultValue: "Quit Plupo")
         }
     }
 
@@ -238,7 +238,7 @@ final class ShelfShortcut: ObservableObject {
         guard !occupied.contains(where: {
             $0.0 != key && $0.1.lowercased() == shortcut.character.lowercased() && $0.2 == shortcut.appKitModifiers
         }) else {
-            menuShortcutError = String(localized: "This shortcut is already assigned to a menu command.")
+            menuShortcutError = String(localized: "shortcuts.menu.conflict", defaultValue: "This shortcut is already assigned to a menu command.")
             return
         }
         menuShortcutError = nil
@@ -272,8 +272,8 @@ final class ShelfShortcut: ObservableObject {
     private let f5Binding = (key: UInt32(kVK_F5), modifiers: UInt32(0))
 
     var restoreShortcutTitle: String {
-        if restoreDisabled { return String(localized: "Off") }
-        return restoreShortcut?.title ?? String(localized: "Hold F5")
+        if restoreDisabled { return String(localized: "common.off", defaultValue: "Off") }
+        return restoreShortcut?.title ?? String(localized: "shortcuts.holdF5", defaultValue: "Hold F5")
     }
 
     func recordRestoreShortcut() {
@@ -283,7 +283,7 @@ final class ShelfShortcut: ObservableObject {
         } else if hotKeys.register((shortcut.key, shortcut.modifiers), for: .restore) {
             setRestoreShortcut(shortcut, disabled: false)
         } else {
-            restoreShortcutError = String(localized: "This shortcut is unavailable. Choose a different one.")
+            restoreShortcutError = String(localized: "shortcuts.conflict", defaultValue: "This shortcut is unavailable. Choose a different one.")
         }
     }
 
@@ -301,7 +301,7 @@ final class ShelfShortcut: ObservableObject {
         refreshDefaultPointerRegistration()
         if let restoreShortcut, !restoreDisabled {
             restoreShortcutError = hotKeys.register((restoreShortcut.key, restoreShortcut.modifiers), for: .restore)
-                ? nil : String(localized: "The restore shortcut is unavailable. Choose a different one.")
+                ? nil : String(localized: "shortcuts.restore.unavailable", defaultValue: "The restore shortcut is unavailable. Choose a different one.")
             return
         }
         restoreShortcutError = nil
@@ -309,12 +309,12 @@ final class ShelfShortcut: ObservableObject {
         let sharesF5 = [HotKeyAction.shelf, .clipboard, .defaultPointer, .alternateShelf, .alternateClipboard, .alternatePointer]
             .contains { hotKeys.binding(for: $0).map { $0 == f5Binding } == true }
         if !sharesF5 && !hotKeys.register(f5Binding, for: .defaultRestore) {
-            restoreShortcutError = String(localized: "F5 is unavailable. Choose a different restore shortcut.")
+            restoreShortcutError = String(localized: "shortcuts.restore.fiveUnavailable", defaultValue: "F5 is unavailable. Choose a different restore shortcut.")
         }
     }
 
     var pointerShortcutTitle: String {
-        pointerShortcut?.title ?? (pointerShortcutDisabled ? String(localized: "Off") : "F5")
+        pointerShortcut?.title ?? (pointerShortcutDisabled ? String(localized: "common.off", defaultValue: "Off") : "F5")
     }
 
     func recordPointerShortcut() {
@@ -361,7 +361,7 @@ final class ShelfShortcut: ObservableObject {
         guard !(choice == .yoink && hotKeys.contains(.shelf)),
               !(clipboardChoice == .doubleF5 && hotKeys.contains(.clipboard)) else { return }
         guard hotKeys.register((UInt32(kVK_F5), 0), for: .defaultPointer) else {
-            pointerShortcutError = String(localized: "F5 is unavailable. Choose another shortcut.")
+            pointerShortcutError = String(localized: "shortcuts.toggle.fiveUnavailable", defaultValue: "F5 is unavailable. Choose another shortcut.")
             return
         }
     }
@@ -370,7 +370,7 @@ final class ShelfShortcut: ObservableObject {
     private func registerPointerShortcut(_ shortcut: RecordedShortcut) -> Bool {
         pointerShortcutError = nil
         guard hotKeys.register((shortcut.key, shortcut.modifiers), for: .pointer) else {
-            pointerShortcutError = String(localized: "This shortcut is unavailable. Choose a different one.")
+            pointerShortcutError = String(localized: "shortcuts.conflict", defaultValue: "This shortcut is unavailable. Choose a different one.")
             return false
         }
         return true
@@ -407,7 +407,7 @@ final class ShelfShortcut: ObservableObject {
     private func registerAlternate(_ shortcut: RecordedShortcut, id: UInt32) -> Bool {
         guard let action = HotKeyAction(rawValue: id), HotKeyAction.alternates.contains(action),
               hotKeys.register((shortcut.key, shortcut.modifiers), for: action) else {
-            alternateShortcutError = String(localized: "Shortcut unavailable: \(shortcut.title).")
+            alternateShortcutError = String(localized: "shortcuts.unavailable", defaultValue: "Shortcut unavailable: \(shortcut.title).")
             return false
         }
         alternateShortcutError = nil
@@ -493,12 +493,12 @@ final class ShelfShortcut: ObservableObject {
         let customBinding = customShelf.map { (key: $0.key, modifiers: $0.modifiers) }
         if let binding = newChoice == .custom ? customBinding : newChoice.binding {
             guard hotKeys.prepare() else {
-                errorMessage = String(localized: "Plupo couldn’t start keyboard shortcut handling.")
+                errorMessage = String(localized: "shortcuts.startError", defaultValue: "Plupo couldn’t start keyboard shortcut handling.")
                 refreshClipboardRegistration()
                 return
             }
             guard hotKeys.register(binding, for: .shelf) else {
-                errorMessage = String(localized: "This shortcut is unavailable. Choose a different one.")
+                errorMessage = String(localized: "shortcuts.conflict", defaultValue: "This shortcut is unavailable. Choose a different one.")
                 refreshClipboardRegistration()
                 return
             }
@@ -542,14 +542,14 @@ final class ShelfShortcut: ObservableObject {
         }
         if clipboardChoice == .doubleF5, choice == .yoink {
             hotKeys.unregister(.clipboard)
-            if !hotKeys.contains(.shelf) { clipboardError = String(localized: "F5 is unavailable. Choose another shortcut.") }
+            if !hotKeys.contains(.shelf) { clipboardError = String(localized: "shortcuts.toggle.fiveUnavailable", defaultValue: "F5 is unavailable. Choose another shortcut.") }
             return
         }
         guard hotKeys.register(binding, for: .clipboard) else {
             if clipboardChoice == .dropover {
-                clipboardError = String(localized: "Option–Shift–A is unavailable. On macOS 15 or later, try Control–Option–A.")
+                clipboardError = String(localized: "shortcuts.clipboard.unavailable", defaultValue: "Option–Shift–A is unavailable. On macOS 15 or later, try Control–Option–A.")
             } else {
-                clipboardError = String(localized: "This shortcut is unavailable. Choose a different one.")
+                clipboardError = String(localized: "shortcuts.conflict", defaultValue: "This shortcut is unavailable. Choose a different one.")
             }
             return
         }

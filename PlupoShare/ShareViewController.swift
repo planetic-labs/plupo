@@ -15,7 +15,7 @@ final class ShareViewController: NSViewController {
     override func loadView() {
         let frame = NSRect(x: 0, y: 0, width: 300, height: 72)
         let content = NSView(frame: frame)
-        let label = NSTextField(labelWithString: String(localized: "Adding files to Plupo…"))
+        let label = NSTextField(labelWithString: String(localized: "share.progress", defaultValue: "Adding files to Plupo…"))
         label.frame = frame.insetBy(dx: 20, dy: 20)
         label.alignment = .center
         label.autoresizingMask = [.width, .height]

@@ -7,18 +7,18 @@ struct MonitoringPreferencesTab: View {
     @ObservedObject var screenshots: ScreenshotMonitor
 
     var body: some View {
-        GroupBox(label: Text("Screenshots").font(.system(size: 11, weight: .bold))) {
+        GroupBox(label: Text("monitoring.screenshots.title").font(.system(size: 11, weight: .bold))) {
             VStack(alignment: .leading, spacing: 10) {
-                Toggle("Add new screenshots to the shelf", isOn: Binding(
+                Toggle("monitoring.screenshots.enabled", isOn: Binding(
                     get: { screenshots.isMonitoring },
                     set: { screenshots.setEnabled($0) }
                 ))
                 .disabled(screenshots.folder == nil)
-                Toggle("Copy new screenshots to the clipboard", isOn: $prefs.copyNewScreenshots)
+                Toggle("monitoring.screenshots.copy", isOn: $prefs.copyNewScreenshots)
                     .disabled(!screenshots.isMonitoring)
 
                 HStack {
-                    Button(screenshots.folder == nil ? String(localized: "Choose Folder…") : String(localized: "Change Folder…")) {
+                    Button(screenshots.folder == nil ? String(localized: "monitoring.chooseFolder", defaultValue: "Choose Folder…") : String(localized: "monitoring.folder.change", defaultValue: "Change Folder…")) {
                         screenshots.chooseFolder()
                     }
                     if let folder = screenshots.folder {
@@ -33,17 +33,17 @@ struct MonitoringPreferencesTab: View {
                     Text(error).font(.caption).foregroundStyle(.red)
                 } else if screenshots.isMonitoring {
                     Text(screenshots.detectedScreenshot
-                         ? String(localized: "Screenshot added to the shelf.")
-                         : String(localized: "Take a screenshot with Shift-Command-4 to test this folder."))
+                         ? String(localized: "monitoring.screenshots.detected", defaultValue: "Screenshot added to the shelf.")
+                         : String(localized: "monitoring.screenshots.test", defaultValue: "Take a screenshot with Shift-Command-4 to test this folder."))
                         .font(.caption).foregroundStyle(.secondary)
                 } else {
-                    Text("Choose the folder where macOS saves screenshots.")
+                    Text("monitoring.screenshots.help")
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
             .padding(8)
         }
-        GroupBox(label: Text("Folder Monitoring").font(.system(size: 11, weight: .bold))) {
+        GroupBox(label: Text("monitoring.folder.title").font(.system(size: 11, weight: .bold))) {
             VStack(alignment: .leading, spacing: 10) {
                 if legacyFolder.folder != nil || legacyFolder.errorMessage != nil {
                     MonitoredFolderSettings(monitor: legacyFolder, folders: monitoredFolders)
@@ -51,7 +51,7 @@ struct MonitoringPreferencesTab: View {
                 ForEach(monitoredFolders.entries) { entry in
                     MonitoredFolderSettings(monitor: entry.monitor, folders: monitoredFolders)
                 }
-                Button("Add Folder…") { monitoredFolders.add() }
+                Button("monitoring.folder.add") { monitoredFolders.add() }
                 if let error = monitoredFolders.errorMessage {
                     Text(error).font(.caption).foregroundStyle(.red)
                 }
@@ -68,29 +68,29 @@ private struct MonitoredFolderSettings: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Toggle(monitor.folder?.lastPathComponent ?? String(localized: "Unavailable Folder"), isOn: Binding(
+                Toggle(monitor.folder?.lastPathComponent ?? String(localized: "monitoring.folder.unavailable", defaultValue: "Unavailable Folder"), isOn: Binding(
                     get: { monitor.isMonitoring },
                     set: { monitor.setEnabled($0) }
                 ))
                 .disabled(monitor.folder == nil)
                 .help(monitor.folder?.path ?? "")
                 Spacer()
-                Button("Change…") { monitor.chooseFolder(excluding: folders.otherFolders(than: monitor)) }
+                Button("monitoring.change") { monitor.chooseFolder(excluding: folders.otherFolders(than: monitor)) }
                 Button {
                     folders.remove(monitor)
                 } label: {
                     Image(systemName: "minus.circle")
                 }
-                .accessibilityLabel("Remove monitored folder")
+                .accessibilityLabel("monitoring.folder.remove")
             }
-            TextField("File Extensions", text: $monitor.extensions, prompt: Text("All files"))
-            Text("Separate extensions with commas, for example pdf, png.")
+            TextField("monitoring.extensions.title", text: $monitor.extensions, prompt: Text("monitoring.extensions.all"))
+            Text("monitoring.extensions.help")
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            Stepper("Import delay: \(Duration.seconds(monitor.processingDelay), format: .units(allowed: [.seconds], fractionalPart: .show(length: 1)))",
+            Stepper(String(localized: "monitoring.delay", defaultValue: "Import delay: \(Duration.seconds(monitor.processingDelay), format: .units(allowed: [.seconds], fractionalPart: .show(length: 1)))"),
                     value: $monitor.processingDelay, in: 0...10, step: 0.2)
-                .help("Wait before adding a batch of new files to the shelf.")
-            Toggle("Keep all arrivals in one stack", isOn: $monitor.useSingleStack)
+                .help("monitoring.delay.help")
+            Toggle("monitoring.stack.enabled", isOn: $monitor.useSingleStack)
             if let error = monitor.errorMessage {
                 Text(error).font(.caption).foregroundStyle(.red)
             }

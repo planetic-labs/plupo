@@ -6,12 +6,12 @@ struct ShelfPreferencesTab: View {
     @ObservedObject var shelfShortcut: ShelfShortcut
 
     var body: some View {
-        GroupBox(label: Text("Side Shelf").font(.system(size: 11, weight: .bold))) {
+        GroupBox(label: Text("settings.side.title").font(.system(size: 11, weight: .bold))) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    Text("Screen Edge:")
+                    Text("settings.shelf.edge")
                         .frame(width: 110, alignment: .leading)
-                    Picker("", selection: $prefs.position) {
+                    Picker(String(), selection: $prefs.position) {
                         ForEach(ShelfPosition.allCases, id: \.self) { pos in
                             Text(pos.localizedTitle).tag(pos)
                         }
@@ -20,9 +20,9 @@ struct ShelfPreferencesTab: View {
                 }
 
                 HStack {
-                    Text("Show Shelf:")
+                    Text("settings.shelf.visibility")
                         .frame(width: 110, alignment: .leading)
-                    Picker("", selection: $prefs.showBehavior) {
+                    Picker(String(), selection: $prefs.showBehavior) {
                         ForEach(ShowBehavior.allCases, id: \.self) { behavior in
                             Text(behavior.title).tag(behavior)
                         }
@@ -30,21 +30,21 @@ struct ShelfPreferencesTab: View {
                     .pickerStyle(.menu)
                 }
 
-                Toggle("Show when a drag starts", isOn: $prefs.showOnDragStart)
+                Toggle("settings.shelf.dragStart", isOn: $prefs.showOnDragStart)
                     .disabled(prefs.showBehavior != .dragStarts)
-                Toggle("Show near screen edge", isOn: $prefs.showNearScreenEdge)
+                Toggle("settings.shelf.edgeTrigger", isOn: $prefs.showNearScreenEdge)
                     .disabled(prefs.showBehavior != .dragStarts)
-                Toggle("Show when shaking while dragging", isOn: $prefs.showOnShake)
+                Toggle("settings.shelf.shake", isOn: $prefs.showOnShake)
                     .disabled(prefs.showBehavior != .dragStarts)
-                Toggle("Show while holding Fn", isOn: $shelfShortcut.showShelfWhileHoldingFn)
-                Picker("Shake sensitivity", selection: $prefs.shakeSensitivity) {
+                Toggle("settings.shelf.holdFn", isOn: $shelfShortcut.showShelfWhileHoldingFn)
+                Picker("settings.shake.sensitivity", selection: $prefs.shakeSensitivity) {
                     ForEach(ShakeSensitivity.allCases, id: \.self) { level in
                         Text(level.localizedTitle).tag(level)
                     }
                 }
                 .disabled(prefs.showBehavior != .dragStarts || !prefs.anyShelfShowsOnShake)
-                Toggle("Drop files near the camera notch", isOn: $prefs.dropToNotch)
-                Text("On MacBooks with a notch, drag files to the strip just below the camera.")
+                Toggle("settings.notch.enabled", isOn: $prefs.dropToNotch)
+                Text("settings.notch.help")
                     .font(.caption).foregroundStyle(.secondary)
 
             }
@@ -52,9 +52,9 @@ struct ShelfPreferencesTab: View {
             .padding(.horizontal, 4)
         }
         pointerPlacementSettings
-        GroupBox("Excluded Apps") {
+        GroupBox("settings.exclusions.title") {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Skip automatic shelf activation when a drag starts in these apps.")
+                Text("settings.exclusions.help")
                     .font(.caption).foregroundStyle(.secondary)
                 ForEach(prefs.excludedDragApps.keys.sorted(), id: \.self) { id in
                     HStack {
@@ -65,20 +65,20 @@ struct ShelfPreferencesTab: View {
                         } label: {
                             Image(systemName: "minus.circle")
                         }
-                        .accessibilityLabel("Remove \(prefs.excludedDragApps[id] ?? id)")
+                        .accessibilityLabel(String(localized: "settings.exclusions.remove", defaultValue: "Remove \(prefs.excludedDragApps[id] ?? id)"))
                     }
                 }
-                Button("Add App…", action: addExcludedDragApp)
+                Button("settings.exclusions.add", action: addExcludedDragApp)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(8)
         }
-        GroupBox(label: Text("Items & Dragging").font(.system(size: 11, weight: .bold))) {
+        GroupBox(label: Text("settings.drag.title").font(.system(size: 11, weight: .bold))) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    Text("Card Size:")
+                    Text("settings.cardSize")
                         .frame(width: 110, alignment: .leading)
-                    Picker("", selection: $prefs.iconSize) {
+                    Picker(String(), selection: $prefs.iconSize) {
                         ForEach(IconSize.allCases, id: \.self) { size in
                             Text(size.localizedTitle).tag(size)
                         }
@@ -86,10 +86,10 @@ struct ShelfPreferencesTab: View {
                     .pickerStyle(.segmented)
                 }
 
-                Toggle("Keep items on shelf after dragging them out", isOn: $prefs.keepItemsAfterDrag)
+                Toggle("settings.drag.keep", isOn: $prefs.keepItemsAfterDrag)
                     .font(.system(size: 11))
 
-                Text("By default, items are automatically removed from Plupo when you drag them into another application.")
+                Text("settings.drag.retentionHelp")
                     .font(.system(size: 10))
                     .foregroundColor(.secondary)
                     .padding(.leading, 18)
@@ -101,43 +101,43 @@ struct ShelfPreferencesTab: View {
 
     private var pointerPlacementSettings: some View {
         let distance = PreferencesStore.pointerShelfPresetDistance
-        return GroupBox("Shelf Near Pointer") {
+        return GroupBox("settings.pointer.title") {
             VStack(alignment: .leading, spacing: 8) {
-                Toggle("Show when a drag starts", isOn: $prefs.showPointerOnDragStart)
+                Toggle("settings.shelf.dragStart", isOn: $prefs.showPointerOnDragStart)
                     .disabled(prefs.showBehavior != .dragStarts)
-                Toggle("Show when shaking while dragging", isOn: $prefs.showNearPointerOnShake)
+                Toggle("settings.shelf.shake", isOn: $prefs.showNearPointerOnShake)
                     .disabled(prefs.showBehavior != .dragStarts)
-                Toggle("Show while holding Fn", isOn: $shelfShortcut.showPointerShelfWhileHoldingFn)
+                Toggle("settings.shelf.holdFn", isOn: $shelfShortcut.showPointerShelfWhileHoldingFn)
                 if (prefs.showOnDragStart && prefs.showPointerOnDragStart)
                     || (prefs.showOnShake && prefs.showNearPointerOnShake)
                     || (shelfShortcut.showShelfWhileHoldingFn && shelfShortcut.showPointerShelfWhileHoldingFn) {
-                    Text("When both shelves use the same trigger, the shelf near the pointer takes priority.")
+                    Text("settings.pointer.priority")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
                 HStack {
-                    pointerPlacementPreset("Above", x: 0, y: -distance)
-                    pointerPlacementPreset("Below", x: 0, y: distance)
-                    pointerPlacementPreset("Left", x: -distance, y: 0)
-                    pointerPlacementPreset("Right", x: distance, y: 0)
+                    pointerPlacementPreset("shelf.position.above", x: 0, y: -distance)
+                    pointerPlacementPreset("shelf.position.below", x: 0, y: distance)
+                    pointerPlacementPreset("shelf.position.left", x: -distance, y: 0)
+                    pointerPlacementPreset("shelf.position.right", x: distance, y: 0)
                 }
                 HStack(spacing: 16) {
-                    LabeledContent("X") {
-                        TextField("X", value: $prefs.pointerShelfOffsetX, format: .number.grouping(.never))
+                    LabeledContent("settings.pointer.x") {
+                        TextField("settings.pointer.x", value: $prefs.pointerShelfOffsetX, format: .number.grouping(.never))
                             .labelsHidden()
                             .frame(width: 68)
                     }
                     .fixedSize()
-                    LabeledContent("Y") {
-                        TextField("Y", value: $prefs.pointerShelfOffsetY, format: .number.grouping(.never))
+                    LabeledContent("settings.pointer.y") {
+                        TextField("settings.pointer.y", value: $prefs.pointerShelfOffsetY, format: .number.grouping(.never))
                             .labelsHidden()
                             .frame(width: 68)
                     }
                     .fixedSize()
-                    Text("pt")
+                    Text("settings.pointer.points")
                         .foregroundStyle(.secondary)
                 }
-                Text("Offsets from the pointer to the shelf center. Positive X moves right, positive Y moves down.")
+                Text("settings.pointer.offsetHelp")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

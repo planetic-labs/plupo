@@ -86,9 +86,9 @@ final class ClipboardHistory: NSObject, ObservableObject, NSMenuDelegate {
         let first = parts[0]
         let label: String
         if let text = String(data: first.data, encoding: .utf8), !text.isEmpty {
-            label = String(text.split(whereSeparator: \.isNewline).first?.prefix(75) ?? Substring(String(localized: "Clipboard item")))
+            label = String(text.split(whereSeparator: \.isNewline).first?.prefix(75) ?? Substring(String(localized: "clipboard.entry", defaultValue: "Clipboard item")))
         } else {
-            label = String(localized: "Clipboard image")
+            label = String(localized: "clipboard.image", defaultValue: "Clipboard image")
         }
         if let index = entries.firstIndex(where: { $0.parts == parts }) {
             let entry = entries.remove(at: index)
@@ -121,16 +121,16 @@ final class ClipboardHistory: NSObject, ObservableObject, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         guard enabled, !entries.isEmpty else {
-            let placeholder = enabled ? String(localized: "No clipboard entries") : String(localized: "Enable in Preferences → General")
+            let placeholder = enabled ? String(localized: "clipboard.history.empty", defaultValue: "No clipboard entries") : String(localized: "clipboard.history.enableHint", defaultValue: "Enable in Preferences → General")
             menu.addItem(NSMenuItem(title: placeholder, action: nil, keyEquivalent: ""))
             return
         }
         for entry in entries {
-            let label = entry.pinned ? String(localized: "Pinned · \(entry.label)") : entry.label
+            let label = entry.pinned ? String(localized: "clipboard.pinned", defaultValue: "Pinned · \(entry.label)") : entry.label
             let row = NSMenuItem(title: label, action: nil, keyEquivalent: "")
             let actions = NSMenu(title: label)
-            let copy = NSMenuItem(title: String(localized: "Copy Again"), action: #selector(copyFromMenu(_:)), keyEquivalent: "")
-            let pin = NSMenuItem(title: entry.pinned ? String(localized: "Unpin") : String(localized: "Pin"), action: #selector(pinFromMenu(_:)), keyEquivalent: "")
+            let copy = NSMenuItem(title: String(localized: "clipboard.copyAgain", defaultValue: "Copy Again"), action: #selector(copyFromMenu(_:)), keyEquivalent: "")
+            let pin = NSMenuItem(title: entry.pinned ? String(localized: "clipboard.unpin", defaultValue: "Unpin") : String(localized: "clipboard.pin", defaultValue: "Pin"), action: #selector(pinFromMenu(_:)), keyEquivalent: "")
             for item in [copy, pin] {
                 item.representedObject = entry.id
                 item.target = self
@@ -158,32 +158,32 @@ struct ClipboardHistorySettings: View {
     @ObservedObject var history = ClipboardHistory.shared
 
     var body: some View {
-        GroupBox("Clipboard History") {
+        GroupBox("clipboard.history.title") {
             VStack(alignment: .leading, spacing: 8) {
-                Toggle("Record clipboard history", isOn: $history.enabled)
-                Text("Up to 30 entries are kept in memory until you quit. Items marked private and copies from excluded apps are skipped when the source can be identified.")
+                Toggle("clipboard.history.record", isOn: $history.enabled)
+                Text("clipboard.history.retention")
                     .font(.caption).foregroundStyle(.secondary)
                 if history.enabled {
                     ForEach(history.entries) { entry in
                         HStack {
                             Text(entry.label).lineLimit(1)
                             Spacer()
-                            Button(entry.pinned ? String(localized: "Unpin") : String(localized: "Pin")) { history.togglePin(entry.id) }
-                            Button("Copy") { history.copy(entry) }
+                            Button(entry.pinned ? String(localized: "clipboard.unpin", defaultValue: "Unpin") : String(localized: "clipboard.pin", defaultValue: "Pin")) { history.togglePin(entry.id) }
+                            Button("common.copy") { history.copy(entry) }
                         }
                     }
-                    Button("Clear Clipboard History") { history.clear() }
+                    Button("clipboard.history.clear") { history.clear() }
                         .disabled(history.entries.isEmpty)
                 }
-                Text("Common password managers are excluded by default.").font(.caption)
+                Text("clipboard.history.exclusionsHelp").font(.caption)
                 ForEach(history.exclusions, id: \.self) { id in
                     HStack {
                         Text(id)
                         Spacer()
-                        Button("Remove") { history.exclusions.removeAll { $0 == id } }
+                        Button("shelf.action.remove") { history.exclusions.removeAll { $0 == id } }
                     }
                 }
-                Button("Exclude an App…", action: excludeApp)
+                Button("settings.exclusions.choose", action: excludeApp)
             }
             .padding(8)
         }

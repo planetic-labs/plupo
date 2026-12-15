@@ -31,7 +31,7 @@ struct ShelfItemView: View {
                     .lineLimit(viewModel.showsShelfDetails ? 2 : 1)
                     .help(item.title)
 
-                Text(item.isInTrash ? String(localized: "Original in Trash") : item.subtitle)
+                Text(item.isInTrash ? String(localized: "files.trash.status", defaultValue: "Original in Trash") : item.subtitle)
                     .font(.system(size: 9, weight: .regular, design: .rounded))
                     .foregroundColor(.secondary)
                     .lineLimit(1)
@@ -40,7 +40,7 @@ struct ShelfItemView: View {
             if item.isInTrash {
                 Image(systemName: "trash")
                     .foregroundStyle(.secondary)
-                    .help("The original is in the Trash.")
+                    .help("files.trash.help")
             }
             Spacer()
             
@@ -63,18 +63,18 @@ struct ShelfItemView: View {
         .contentShape(RoundedRectangle(cornerRadius: 10))
         .overlay(alignment: .leading) {
             NativeDragSource(item: item, viewModel: viewModel, preview: showQuickLook)
-                .help("Command-click to select multiple items. While dragging originals, hold Command to move or Option to copy.")
+                .help("shelf.selection.help")
                 // Keep native dragging away from the hover action buttons.
                 .padding(.trailing, isHovering ? 66 : 0)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(item.title)
-        .accessibilityValue(item.isInTrash ? String(localized: "Original in Trash") : item.subtitle)
+        .accessibilityValue(item.isInTrash ? String(localized: "files.trash.status", defaultValue: "Original in Trash") : item.subtitle)
         .accessibilityAddTraits(viewModel.selectedIDs.contains(item.id) ? .isSelected : [])
-        .accessibilityAction(named: Text("Select")) { viewModel.select(item.id, extending: false) }
-        .accessibilityAction(named: Text("Quick Look")) { showQuickLook() }
-        .accessibilityAction(named: Text(item.isLocked ? String(localized: "Unlock") : String(localized: "Lock"))) { viewModel.toggleLock(for: item) }
-        .accessibilityAction(named: Text("Remove")) { viewModel.removeItem(item) }
+        .accessibilityAction(named: Text("shelf.select")) { viewModel.select(item.id, extending: false) }
+        .accessibilityAction(named: Text("preview.quickLook")) { showQuickLook() }
+        .accessibilityAction(named: Text(item.isLocked ? String(localized: "shelf.accessibility.unlock", defaultValue: "Unlock") : String(localized: "shelf.accessibility.lock", defaultValue: "Lock"))) { viewModel.toggleLock(for: item) }
+        .accessibilityAction(named: Text("shelf.action.remove")) { viewModel.removeItem(item) }
         .onHover { hovering in
             withAnimation(.easeInOut(duration: 0.15)) {
                 isHovering = hovering
@@ -107,7 +107,7 @@ struct ShelfItemView: View {
                     .foregroundColor(.secondary)
             }
             .buttonStyle(CardActionButtonStyle())
-            .help("Quick Look")
+            .help("preview.quickLook")
             
             // Lock Button
             Button {
@@ -118,8 +118,8 @@ struct ShelfItemView: View {
                     .foregroundColor(item.isLocked ? .accentColor : .secondary)
             }
             .buttonStyle(CardActionButtonStyle())
-            .help(item.isLocked ? String(localized: "Unlock item. Option-click to unlock all items.")
-                                : String(localized: "Lock item. Option-click to lock all items."))
+            .help(item.isLocked ? String(localized: "shelf.unlock.help", defaultValue: "Unlock item. Option-click to unlock all items.")
+                                : String(localized: "shelf.lock.help", defaultValue: "Lock item. Option-click to lock all items."))
             
             // Remove Button
             Button(action: { viewModel.removeItem(item) }) {
@@ -128,7 +128,7 @@ struct ShelfItemView: View {
                     .foregroundColor(.red.opacity(0.8))
             }
             .buttonStyle(CardActionButtonStyle())
-            .help("Remove item")
+            .help("shelf.remove.help")
         }
     }
     

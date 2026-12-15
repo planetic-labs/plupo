@@ -68,7 +68,7 @@ private final class NotchDropView: NSView {
         (highlighted ? NSColor.controlAccentColor : NSColor.windowBackgroundColor)
             .withAlphaComponent(highlighted ? 0.85 : 0.9).setFill()
         NSBezierPath(roundedRect: rect, xRadius: 8, yRadius: 8).fill()
-        let title = String(localized: "Add to Plupo") as NSString
+        let title = String(localized: "share.add", defaultValue: "Add to Plupo") as NSString
         let attributes: [NSAttributedString.Key: Any] = [
             .font: NSFont.systemFont(ofSize: 11, weight: .medium),
             .foregroundColor: highlighted ? NSColor.white : NSColor.labelColor

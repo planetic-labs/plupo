@@ -9,13 +9,13 @@ struct GeneralPreferencesTab: View {
     var body: some View {
         if let persistence { ShelfPrivacySettings(persistence: persistence) }
         ClipboardHistorySettings()
-        GroupBox(label: Text("System").font(.system(size: 11, weight: .bold))) {
+        GroupBox(label: Text("settings.system").font(.system(size: 11, weight: .bold))) {
             VStack(alignment: .leading, spacing: 10) {
-                Toggle("Launch Plupo at login", isOn: Binding(get: { prefs.launchAtLogin }, set: { prefs.setLaunchAtLogin($0) }))
+                Toggle("settings.login.enabled", isOn: Binding(get: { prefs.launchAtLogin }, set: { prefs.setLaunchAtLogin($0) }))
                     .font(.system(size: 11))
 
                 if prefs.loginRequiresApproval {
-                    Button("Allow in System Settings…") {
+                    Button("settings.login.allow") {
                         SMAppService.openSystemSettingsLoginItems()
                     }
                 }
@@ -23,7 +23,7 @@ struct GeneralPreferencesTab: View {
                     Text(error).font(.caption).foregroundStyle(.red)
                 }
 
-                Text("Starts the app automatically when you log into your Mac so it's always ready.")
+                Text("settings.login.help")
                     .font(.system(size: 10))
                     .foregroundColor(.secondary)
                     .padding(.leading, 18)
@@ -31,15 +31,15 @@ struct GeneralPreferencesTab: View {
             .padding(.vertical, 8)
             .padding(.horizontal, 4)
         }
-        GroupBox(label: Text("Updates").font(.system(size: 11, weight: .bold))) {
+        GroupBox(label: Text("settings.updates.title").font(.system(size: 11, weight: .bold))) {
             VStack(alignment: .leading, spacing: 10) {
-                Toggle("Check for updates on launch", isOn: $updates.automaticallyChecks)
-                Text("Sparkle checks for updates when Plupo starts. You choose when to install them.")
+                Toggle("settings.updates.checkOnLaunch", isOn: $updates.automaticallyChecks)
+                Text("settings.updates.help")
                     .font(.caption).foregroundStyle(.secondary)
-                Toggle("Include preview updates", isOn: $updates.previewEnabled)
-                Text("Preview builds may contain bugs. Turn this off to receive only future stable releases.")
+                Toggle("settings.updates.preview", isOn: $updates.previewEnabled)
+                Text("settings.updates.previewHelp")
                     .font(.caption).foregroundStyle(.secondary)
-                Button("Check for Updates…") { updates.check() }
+                Button("updates.check") { updates.check() }
             }
             .padding(8)
         }
@@ -52,40 +52,40 @@ private struct ShelfPrivacySettings: View {
     @State private var error: String?
 
     var body: some View {
-        GroupBox("Shelf Privacy") {
+        GroupBox("privacy.title") {
             VStack(alignment: .leading, spacing: 8) {
-                Toggle("Remember file cards between launches", isOn: Binding(
+                Toggle("privacy.files.enabled", isOn: Binding(
                     get: { persistence.isEnabled },
                     set: { enabled in
                         if enabled { changeShelfSaving(true) } else { confirmRemoval = true }
                     }
                 ))
-                Text("Saves names, file bookmarks, and stack membership. File contents stay at their original locations.")
+                Text("privacy.files.help")
                     .font(.caption).foregroundStyle(.secondary)
-                Toggle("Also save text, web links, and images", isOn: Binding(
+                Toggle("privacy.inline.enabled", isOn: Binding(
                     get: { persistence.saveInlineContent == true },
                     set: { persistence.setSaveInlineContent($0) }
                 ))
                 .disabled(!persistence.isEnabled || persistence.loadResult == .failed)
-                Text("Includes pasted passwords, if present, and imported screenshots. With this off, these cards stay in the current session. A saved screenshot copy can outlive its original file.")
+                Text("privacy.inline.help")
                     .font(.caption).foregroundStyle(.secondary)
                 if persistence.hasLegacyContent {
-                    Text("Earlier saved copies are still on disk. Choose whether to remove them or keep saving this content.")
+                    Text("privacy.migration.pending")
                         .font(.caption)
                     HStack {
-                        Button("Remove Saved Copies") { persistence.setSaveInlineContent(false) }
-                        Button("Keep Saving Content") { persistence.setSaveInlineContent(true) }
+                        Button("privacy.migration.remove") { persistence.setSaveInlineContent(false) }
+                        Button("privacy.migration.keep") { persistence.setSaveInlineContent(true) }
                     }
                 }
-                Button("Delete Saved Shelf…") { confirmRemoval = true }
+                Button("privacy.delete.action") { confirmRemoval = true }
                     .disabled(!persistence.isEnabled)
-                DisclosureGroup("Other local data") {
+                DisclosureGroup("privacy.other") {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Copying and automatic screenshot copying write to the system clipboard. Clearing saved data leaves the clipboard intact.")
-                        Text("Restore Last Removed keeps the last removed batch in memory until another removal or quit.")
-                        Text("Temporary imports, ZIPs, and transfer copies can stay on disk for at least 24 hours after the last use. Files you explicitly keep in Plupo are stored separately and stay on disk until you delete them.")
-                        Text("Recent Copy To and Move To folders are saved locally as separate bookmarks.")
-                        Button("Forget Recent Destination Folders") { RecentFileDestinations.forget() }
+                        Text("privacy.clipboard.help")
+                        Text("privacy.undo.help")
+                        Text("privacy.temporary.help")
+                        Text("privacy.destinations.help")
+                        Button("privacy.destinations.forget") { RecentFileDestinations.forget() }
                     }
                     .font(.caption).foregroundStyle(.secondary)
                     .padding(.top, 4)
@@ -97,10 +97,10 @@ private struct ShelfPrivacySettings: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(8)
         }
-        .confirmationDialog("Delete the saved shelf and turn off restoration?", isPresented: $confirmRemoval) {
-            Button("Delete Saved Shelf", role: .destructive) { changeShelfSaving(false) }
+        .confirmationDialog("privacy.delete.title", isPresented: $confirmRemoval) {
+            Button("privacy.delete.confirm", role: .destructive) { changeShelfSaving(false) }
         } message: {
-            Text("Current cards stay available until you quit. This deletes the saved snapshot from Plupo’s storage.")
+            Text("privacy.delete.help")
         }
     }
 

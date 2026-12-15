@@ -243,7 +243,7 @@ class WindowManager: NSObject {
         addOpenedFiles(documents)
         if !failedPDFs.isEmpty {
             let names = failedPDFs.joined(separator: ", ")
-            shelfViewModel.reportDropError(String(localized: "Could not import print PDF: \(names)"))
+            shelfViewModel.reportDropError(String(localized: "integrations.pdf.importError", defaultValue: "Could not import print PDF: \(names)"))
             showShelfWindow()
         }
     }
@@ -492,7 +492,7 @@ class WindowManager: NSObject {
             defer: false
         )
         
-        window.title = String(localized: "Plupo Preferences")
+        window.title = String(localized: "settings.title", defaultValue: "Plupo Preferences")
         window.isReleasedWhenClosed = false
         
         let prefsView = PreferencesView(persistence: savedShelf)

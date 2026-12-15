@@ -25,7 +25,7 @@ struct ShelfView: View {
                     .font(.system(size: 25, weight: .medium))
                     .foregroundStyle(isTargeted ? Color.accentColor : Color.primary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .accessibilityLabel("Drop onto Plupo")
+                    .accessibilityLabel("shelf.drop.accessibility")
             } else if viewModel.isCollapsed {
                 Button {
                     WindowManager.shared.expandShelf()
@@ -36,8 +36,8 @@ struct ShelfView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Expand Plupo Shelf")
-                .help("Expand Plupo Shelf")
+                .accessibilityLabel("shelf.expand")
+                .help("shelf.expand")
             } else {
                 VStack(spacing: 0) {
                     // Header (App Name / Controls)
@@ -102,9 +102,9 @@ struct ShelfView: View {
                                 .font(.caption2)
                                 .lineLimit(1)
                             Spacer()
-                            Button("Cancel") {
+                            Button("common.cancel") {
                                 viewModel.fileTransferCancelled = true
-                                viewModel.fileTransferStatus = String(localized: "Finishing current file…")
+                                viewModel.fileTransferStatus = String(localized: "files.transfer.finishing", defaultValue: "Finishing current file…")
                             }
                             .controlSize(.small)
                         }
@@ -118,7 +118,7 @@ struct ShelfView: View {
                                 Image(systemName: "xmark")
                             }
                             .buttonStyle(.plain)
-                            .help("Dismiss message")
+                            .help("shelf.message.dismiss")
                         }
                         .padding(8)
                     }
@@ -147,7 +147,7 @@ struct ShelfView: View {
     private func stackHeader(_ stack: ShelfViewModel.Stack, first: ShelfItem) -> some View {
         let expanded = viewModel.expandedStacks.contains(stack.id)
         return HStack(spacing: 4) {
-            Label("\(stack.members.count) files", systemImage: "square.stack")
+            Label(String(localized: "shelf.stack.fileCount", defaultValue: "\(stack.members.count) files"), systemImage: "square.stack")
                 .font(.system(size: 11, weight: .semibold))
                 .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
                 .contentShape(Rectangle())
@@ -155,7 +155,7 @@ struct ShelfView: View {
                     NativeDragSource(item: first, viewModel: viewModel, stack: stack) {
                         viewModel.toggleStack(stack.id)
                     }
-                    .help("Drag the whole stack")
+                    .help("shelf.stack.drag")
                 }
             Button {
                 viewModel.toggleStack(stack.id)
@@ -163,13 +163,13 @@ struct ShelfView: View {
                 Image(systemName: expanded ? "chevron.down" : "chevron.right")
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(expanded ? String(localized: "Collapse stack") : String(localized: "Expand stack"))
+            .accessibilityLabel(expanded ? String(localized: "shelf.stack.collapse", defaultValue: "Collapse stack") : String(localized: "shelf.stack.expand", defaultValue: "Expand stack"))
         }
         .padding(.horizontal, 8)
         .background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 10))
         .accessibilityElement(children: .combine)
-        .accessibilityValue(expanded ? String(localized: "Expanded") : String(localized: "Collapsed"))
-        .accessibilityAction(named: Text(expanded ? String(localized: "Collapse stack") : String(localized: "Expand stack"))) {
+        .accessibilityValue(expanded ? String(localized: "shelf.stack.expanded", defaultValue: "Expanded") : String(localized: "shelf.stack.collapsed", defaultValue: "Collapsed"))
+        .accessibilityAction(named: Text(expanded ? String(localized: "shelf.stack.collapse", defaultValue: "Collapse stack") : String(localized: "shelf.stack.expand", defaultValue: "Expand stack"))) {
             viewModel.toggleStack(stack.id)
         }
     }
@@ -177,7 +177,7 @@ struct ShelfView: View {
     // Header View
     private var headerView: some View {
         HStack {
-            Text("Plupo")
+            Text("app.name")
                 .fixedSize(horizontal: true, vertical: false)
                 .font(.system(size: 12, weight: .bold, design: .rounded))
                 .foregroundColor(.primary.opacity(0.8))
@@ -186,12 +186,12 @@ struct ShelfView: View {
                 .gesture(DragGesture(minimumDistance: 4)
                     .onChanged { _ in WindowManager.shared.moveShelfWithPointer() }
                     .onEnded { _ in WindowManager.shared.finishMovingShelf() })
-                .help("Drag to move the shelf")
+                .help("shelf.move.help")
 
             if !viewModel.items.isEmpty || viewModel.showsShelfDetails {
                 let title = viewModel.showsShelfDetails
-                    ? String(localized: "Return to Compact Shelf")
-                    : String(localized: "Show Shelf Details")
+                    ? String(localized: "shelf.compact", defaultValue: "Return to Compact Shelf")
+                    : String(localized: "shelf.details", defaultValue: "Show Shelf Details")
                 Button {
                     WindowManager.shared.toggleShelfDetails()
                 } label: {
@@ -207,7 +207,7 @@ struct ShelfView: View {
             // Clear All Button
             if !viewModel.items.isEmpty {
                 Menu {
-                    Picker("Sort by", selection: $prefs.shelfSortOrder) {
+                    Picker("shelf.sort.title", selection: $prefs.shelfSortOrder) {
                         ForEach(ShelfSortOrder.allCases, id: \.self) { order in
                             Text(order.localizedTitle).tag(order)
                         }
@@ -218,8 +218,8 @@ struct ShelfView: View {
                 .menuStyle(.borderlessButton)
                 .menuIndicator(.hidden)
                 .fixedSize()
-                .accessibilityLabel("Sort shelf")
-                .help("Sort shelf")
+                .accessibilityLabel("shelf.sort.help")
+                .help("shelf.sort.help")
 
                 Button(action: {
                     withAnimation(.spring()) {
@@ -229,7 +229,7 @@ struct ShelfView: View {
                     headerIcon("trash")
                 }
                 .buttonStyle(.plain)
-                .help("Clear all unlocked items")
+                .help("shelf.clearUnlocked")
             }
         }
     }
@@ -257,12 +257,12 @@ struct ShelfView: View {
                     .foregroundColor(.secondary)
             }
             .buttonStyle(.plain)
-            .help("Open settings")
+            .help("shelf.settings")
             
             Spacer()
             
             // Item Counter
-            Text("\(viewModel.items.count) items")
+            Text(String(localized: "shelf.itemCount", defaultValue: "\(viewModel.items.count) items"))
                 .font(.system(size: 10, weight: .semibold, design: .rounded))
                 .foregroundColor(.secondary)
             Spacer()
@@ -277,7 +277,7 @@ struct ShelfView: View {
                     .rotationEffect(.degrees(prefs.position == .left ? 180 : 0))
             }
             .buttonStyle(.plain)
-            .help("Minimize Plupo Shelf")
+            .help("shelf.minimize")
         }
     }
     
@@ -288,13 +288,13 @@ struct ShelfView: View {
                 .font(.system(size: 24))
                 .foregroundColor(.secondary.opacity(0.6))
             
-            Text("Drag items here")
+            Text("shelf.drop.prompt")
                 .font(.system(size: 11, weight: .medium, design: .rounded))
                 .foregroundColor(.secondary.opacity(0.7))
                 .multilineTextAlignment(.center)
         }
-        .help("Drag items here")
-        .accessibilityLabel("Drag items here")
+        .help("shelf.drop.prompt")
+        .accessibilityLabel("shelf.drop.prompt")
         .opacity(isTargeted ? 0.4 : 1.0)
     }
 }

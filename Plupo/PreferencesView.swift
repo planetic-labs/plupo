@@ -17,22 +17,22 @@ struct PreferencesView: View {
                 PreferencesPage {
                     ShelfPreferencesTab(prefs: prefs, shelfShortcut: .shared)
                 }
-                .tabItem { Label("Shelf", systemImage: "rectangle.righthalf.inset.filled") }
+                .tabItem { Label("settings.tab.shelf", systemImage: "rectangle.righthalf.inset.filled") }
 
                 PreferencesPage {
                     MonitoringPreferencesTab(prefs: prefs, monitoredFolders: .shared, legacyFolder: .downloads, screenshots: .shared)
                 }
-                .tabItem { Label("Monitoring", systemImage: "folder") }
+                .tabItem { Label("settings.tab.monitoring", systemImage: "folder") }
 
                 PreferencesPage {
                     ShortcutPreferencesTab(shelfShortcut: .shared)
                 }
-                .tabItem { Label("Shortcuts", systemImage: "keyboard") }
+                .tabItem { Label("settings.tab.shortcuts", systemImage: "keyboard") }
 
                 PreferencesPage {
                     GeneralPreferencesTab(prefs: prefs, updates: .shared, persistence: persistence)
                 }
-                .tabItem { Label("General", systemImage: "gearshape") }
+                .tabItem { Label("settings.tab.general", systemImage: "gearshape") }
             }
             .padding(.horizontal, 12)
             .padding(.top, 12)
@@ -41,7 +41,7 @@ struct PreferencesView: View {
 
             HStack {
                 Spacer()
-                Button("Done") { NSApp.keyWindow?.close() }
+                Button("common.done") { NSApp.keyWindow?.close() }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
             }

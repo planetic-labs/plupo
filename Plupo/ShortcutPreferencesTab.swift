@@ -5,24 +5,24 @@ struct ShortcutPreferencesTab: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            GroupBox("Global") {
+            GroupBox("shortcuts.global") {
                 VStack(spacing: 6) {
-                    bindingRow("Toggle Shelf", primary: shelfShortcut.choice == .custom
-                               ? shelfShortcut.customShelf?.title ?? String(localized: "Off") : shelfShortcut.choice.displayTitle,
+                    bindingRow("shelf.toggle", primary: shelfShortcut.choice == .custom
+                               ? shelfShortcut.customShelf?.title ?? String(localized: "common.off", defaultValue: "Off") : shelfShortcut.choice.displayTitle,
                                canClear: shelfShortcut.choice != .disabled && (shelfShortcut.choice != .custom || shelfShortcut.customShelf != nil),
                                id: ShelfShortcut.HotKeyAction.alternateShelf.rawValue, record: { shelfShortcut.recordCustom(clipboard: false) },
                                clear: { shelfShortcut.apply(.disabled) })
-                    bindingRow("Add from Clipboard", primary: shelfShortcut.clipboardChoice == .custom
-                               ? shelfShortcut.customClipboard?.title ?? String(localized: "Off") : shelfShortcut.clipboardChoice.title,
+                    bindingRow("clipboard.add", primary: shelfShortcut.clipboardChoice == .custom
+                               ? shelfShortcut.customClipboard?.title ?? String(localized: "common.off", defaultValue: "Off") : shelfShortcut.clipboardChoice.title,
                                canClear: shelfShortcut.clipboardChoice != .disabled && (shelfShortcut.clipboardChoice != .custom || shelfShortcut.customClipboard != nil),
                                id: ShelfShortcut.HotKeyAction.alternateClipboard.rawValue, record: { shelfShortcut.recordCustom(clipboard: true) },
                                clear: { shelfShortcut.applyClipboard(.disabled) })
-                    bindingRow("Show near pointer during drag", primary: shelfShortcut.pointerShortcutTitle,
+                    bindingRow("shortcuts.pointer", primary: shelfShortcut.pointerShortcutTitle,
                                canClear: !shelfShortcut.pointerShortcutDisabled,
                                id: ShelfShortcut.HotKeyAction.alternatePointer.rawValue, record: { shelfShortcut.recordPointerShortcut() },
                                clear: { shelfShortcut.clearPointerShortcut() })
                     HStack(spacing: 8) {
-                        Text("Restore Last Removed").frame(maxWidth: .infinity, alignment: .leading)
+                        Text("shelf.restore").frame(maxWidth: .infinity, alignment: .leading)
                         keyButton(shelfShortcut.restoreShortcutTitle, canClear: !shelfShortcut.restoreDisabled,
                                   record: { shelfShortcut.recordRestoreShortcut() },
                                   clear: { shelfShortcut.setRestoreShortcut(disabled: true) })
@@ -35,7 +35,7 @@ struct ShortcutPreferencesTab: View {
                         Text(error).font(.caption).foregroundStyle(.red)
                     }
                     HStack {
-                        Button("Restore Global Defaults") {
+                        Button("shortcuts.global.reset") {
                             shelfShortcut.clearPointerShortcut()
                             for action in ShelfShortcut.HotKeyAction.alternates { shelfShortcut.clearAlternate(action.rawValue) }
                             shelfShortcut.applyClipboard(.disabled)
@@ -50,17 +50,17 @@ struct ShortcutPreferencesTab: View {
                 .padding(8)
             }
 
-            GroupBox("Menu and Preferences") {
+            GroupBox("shortcuts.menu") {
                 VStack(spacing: 6) {
                     ForEach(MenuShortcutAction.allCases) { action in
                         let disabled = shelfShortcut.disabledMenuShortcuts.contains(action.rawValue)
                         HStack(spacing: 8) {
                             Text(verbatim: action.localizedTitle).frame(maxWidth: .infinity, alignment: .leading)
-                            keyButton(disabled ? String(localized: "Off") : (shelfShortcut.menuShortcuts[action.rawValue]?.title
+                            keyButton(disabled ? String(localized: "common.off", defaultValue: "Off") : (shelfShortcut.menuShortcuts[action.rawValue]?.title
                                       ?? "⌘" + action.defaultKey.uppercased()), canClear: !disabled,
                                       record: { shelfShortcut.recordMenuShortcut(action) },
                                       clear: { shelfShortcut.disabledMenuShortcuts.insert(action.rawValue) })
-                            keyButton(shelfShortcut.menuShortcuts[action.alternateKey]?.title ?? String(localized: "Not set"),
+                            keyButton(shelfShortcut.menuShortcuts[action.alternateKey]?.title ?? String(localized: "shortcuts.unassigned", defaultValue: "Not set"),
                                       canClear: shelfShortcut.menuShortcuts[action.alternateKey] != nil,
                                       record: { shelfShortcut.recordMenuShortcut(action, alternate: true) },
                                       clear: { shelfShortcut.menuShortcuts.removeValue(forKey: action.alternateKey) })
@@ -70,7 +70,7 @@ struct ShortcutPreferencesTab: View {
                         Text(error).font(.caption).foregroundStyle(.red)
                     }
                     HStack {
-                        Button("Restore Menu Defaults") { shelfShortcut.restoreMenuDefaults() }
+                        Button("shortcuts.menu.reset") { shelfShortcut.restoreMenuDefaults() }
                         .buttonStyle(.link)
                         Spacer()
                     }
@@ -78,12 +78,12 @@ struct ShortcutPreferencesTab: View {
                 .padding(8)
             }
 
-            GroupBox("Shelf gestures") {
+            GroupBox("shortcuts.gestures") {
                 VStack(spacing: 6) {
-                    fixedBindingRow("Select multiple cards", String(localized: "⌘-click"))
-                    fixedBindingRow("Move original files", String(localized: "shortcuts.gesture.move.keys", defaultValue: "⌘ during drag"))
-                    fixedBindingRow("Copy files", String(localized: "shortcuts.gesture.copy.keys", defaultValue: "⌥ during drag"))
-                    fixedBindingRow("Keep items on shelf", String(localized: "⇧ at drop"))
+                    fixedBindingRow("shortcuts.gesture.select.title", String(localized: "shortcuts.gesture.select.keys", defaultValue: "⌘-click"))
+                    fixedBindingRow("shortcuts.gesture.move.title", String(localized: "shortcuts.gesture.move.keys", defaultValue: "⌘ during drag"))
+                    fixedBindingRow("shortcuts.gesture.copy.title", String(localized: "shortcuts.gesture.copy.keys", defaultValue: "⌥ during drag"))
+                    fixedBindingRow("shortcuts.gesture.keep.title", String(localized: "shortcuts.gesture.keep.keys", defaultValue: "⇧ at drop"))
                 }
                 .padding(8)
             }
@@ -95,7 +95,7 @@ struct ShortcutPreferencesTab: View {
         HStack(spacing: 8) {
             Text(action).frame(maxWidth: .infinity, alignment: .leading)
             keyButton(primary, canClear: canClear, record: record, clear: clear)
-            keyButton(shelfShortcut.alternateShortcuts[id]?.title ?? String(localized: "Not set"),
+            keyButton(shelfShortcut.alternateShortcuts[id]?.title ?? String(localized: "shortcuts.unassigned", defaultValue: "Not set"),
                       canClear: shelfShortcut.alternateShortcuts[id] != nil,
                       record: { shelfShortcut.recordAlternate(id) },
                       clear: { shelfShortcut.clearAlternate(id) })
@@ -111,7 +111,7 @@ struct ShortcutPreferencesTab: View {
             Button(action: clear) { Image(systemName: "xmark.circle") }
                 .buttonStyle(.borderless)
                 .disabled(!canClear)
-                .accessibilityLabel("Clear shortcut")
+                .accessibilityLabel("shortcuts.clear")
         }
         .frame(width: 108)
     }
