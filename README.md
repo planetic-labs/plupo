@@ -18,7 +18,7 @@ macOS 14 or later · Apple Silicon and Intel
 
 ## Features
 
-The features below are available in [v0.1.11](https://github.com/planetic-labs/plupo/releases/tag/v0.1.11). Changes still in development are listed under [Unreleased](CHANGELOG.md#unreleased).
+See the [latest stable release](https://github.com/planetic-labs/plupo/releases/latest) for downloads and the [changelog](CHANGELOG.md) for changes by version.
 
 ### Show the shelf where you need it
 
@@ -56,7 +56,7 @@ The features below are available in [v0.1.11](https://github.com/planetic-labs/p
 - Configure primary and additional shortcuts for supported actions in **Preferences → Shortcuts**. This includes showing the shelf, importing from the clipboard, and opening the square during a drag.
 - When the side shelf has focus, use **⌘A** to select all, **⌘C** to copy selected cards, and **⌘V** to add clipboard contents.
 - While dragging files out, use **⌥** for copy or **⌘** for move where supported. Hold **⇧** at drop time to keep the cards on the shelf for that drag.
-- **In development**, use ↑ and ↓ to select rows on the focused shelf. Space opens Quick Look, ← and → collapse or expand a stack, ⌘L locks or unlocks the selection, and Delete removes it.
+- Use ↑ and ↓ to select rows on the focused shelf. Space opens Quick Look, ← and → collapse or expand a stack, ⌘L locks or unlocks the selection, and Delete removes it.
 
 ### Automate incoming files
 
@@ -99,7 +99,7 @@ This only clears the quarantine flag for that copy of Plupo. Verify the download
 
 ### Update Plupo
 
-Plupo automatically checks for updates when it starts. To check manually, choose **Check for Updates…** in the menu bar or **Preferences → General**. If an update is available, review the release notes and click **Install Update**. Plupo downloads and verifies the update, then guides you through installation and restart.
+Find your installed version in **Preferences → General → Updates**. Plupo automatically checks for updates when it starts. To check manually, choose **Check for Updates…** in the menu bar or **Preferences → General**. If an update is available, review the release notes and click **Install Update**. Plupo downloads and verifies the update, then guides you through installation and restart.
 
 To check only on demand, turn off **Check for updates on launch** in **Preferences → General**. If your version does not offer in-app installation, install the latest DMG first.
 
@@ -122,15 +122,21 @@ These integrations are optional. Install Plupo in Applications and launch it onc
 
 ### Run user actions
 
-**In development.** Choose **Run User Action → Open Scripts Folder…** from a card or stack menu. Place an Automator `.workflow` or an executable shell script (`.sh`, `.bash`, `.zsh` or `.command`) in that folder, then select it from the same menu.
+Choose **Run User Action → Open Scripts Folder…** from a card or stack menu. Place an Automator `.workflow` or an executable shell script (`.sh`, `.bash`, `.zsh` or `.command`) in that folder, then select it from the same menu.
 
 Shell scripts receive one file path per argument. Automator receives a list of file URLs. File cards pass the original paths. Text, links and images are exported to temporary files for the action.
 
 ## Privacy
 
-**In v0.1.11**, **Remember Shelf Between Launches** is enabled by default and can be turned off in the menu bar. With it on, file cards keep local names and bookmarks to original files. Text, web links, images, and imported screenshots can be stored in the local shelf snapshot, including the actual text and image bytes. Deleting an original screenshot leaves a saved copy on the shelf.
+Choose what Plupo restores in **Preferences → General → Shelf Privacy**. The saved shelf stays on your Mac.
 
-**In development**, **Preferences → General → Shelf Privacy** lets you save file cards separately from text, web links, images, and screenshots. Saving this inline content defaults to off. Earlier copies are kept until you review the choice. **Remove Saved Copies** removes them from the snapshot. **Delete Saved Shelf…** clears the snapshot and turns off restoration. The development version also preserves unreadable snapshots and offers a way to reconnect unavailable files. See [Unreleased](CHANGELOG.md#unreleased).
+- **Remember file cards between launches** is on by default. Plupo saves names, bookmarks to the originals, and stack membership. Adding a regular file does not copy its contents. You can also change this setting with **Remember Shelf Between Launches** in the menu bar.
+- **Also save text, web links, and images** is off by default. When enabled, the snapshot includes the actual content, including any passwords you paste and screenshots you import. Deleting the original screenshot does not remove its saved copy.
+- **Delete Saved Shelf…** deletes the snapshot and turns off restoration. Current cards remain available until you quit.
+
+If you upgrade from a version that saved text or images, Plupo keeps those copies until you choose what to do. Choose **Remove Saved Copies** to keep restoring file cards only, or **Keep Saving Content** to continue saving the other content too.
+
+If Plupo cannot read the snapshot, it pauses saving to protect the existing data. Open **Saved Shelf Recovery…** in the menu bar to locate the snapshot or retry. For an unavailable file, use **Reconnect File…** on its card.
 
 **Other local data.** The system clipboard is separate from the shelf snapshot. **Restore Last Removed** keeps the last removed batch in memory. Temporary files in inactive sessions are eligible for cleanup after 24 hours, so a recipient can read a file after a drag ends or Plupo quits. Locking a temporary card keeps it on the current shelf. **Save As…** or **Keep Between Launches** makes a lasting copy. Files explicitly kept in Plupo stay in **Managed Files** even if you delete their cards or the shelf snapshot. Use **Show in Finder** to locate and delete those copies. Recent destination folders are stored as separate local bookmarks. Opening or sharing an item passes it to the selected app or service.
 
