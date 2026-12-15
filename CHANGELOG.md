@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.0
+
 ### Added
 
 - **See your installed version** in **Preferences → General → Updates** without checking for updates.
