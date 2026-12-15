@@ -4,6 +4,8 @@
 
 ### Added
 
+- **See your installed version** in **Preferences → General → Updates** without checking for updates.
+
 - **Localization support.** Contributors can now translate Plupo and its Share extension. English is currently the only available language.
 
 - **Try preview updates.** Choose **Preferences → General → Include preview updates** to receive beta builds alongside stable releases. Turn it off to wait for the next stable release.

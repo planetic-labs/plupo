@@ -39,7 +39,15 @@ struct GeneralPreferencesTab: View {
                 Toggle("settings.updates.preview", isOn: $updates.previewEnabled)
                 Text("settings.updates.previewHelp")
                     .font(.caption).foregroundStyle(.secondary)
-                Button("updates.check") { updates.check() }
+                HStack {
+                    Button("updates.check") { updates.check() }
+                    Spacer()
+                    if let version = updates.installedVersion {
+                        Text(String(localized: "settings.updates.installedVersion", defaultValue: "Installed version: \(version)"))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
             }
             .padding(8)
         }

@@ -50,6 +50,7 @@ final class UpdateChecker: ObservableObject {
         build.range(of: #"^[0-9]+\.[0-9]+\.[0-9]+b[1-9][0-9]*$"#, options: .regularExpression) == nil ? display : build
     }
 
+    let installedVersion: String?
     private let defaults: UserDefaults
     private let perform: (Request) -> Void
     private static let launchKey = "automaticallyChecksForUpdates"
@@ -66,6 +67,8 @@ final class UpdateChecker: ObservableObject {
         self.defaults = defaults
         self.perform = perform
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+        installedVersion = version.map { Self.displayVersion($0, build: build) }
         previewEnabled = defaults.object(forKey: Self.previewKey) as? Bool ?? build.contains("b")
         automaticallyChecks = defaults.object(forKey: Self.launchKey) as? Bool ?? true
     }
