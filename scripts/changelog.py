@@ -35,7 +35,8 @@ def main():
             args.finalize.write_text(finalize(text, args.section), encoding="utf-8")
         else:
             text = sys.stdin.read()
-            start, end = section(text, args.section)
+            heading = "Unreleased" if re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+", args.section) else args.section
+            start, end = section(text, heading)
             print(text[start:end].strip())
     except (OSError, ValueError) as error:
         parser.exit(1, f"{error}\n")

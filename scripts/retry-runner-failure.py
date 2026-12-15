@@ -34,7 +34,7 @@ def pages(get, path, key=None):
 def ineligible(run, repo):
     if run.get('head_repository', {}).get('full_name') != repo:
         return 'Run belongs to another repository.'
-    if run.get('event') != 'push' or not re.fullmatch(r'v\d+\.\d+\.\d+', run.get('head_branch', '')):
+    if run.get('event') != 'push' or not re.fullmatch(r'v\d+\.\d+\.\d+(-beta\.[1-9][0-9]{0,2})?', run.get('head_branch', '')):
         return 'Only version-tag pushes are eligible.'
     if run.get('path', '').split('@')[0] != '.github/workflows/build.yml':
         return 'Not the release workflow.'

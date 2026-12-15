@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Builds a public universal preview using ad-hoc signing, without Apple credentials.
 version=${1:-0.0.0}
-if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-beta\.[1-9][0-9]{0,2})?$ ]]; then
   echo 'Version must have the form 0.1.0.' >&2
   exit 1
 fi
@@ -42,7 +42,7 @@ xcodebuild -project Plupo.xcodeproj -scheme Plupo \
   CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
   CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=YES \
   CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO \
-  MARKETING_VERSION="$version" \
+  MARKETING_VERSION="${version%%-*}" CURRENT_PROJECT_VERSION="${version/-beta./b}" \
   DEBUG_INFORMATION_FORMAT=dwarf SWIFT_SERIALIZE_DEBUGGING_OPTIONS=NO \
   build
 
@@ -65,6 +65,9 @@ if [[ -n "$sparkle_key" ]]; then
   fi
   printf '%s' "$sparkle_private_key" |
     "$kit/bin/generate_appcast" --ed-key-file - --embed-release-notes --download-url-prefix "$releases/download/v$version/" "$updates"
+  if [[ "$version" == *-beta.* ]]; then
+    python3 scripts/publish-appcast.py --preview-entry "$version" "$updates/appcast.xml"
+  fi
   mv "$updates/Plupo-update.zip" "$updates/appcast.xml" "$output_dir/"
 fi
 python3 scripts/check-entitlements.py "$staging_dir/Plupo.app"

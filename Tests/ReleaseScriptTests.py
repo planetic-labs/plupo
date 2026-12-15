@@ -147,6 +147,14 @@ with patch('os.replace', side_effect=fail_on_changelog):
         self.assertEqual(self.remote_tags(), ['v0.1.9'])
         self.assertFalse(self.log.exists())
 
+    def test_preview_keeps_notes_for_final_and_orders_revisions(self):
+        self.run_release('0.2.0-beta.1')
+        self.assertIn('v0.2.0-beta.1', self.remote_tags())
+        self.assertEqual(self.changelog.read_text(), '# Changelog\n\n' + self.notes)
+        self.run_release('--dry-run', '0.2.0-beta.1', success=False)
+        self.run_release('--dry-run', '0.2.0-beta.2')
+        self.run_release('--dry-run', '0.2.0')
+
     def test_invalid_and_older_versions_are_rejected(self):
         for value in ['v0.1.10', '0.1', '0.01.10', '0.1.10-beta', '0.1.8']:
             with self.subTest(value=value):

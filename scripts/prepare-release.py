@@ -38,7 +38,13 @@ def plan(project, explicit, tags):
     if not explicit:
         major, minor, patch = max([parts(current), *(value for _, value in releases)])
         explicit = f"{major}.{minor}.{patch + 1}"
-    target = parts(explicit)
+    base, _, beta = explicit.partition("-beta.")
+    target = parts(base)
+    if beta:
+        for tag in tags:
+            match = re.fullmatch(r"v([0-9]+\.[0-9]+\.[0-9]+)-beta\.([0-9]+)", tag)
+            if match and (target, int(beta)) <= (parts(match[1]), int(match[2])):
+                raise ValueError(f"version must be newer than existing tag {tag}.")
     if target < parts(current):
         raise ValueError(f"{explicit} is older than the project version {current}.")
     for tag, value in releases:

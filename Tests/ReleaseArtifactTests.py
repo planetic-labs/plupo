@@ -80,6 +80,7 @@ class ReleaseArtifactTests(unittest.TestCase):
 
     def test_older_release_does_not_replace_latest(self):
         release = {"tag_name": "v0.1.12", "draft": False, "prerelease": False}
+        self.assertEqual(artifact.latest_flag("v0.2.0-beta.1", [release]), "--prerelease")
         self.assertEqual(artifact.latest_flag("v0.1.9", [release]), "--latest=false")
         self.assertEqual(artifact.latest_flag("v0.1.13", [release]), "--latest")
 

@@ -34,8 +34,8 @@ def validate_bundles(app, version):
     for bundle, executable in bundles:
         with (bundle / "Contents/Info.plist").open("rb") as stream:
             info = plistlib.load(stream)
-        build = version
-        if info.get("CFBundleShortVersionString") != version or info.get("CFBundleVersion") != build:
+        build = version.replace("-beta.", "b")
+        if info.get("CFBundleShortVersionString") != version.split("-")[0] or info.get("CFBundleVersion") != build:
             raise ValueError(f"{bundle.name} does not have version {version} (build {build})")
         if info.get("CFBundleExecutable") != executable:
             raise ValueError(f"Unexpected executable in {bundle.name}")
@@ -115,12 +115,16 @@ def source_attempt(repository, tag, sha, run_id):
 
 
 def release_version(tag):
+    if re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+-beta\.[1-9][0-9]{0,2}", tag):
+        return release_version(tag.split("-")[0])
     if re.fullmatch(r"v[0-9]+\.[0-9]+\.[0-9]+", tag):
         return tuple(map(int, tag[1:].split(".")))
     return None
 
 
 def latest_flag(tag, releases):
+    if "-beta." in tag:
+        return "--prerelease"
     version = release_version(tag)
     for release in releases:
         existing = release_version(release["tag_name"])

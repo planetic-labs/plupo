@@ -68,9 +68,23 @@ def release_item(repository, release, channel, data):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--preview-entry", action="store_true")
     parser.add_argument("repository")
     parser.add_argument("destination", type=Path)
     args = parser.parse_args()
+    if args.preview_entry:
+        version = args.repository
+        tree = ET.parse(args.destination)
+        item = tree.find("./channel/item")
+        if item.findtext(sparkle("version")) != version.replace("-beta.", "b"):
+            raise ValueError("Unexpected Sparkle preview build")
+        display = item.find(sparkle("shortVersionString"))
+        if display is None:
+            display = ET.SubElement(item, sparkle("shortVersionString"))
+        display.text = version
+        ET.SubElement(item, sparkle("channel")).text = "preview"
+        tree.write(args.destination, encoding="utf-8", xml_declaration=True)
+        return
     response = subprocess.check_output(
         ["gh", "api", f"repos/{args.repository}/releases?per_page=100", "--paginate", "--slurp"]
     )

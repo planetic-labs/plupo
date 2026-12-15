@@ -4,6 +4,7 @@ set -euo pipefail
 
 usage() {
   echo 'Usage: bash scripts/release.sh [--dry-run] [MAJOR.MINOR.PATCH]'
+  echo 'For a preview, use MAJOR.MINOR.PATCH-beta.N (1–255).'
   echo 'Without a version, increments the patch of the newest project version or release tag.'
   echo 'Commit your changes first. --dry-run validates without changing or publishing anything.'
 }
@@ -16,7 +17,7 @@ for arg in "$@"; do
     --help|-h) usage; exit 0 ;;
     *)
       [[ -z "$version" ]] || fail 'Provide only one version.'
-      [[ "$arg" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || fail 'Use a version such as 0.1.3, without a v prefix or leading zeros.'
+      [[ "$arg" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-beta\.([1-9][0-9]?|1[0-9]{2}|2[0-4][0-9]|25[0-5]))?$ ]] || fail 'Use a version such as 0.1.3, without a v prefix or leading zeros.'
       version=$arg
       ;;
   esac
@@ -59,7 +60,11 @@ if [[ "$dry_run" == true ]]; then
     echo 'This preview uses the working copy of CHANGELOG.md. Commit or set aside changes before releasing.'
   fi
   echo 'Dry run passed. No tests, builds, commits, tags, or pushes were performed.'
-  echo 'A real run will test, build, update the Xcode version, commit if needed, and atomically push main and the new tag.'
+  if [[ "$version" == *-beta.* ]]; then
+    echo 'A real run will test, build and push the preview tag with main, keeping Unreleased for the stable release.'
+  else
+    echo 'A real run will test, build, update the Xcode version, commit if needed, and atomically push main and the new tag.'
+  fi
   exit 0
 fi
 
@@ -69,12 +74,15 @@ echo 'Verifying the Release build…'
 xcodebuild -project Plupo.xcodeproj -scheme Plupo \
   -configuration Release -destination 'generic/platform=macOS' \
   -derivedDataPath build/release-check ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO \
-  MARKETING_VERSION="$version" build
+  MARKETING_VERSION="${version%%-*}" CURRENT_PROJECT_VERSION="${version/-beta./b}" build
 [[ -z "$(git status --porcelain --untracked-files=all)" ]] || fail 'Files changed during verification. Review and commit them before retrying.'
-python3 -B scripts/prepare-release.py apply "$version"
-git add -- "$project" CHANGELOG.md
-git -c user.name='Plupo Contributors' -c user.email='contributors@plupo.invalid' \
-  commit -m "chore: prepare release $tag" -- "$project" CHANGELOG.md
+# Preview tags snapshot Unreleased without consuming the stable release notes.
+if [[ "$version" != *-beta.* ]]; then
+  python3 -B scripts/prepare-release.py apply "$version"
+  git add -- "$project" CHANGELOG.md
+  git -c user.name='Plupo Contributors' -c user.email='contributors@plupo.invalid' \
+    commit -m "chore: prepare release $tag" -- "$project" CHANGELOG.md
+fi
 git -c user.name='Plupo Contributors' -c user.email='contributors@plupo.invalid' \
   tag -a "$tag" -m "Plupo $version"
 # If the branch cannot be updated, the tag must not start a release by itself.

@@ -30,7 +30,7 @@ plist = Path(app) / "Contents/Info.plist"
 info = plistlib.loads(plist.read_bytes())
 bundle_id = info["CFBundleIdentifier"]
 # Sparkle compares build versions. Plupo's public version is already monotonic.
-info.update(CFBundleVersion=info["CFBundleShortVersionString"], SUFeedURL=feed,
+info.update(SUFeedURL=feed,
             SUPublicEDKey=public_key, SUEnableInstallerLauncherService=True,
             SUEnableAutomaticChecks=False, SUAllowsAutomaticUpdates=False,
             SUAllowsPackageUpdates=False, SUVerifyUpdateBeforeExtraction=True)
