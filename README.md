@@ -98,15 +98,15 @@ This only clears the quarantine flag for that copy of Plupo. Verify the download
 
 ### Update Plupo
 
-Use **Check for Updates…** in the menu bar or in Preferences. Plupo can check at launch, download links point to GitHub Releases, and installing an update means replacing Plupo in Applications with the new copy from the DMG.
+Choose **Check for Updates…** in the menu bar or **Preferences → General**. Sparkle shows the release notes and installs the signed update after you confirm. Turn off **Check for updates on launch** to check only on demand. If you have an older version without Sparkle, install the latest DMG first.
 
 **In development**, use ↑ and ↓ to select rows on the focused shelf. Space opens Quick Look, ← and → collapse or expand a stack, ⌘L locks or unlocks the selection, and Delete removes it.
 
-### Experimental features
+### Building updates
 
-Experiments are off by default. In **Preferences → General → Experimental Features**, turn them on to see the features available in your build. Xcode resolves Sparkle through Swift Package Manager. **Check for One-Click Updates…** opens the installer in builds with a feed and signing key configured. Other builds show a setup message from the same button. The regular GitHub update check remains available.
+Xcode resolves Sparkle through Swift Package Manager. Local builds use the public feed and verification key embedded in the app.
 
-For tagged builds, set the GitHub Actions repository variable `PLUPO_SPARKLE_PUBLIC_KEY` and the matching secret `PLUPO_SPARKLE_PRIVATE_KEY`. With both configured, the release builds the normal Plupo app with Sparkle, packages it into the DMG and update ZIP, and publishes the signed ZIP and its appcast entry together. The Pages workflow assembles the public feed at `https://planetic-labs.github.io/plupo/appcast.xml` from published release assets. Sparkle checks that address and downloads the ZIP from GitHub Releases. Keep the same signing key for later releases and store a secure backup. Builds without the release keys retain the existing DMG workflow.
+For tagged builds, set the GitHub Actions repository variable `PLUPO_SPARKLE_PUBLIC_KEY` and the matching secret `PLUPO_SPARKLE_PRIVATE_KEY`. With both configured, the release builds the normal Plupo app with Sparkle, packages it into the DMG and update ZIP, and publishes the signed ZIP and its appcast entry together. The Pages workflow assembles the public feed at `https://planetic-labs.github.io/plupo/appcast.xml` from published release assets. Sparkle checks that address and downloads the ZIP from GitHub Releases. The tagged version’s section in `CHANGELOG.md` appears as formatted release notes in Sparkle’s update window. Keep the same signing key for later releases and store a secure backup. Tagged builds require both keys.
 
 ### Import from Alfred, Raycast, Mail, and Print
 
@@ -133,7 +133,7 @@ Shell scripts receive one file path per argument. Automator receives a list of f
 
 **Other local data.** The system clipboard is separate from the shelf snapshot. **Restore Last Removed** keeps the last removed batch in memory. Temporary files in inactive sessions are eligible for cleanup after 24 hours, so a recipient can read a file after a drag ends or Plupo quits. Locking a temporary card keeps it on the current shelf. **Save As…** or **Keep Between Launches** makes a lasting copy. Files explicitly kept in Plupo stay in **Managed Files** even if you delete their cards or the shelf snapshot. Use **Show in Finder** to locate and delete those copies. Recent destination folders are stored as separate local bookmarks. Opening or sharing an item passes it to the selected app or service.
 
-**Network requests.** Plupo has no analytics. Update checks go to GitHub and include standard connection information such as your IP address. They contain no shelf contents or file paths. Disable checks at launch in Preferences.
+**Network requests.** Plupo has no analytics. Update checks go to GitHub Pages and include standard connection information such as your IP address. They contain no shelf contents or file paths. Disable checks at launch in Preferences.
 
 ## Build from source
 

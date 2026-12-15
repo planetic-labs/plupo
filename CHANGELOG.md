@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+
+- **Update Plupo in place.** Choose **Check for Updates…** in the menu bar or Preferences to review release notes and install a signed update with Sparkle. Your existing launch check preference is preserved.
+
 ## 0.1.14
 
 ### Added

@@ -19,6 +19,10 @@ sparkle_private_key=${PLUPO_SPARKLE_PRIVATE_KEY:-}
 unset PLUPO_SPARKLE_PRIVATE_KEY
 # Avoid reusing assets from a previous package when building without Sparkle.
 rm -f "$output_dir/Plupo-update.zip" "$output_dir/appcast.xml"
+if [[ "${GITHUB_REF:-}" == refs/tags/* && -z "$sparkle_key" ]]; then
+  echo 'Tagged releases require Sparkle signing keys.' >&2
+  exit 1
+fi
 if [[ -n "$sparkle_key" || -n "$sparkle_private_key" ]]; then
   : "${PLUPO_SPARKLE_PUBLIC_KEY:?A public key and matching private key are required}"
   : "${sparkle_private_key:?A public key and matching private key are required}"
@@ -38,7 +42,7 @@ xcodebuild -project Plupo.xcodeproj -scheme Plupo \
   CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
   CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=YES \
   CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO \
-  MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION=1 \
+  MARKETING_VERSION="$version" \
   DEBUG_INFORMATION_FORMAT=dwarf SWIFT_SERIALIZE_DEBUGGING_OPTIONS=NO \
   build
 
@@ -55,8 +59,12 @@ if [[ -n "$sparkle_key" ]]; then
   updates="$working_dir/updates"
   mkdir -p "$updates"
   ditto -c -k --sequesterRsrc --keepParent "$staging_dir/Plupo.app" "$updates/Plupo-update.zip"
+  python3 scripts/changelog.py "$version" < CHANGELOG.md > "$updates/Plupo-update.md"
+  if ! grep -q '[^[:space:]]' "$updates/Plupo-update.md"; then
+    rm "$updates/Plupo-update.md"
+  fi
   printf '%s' "$sparkle_private_key" |
-    "$kit/bin/generate_appcast" --ed-key-file - --download-url-prefix "$releases/download/v$version/" "$updates"
+    "$kit/bin/generate_appcast" --ed-key-file - --embed-release-notes --download-url-prefix "$releases/download/v$version/" "$updates"
   mv "$updates/Plupo-update.zip" "$updates/appcast.xml" "$output_dir/"
 fi
 python3 scripts/check-entitlements.py "$staging_dir/Plupo.app"

@@ -34,7 +34,7 @@ def validate_bundles(app, version):
     for bundle, executable in bundles:
         with (bundle / "Contents/Info.plist").open("rb") as stream:
             info = plistlib.load(stream)
-        build = version if bundle == app and info.get("SUEnableInstallerLauncherService") is True else "1"
+        build = version
         if info.get("CFBundleShortVersionString") != version or info.get("CFBundleVersion") != build:
             raise ValueError(f"{bundle.name} does not have version {version} (build {build})")
         if info.get("CFBundleExecutable") != executable:

@@ -34,51 +34,11 @@ struct GeneralPreferencesTab: View {
         GroupBox(label: Text("Updates").font(.system(size: 11, weight: .bold))) {
             VStack(alignment: .leading, spacing: 10) {
                 Toggle("Check for updates on launch", isOn: $updates.automaticallyChecks)
-                Text("Checks GitHub when Plupo starts. Updates are downloaded and installed manually.")
+                Text("Sparkle checks for updates when Plupo starts. You choose when to install them.")
                     .font(.caption).foregroundStyle(.secondary)
-                Button(updates.isChecking ? "Checking…" : "Check for Updates…") {
-                    updates.check()
-                }
-                .disabled(updates.isChecking)
+                Button("Check for Updates…") { updates.check() }
             }
             .padding(8)
-        }
-        ExperimentalFeaturesSettings()
-    }
-}
-
-private struct ExperimentalFeaturesSettings: View {
-    @AppStorage(ExperimentalUpdateInstaller.enabledKey) private var enabled = false
-    @State private var showsConfigurationNotice = false
-
-    var body: some View {
-        GroupBox("Experimental Features") {
-            VStack(alignment: .leading, spacing: 8) {
-                Toggle("Enable experimental features", isOn: $enabled)
-                Text("Try features that are still being tested.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                if enabled {
-                    Button("Check for One-Click Updates…") {
-                        let installer = ExperimentalUpdateInstaller.shared
-                        if installer.isConfigured {
-                            installer.check()
-                        } else {
-                            showsConfigurationNotice = true
-                        }
-                    }
-                    Text("Downloads and installs a signed update after you confirm. The regular update check is still available.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(8)
-        }
-        .alert("Update Feed Not Configured", isPresented: $showsConfigurationNotice) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("This build includes Sparkle. To install an update, configure a feed URL and public signing key when building Plupo.")
         }
     }
 }
