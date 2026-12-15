@@ -28,6 +28,12 @@ After a successful push, **Build and release Plupo** builds the public ad-hoc-si
 
 The release script can be tested independently, without Xcode builds, network access, or real releases, using `python3 Tests/ReleaseScriptTests.py`. These checks use disposable local Git remotes and stub the app tests/build; they verify release orchestration rather than application functionality.
 
+## Building updates
+
+Xcode resolves Sparkle through Swift Package Manager. Local builds use the public feed and verification key embedded in the app.
+
+For tagged builds, set the GitHub Actions repository variable `PLUPO_SPARKLE_PUBLIC_KEY` and the matching secret `PLUPO_SPARKLE_PRIVATE_KEY`. With both configured, the release builds the normal Plupo app with Sparkle, packages it into the DMG and update ZIP, and publishes the signed ZIP and its appcast entry together. The Pages workflow assembles the public feed at `https://planetic-labs.github.io/plupo/appcast.xml` from published release assets. Sparkle checks that address and downloads the ZIP from GitHub Releases. The version section in `CHANGELOG.md` (or `Unreleased` for preview tags) appears as formatted release notes in Sparkle’s update window. Keep the same signing key for later releases and store a secure backup. Tagged builds require both keys.
+
 ## Automatic retries for unavailable GitHub Macs
 
 **Retry release runner failures** runs on Ubuntu after the release workflow finishes unsuccessfully. It retries only version-tag push runs whose **Build Universal DMG** job has no steps and carries GitHub's explicit hosted-runner acquisition failure annotation. The release job must have been skipped. Compilation, packaging, upload, publication, and ordinary cancellation failures are not retried.

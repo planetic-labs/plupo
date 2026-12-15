@@ -2707,7 +2707,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sparkle checks for updates when Plupo starts. You choose when to install them."
+            "value" : "Plupo checks for updates automatically at launch. You choose when to install them."
           }
         }
       }

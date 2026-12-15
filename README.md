@@ -56,6 +56,7 @@ The features below are available in [v0.1.11](https://github.com/planetic-labs/p
 - Configure primary and additional shortcuts for supported actions in **Preferences → Shortcuts**. This includes showing the shelf, importing from the clipboard, and opening the square during a drag.
 - When the side shelf has focus, use **⌘A** to select all, **⌘C** to copy selected cards, and **⌘V** to add clipboard contents.
 - While dragging files out, use **⌥** for copy or **⌘** for move where supported. Hold **⇧** at drop time to keep the cards on the shelf for that drag.
+- **In development**, use ↑ and ↓ to select rows on the focused shelf. Space opens Quick Look, ← and → collapse or expand a stack, ⌘L locks or unlocks the selection, and Delete removes it.
 
 ### Automate incoming files
 
@@ -98,19 +99,15 @@ This only clears the quarantine flag for that copy of Plupo. Verify the download
 
 ### Update Plupo
 
-Choose **Check for Updates…** in the menu bar or **Preferences → General**. Sparkle shows the release notes and installs the signed update after you confirm. Turn off **Check for updates on launch** to check only on demand. If you have an older version without Sparkle, install the latest DMG first.
+Plupo automatically checks for updates when it starts. To check manually, choose **Check for Updates…** in the menu bar or **Preferences → General**. If an update is available, review the release notes and click **Install Update**. Plupo downloads and verifies the update, then guides you through installation and restart.
 
-**In development**, use ↑ and ↓ to select rows on the focused shelf. Space opens Quick Look, ← and → collapse or expand a stack, ⌘L locks or unlocks the selection, and Delete removes it.
+To check only on demand, turn off **Check for updates on launch** in **Preferences → General**. If your version does not offer in-app installation, install the latest DMG first.
+
+**Do I need to clear quarantine again?** Usually, no. After the first successful launch, you can normally update from within Plupo without repeating the approval steps. If you replace Plupo manually from a new DMG, macOS may ask for [first-launch approval](#if-macos-blocks-first-launch) again.
 
 ### Preview updates
 
-Install the first beta from GitHub Releases if your current copy has no channel setting. Beta builds default to **Include preview updates** in **Preferences → General**, and stable builds default to stable updates only. An explicit choice persists across updates. Turning previews off does not downgrade your current installation.
-
-### Building updates
-
-Xcode resolves Sparkle through Swift Package Manager. Local builds use the public feed and verification key embedded in the app.
-
-For tagged builds, set the GitHub Actions repository variable `PLUPO_SPARKLE_PUBLIC_KEY` and the matching secret `PLUPO_SPARKLE_PRIVATE_KEY`. With both configured, the release builds the normal Plupo app with Sparkle, packages it into the DMG and update ZIP, and publishes the signed ZIP and its appcast entry together. The Pages workflow assembles the public feed at `https://planetic-labs.github.io/plupo/appcast.xml` from published release assets. Sparkle checks that address and downloads the ZIP from GitHub Releases. The tagged version’s section in `CHANGELOG.md` appears as formatted release notes in Sparkle’s update window. Keep the same signing key for later releases and store a secure backup. Tagged builds require both keys.
+Install the latest preview DMG from [GitHub Releases](https://github.com/planetic-labs/plupo/releases) if your current copy has no channel setting. Beta builds default to **Include preview updates** in **Preferences → General**, and stable builds default to stable updates only. An explicit choice persists across updates. Turning previews off does not downgrade your current installation.
 
 ### Import from Alfred, Raycast, Mail, and Print
 
@@ -159,6 +156,15 @@ xcodebuild -project Plupo.xcodeproj -scheme Plupo \
 ```
 
 The app is built at `build/Build/Products/Debug/Plupo.app`. See [Releasing Plupo](docs/RELEASING.md) for DMG packaging, changelog previews and publication. Run `bash Tests/run.sh` for all Swift checks, or pass `--headless` for the model and update checks. Run `bash Tests/run.sh --window` in a macOS desktop session for the window and menu checks. Drag-and-drop compatibility depends on the source and destination apps, so include both when reporting a problem.
+
+## Contributing translations
+
+English is the source language and the only language currently available. To contribute a translation, add your language in Xcode and translate the String Catalogs for both targets.
+
+- **Plupo** — [Interface](Plupo/Localizable.xcstrings) and [app metadata](Plupo/InfoPlist.xcstrings)
+- **Share extension** — [Interface](PlupoShare/Localizable.xcstrings) and [extension metadata](PlupoShare/InfoPlist.xcstrings)
+
+Keep keys such as `import.files.partialSuccess` unchanged. Translate the values, preserve numbered placeholders such as `%1$lld` and `%2$lld`, and provide the plural forms your language needs. Check the shelf, preferences, menus, and Share extension in the new language before submitting a pull request.
 
 ## Contributing
 

@@ -4,16 +4,17 @@
 
 ### Added
 
+- **Localization support.** Contributors can now translate Plupo and its Share extension. English is currently the only available language.
+
 - **Try preview updates.** Choose **Preferences → General → Include preview updates** to receive beta builds alongside stable releases. Turn it off to wait for the next stable release.
 
 ### Changed
 
-- **Update Plupo in place.** Choose **Check for Updates…** in the menu bar or Preferences to review release notes and install a signed update with Sparkle. Your existing launch check preference is preserved.
+- **Update directly in Plupo.** Plupo keeps your existing preference for automatic checks at launch. Review what’s new and choose **Install Update** to download and install the new version. You usually won’t need to clear quarantine again.
 
 ### Fixed
 
-- **See the installed beta number.** Sparkle now shows the beta suffix (for example, **0.2.0b2**) when checking for updates.
-
+- **See the installed beta number.** The update window now shows the beta suffix (for example, **0.2.0b2**) when checking for updates.
 
 ## 0.1.14
 
