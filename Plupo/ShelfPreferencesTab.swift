@@ -13,7 +13,7 @@ struct ShelfPreferencesTab: View {
                         .frame(width: 110, alignment: .leading)
                     Picker("", selection: $prefs.position) {
                         ForEach(ShelfPosition.allCases, id: \.self) { pos in
-                            Text(pos.rawValue).tag(pos)
+                            Text(pos.localizedTitle).tag(pos)
                         }
                     }
                     .pickerStyle(.segmented)
@@ -39,7 +39,7 @@ struct ShelfPreferencesTab: View {
                 Toggle("Show while holding Fn", isOn: $shelfShortcut.showShelfWhileHoldingFn)
                 Picker("Shake sensitivity", selection: $prefs.shakeSensitivity) {
                     ForEach(ShakeSensitivity.allCases, id: \.self) { level in
-                        Text(level.rawValue).tag(level)
+                        Text(level.localizedTitle).tag(level)
                     }
                 }
                 .disabled(prefs.showBehavior != .dragStarts || !prefs.anyShelfShowsOnShake)
@@ -80,7 +80,7 @@ struct ShelfPreferencesTab: View {
                         .frame(width: 110, alignment: .leading)
                     Picker("", selection: $prefs.iconSize) {
                         ForEach(IconSize.allCases, id: \.self) { size in
-                            Text(size.rawValue).tag(size)
+                            Text(size.localizedTitle).tag(size)
                         }
                     }
                     .pickerStyle(.segmented)
@@ -146,7 +146,7 @@ struct ShelfPreferencesTab: View {
         }
     }
 
-    private func pointerPlacementPreset(_ title: String, x: Int, y: Int) -> some View {
+    private func pointerPlacementPreset(_ title: LocalizedStringKey, x: Int, y: Int) -> some View {
         Button(title) {
             prefs.pointerShelfOffsetX = x
             prefs.pointerShelfOffsetY = y

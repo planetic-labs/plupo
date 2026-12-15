@@ -15,9 +15,9 @@ private enum ShelfThumbnail {
             let accessing = url.startAccessingSecurityScopedResource()
             defer { if accessing { url.stopAccessingSecurityScopedResource() } }
             return NSWorkspace.shared.icon(forFile: url.path)
-        case .unavailableFile: return symbol("exclamationmark.triangle", description: "File unavailable")
-        case .text: return symbol("doc.text", description: "Text")
-        case .link: return symbol("link", description: "Link")
+        case .unavailableFile: return symbol("exclamationmark.triangle", description: String(localized: "File unavailable"))
+        case .text: return symbol("doc.text", description: String(localized: "Text"))
+        case .link: return symbol("link", description: String(localized: "Link"))
         case .image(let data, _):
             let options: [CFString: Any] = [
                 kCGImageSourceCreateThumbnailFromImageAlways: true,
@@ -28,7 +28,7 @@ private enum ShelfThumbnail {
                let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) {
                 return NSImage(cgImage: image, size: .zero)
             }
-            return symbol("photo", description: "Image")
+            return symbol("photo", description: String(localized: "Image"))
         }
     }
 

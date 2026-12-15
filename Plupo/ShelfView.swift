@@ -104,7 +104,7 @@ struct ShelfView: View {
                             Spacer()
                             Button("Cancel") {
                                 viewModel.fileTransferCancelled = true
-                                viewModel.fileTransferStatus = "Finishing current file…"
+                                viewModel.fileTransferStatus = String(localized: "Finishing current file…")
                             }
                             .controlSize(.small)
                         }
@@ -163,13 +163,13 @@ struct ShelfView: View {
                 Image(systemName: expanded ? "chevron.down" : "chevron.right")
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(expanded ? "Collapse stack" : "Expand stack")
+            .accessibilityLabel(expanded ? String(localized: "Collapse stack") : String(localized: "Expand stack"))
         }
         .padding(.horizontal, 8)
         .background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 10))
         .accessibilityElement(children: .combine)
-        .accessibilityValue(expanded ? "Expanded" : "Collapsed")
-        .accessibilityAction(named: Text(expanded ? "Collapse stack" : "Expand stack")) {
+        .accessibilityValue(expanded ? String(localized: "Expanded") : String(localized: "Collapsed"))
+        .accessibilityAction(named: Text(expanded ? String(localized: "Collapse stack") : String(localized: "Expand stack"))) {
             viewModel.toggleStack(stack.id)
         }
     }
@@ -209,7 +209,7 @@ struct ShelfView: View {
                 Menu {
                     Picker("Sort by", selection: $prefs.shelfSortOrder) {
                         ForEach(ShelfSortOrder.allCases, id: \.self) { order in
-                            Text(order.rawValue).tag(order)
+                            Text(order.localizedTitle).tag(order)
                         }
                     }
                 } label: {

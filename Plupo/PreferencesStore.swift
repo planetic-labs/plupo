@@ -12,6 +12,13 @@ import ServiceManagement
 enum ShelfPosition: String, CaseIterable {
     case left = "Left"
     case right = "Right"
+
+    var localizedTitle: String {
+        switch self {
+        case .left: String(localized: "Left", comment: "Option for ShelfPosition.")
+        case .right: String(localized: "Right", comment: "Option for ShelfPosition.")
+        }
+    }
 }
 
 enum ShelfSortOrder: String, CaseIterable {
@@ -21,6 +28,17 @@ enum ShelfSortOrder: String, CaseIterable {
     case type = "Type"
     case largestFirst = "Largest First"
     case smallestFirst = "Smallest First"
+
+    var localizedTitle: String {
+        switch self {
+        case .oldestFirst: String(localized: "Oldest First", comment: "Option for ShelfSortOrder.")
+        case .newestFirst: String(localized: "Newest First", comment: "Option for ShelfSortOrder.")
+        case .name: String(localized: "Name", comment: "Option for ShelfSortOrder.")
+        case .type: String(localized: "Type", comment: "Option for ShelfSortOrder.")
+        case .largestFirst: String(localized: "Largest First", comment: "Option for ShelfSortOrder.")
+        case .smallestFirst: String(localized: "Smallest First", comment: "Option for ShelfSortOrder.")
+        }
+    }
 }
 
 enum ShelfAlignment: String {
@@ -35,7 +53,11 @@ enum ShowBehavior: String, CaseIterable {
     case shortcut = "Shortcut Only"
 
     var title: String {
-        self == .dragStarts ? "Automatic" : (self == .shortcut ? "Manual (Menu Bar)" : rawValue)
+        switch self {
+        case .dragStarts: String(localized: "Automatic")
+        case .shortcut: String(localized: "Manual (Menu Bar)")
+        case .always: String(localized: "Always Visible")
+        }
     }
 }
 
@@ -51,12 +73,28 @@ enum ShakeSensitivity: String, CaseIterable {
         case .high: return 10
         }
     }
+
+    var localizedTitle: String {
+        switch self {
+        case .low: String(localized: "Low", comment: "Option for ShakeSensitivity.")
+        case .medium: String(localized: "Medium", comment: "Option for ShakeSensitivity.")
+        case .high: String(localized: "High", comment: "Option for ShakeSensitivity.")
+        }
+    }
 }
 
 enum IconSize: String, CaseIterable {
     case small = "Small"
     case medium = "Medium"
     case large = "Large"
+
+    var localizedTitle: String {
+        switch self {
+        case .small: String(localized: "Small", comment: "Option for IconSize.")
+        case .medium: String(localized: "shelf.iconSize.medium", defaultValue: "Medium", comment: "Medium icon size.")
+        case .large: String(localized: "Large", comment: "Option for IconSize.")
+        }
+    }
 }
 
 class PreferencesStore: ObservableObject {
@@ -181,7 +219,7 @@ class PreferencesStore: ObservableObject {
                 try SMAppService.mainApp.unregister()
             }
         } catch {
-            loginError = "Could not update launch at login. Install a signed copy of Plupo in Applications and try again."
+            loginError = String(localized: "Could not update launch at login. Install a signed copy of Plupo in Applications and try again.")
         }
         refreshLoginStatus()
     }

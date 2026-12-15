@@ -18,7 +18,7 @@ struct MonitoringPreferencesTab: View {
                     .disabled(!screenshots.isMonitoring)
 
                 HStack {
-                    Button(screenshots.folder == nil ? "Choose Folder…" : "Change Folder…") {
+                    Button(screenshots.folder == nil ? String(localized: "Choose Folder…") : String(localized: "Change Folder…")) {
                         screenshots.chooseFolder()
                     }
                     if let folder = screenshots.folder {
@@ -33,8 +33,8 @@ struct MonitoringPreferencesTab: View {
                     Text(error).font(.caption).foregroundStyle(.red)
                 } else if screenshots.isMonitoring {
                     Text(screenshots.detectedScreenshot
-                         ? "Screenshot added to the shelf."
-                         : "Take a screenshot with Shift-Command-4 to test this folder.")
+                         ? String(localized: "Screenshot added to the shelf.")
+                         : String(localized: "Take a screenshot with Shift-Command-4 to test this folder."))
                         .font(.caption).foregroundStyle(.secondary)
                 } else {
                     Text("Choose the folder where macOS saves screenshots.")
@@ -68,7 +68,7 @@ private struct MonitoredFolderSettings: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Toggle(monitor.folder?.lastPathComponent ?? "Unavailable Folder", isOn: Binding(
+                Toggle(monitor.folder?.lastPathComponent ?? String(localized: "Unavailable Folder"), isOn: Binding(
                     get: { monitor.isMonitoring },
                     set: { monitor.setEnabled($0) }
                 ))
@@ -87,7 +87,7 @@ private struct MonitoredFolderSettings: View {
             Text("Separate extensions with commas, for example pdf, png.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            Stepper("Import delay: \(monitor.processingDelay, format: .number) seconds",
+            Stepper("Import delay: \(Duration.seconds(monitor.processingDelay), format: .units(allowed: [.seconds], fractionalPart: .show(length: 1)))",
                     value: $monitor.processingDelay, in: 0...10, step: 0.2)
                 .help("Wait before adding a batch of new files to the shelf.")
             Toggle("Keep all arrivals in one stack", isOn: $monitor.useSingleStack)

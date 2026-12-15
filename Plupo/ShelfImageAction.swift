@@ -40,7 +40,7 @@ nonisolated enum ShelfImageAction: Sendable {
 
     func run(_ items: [ShelfItem]) throws -> (files: [URL], errors: [String]) {
         guard !items.isEmpty, items.count <= PlupoTemporaryFiles.maximumImportItems else {
-            throw Failure("Select between 1 and \(PlupoTemporaryFiles.maximumImportItems) images.")
+            throw Failure(String(localized: "Select between 1 and \(PlupoTemporaryFiles.maximumImportItems) images."))
         }
         switch self {
         case .pdf:
@@ -75,7 +75,7 @@ nonisolated enum ShelfImageAction: Sendable {
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
             guard item.matchesFile(at: url), let data = PlupoTemporaryFiles.readImportData(url) else {
-                throw Failure("The original is unavailable or exceeds the image input limit.")
+                throw Failure(String(localized: "The original is unavailable or exceeds the image input limit."))
             }
             source = ShelfItem.importableImageSource(data)
         default:
@@ -85,7 +85,7 @@ nonisolated enum ShelfImageAction: Sendable {
               let info = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
               let width = info[kCGImagePropertyPixelWidth] as? Int,
               let height = info[kCGImagePropertyPixelHeight] as? Int else {
-            throw Failure("Use a readable, single-frame image within the size limit.")
+            throw Failure(String(localized: "Use a readable, single-frame image within the size limit."))
         }
         let maxSide = min(max(width, height), maximumSide ?? Int.max)
         let options: [CFString: Any] = [
@@ -95,14 +95,14 @@ nonisolated enum ShelfImageAction: Sendable {
             kCGImageSourceShouldCacheImmediately: true
         ]
         guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
-            throw Failure("Could not decode the image.")
+            throw Failure(String(localized: "Could not decode the image."))
         }
         let identifier = CGImageSourceGetType(source) as String?
         return (image, Format.writable.first { $0.type.identifier == identifier })
     }
 
     private func process(_ item: ShelfItem, remainingBytes: Int) throws -> (url: URL, bytes: Int) {
-        guard remainingBytes > 0 else { throw Failure("The output batch size limit was reached.") }
+        guard remainingBytes > 0 else { throw Failure(String(localized: "The output batch size limit was reached.")) }
         let maxSide: Int?
         if case .resize(let side) = self { maxSide = side } else { maxSide = nil }
         let (image, originalFormat) = try read(item, maximumSide: maxSide)
@@ -114,7 +114,7 @@ nonisolated enum ShelfImageAction: Sendable {
         case .convert(let target): (format, label, quality) = (target, "Converted", nil)
         case .compress(let value): (format, label, quality) = (.jpeg, "Compressed", value)
         case .stripMetadata: (format, label, quality) = (.png, "Metadata Removed", nil)
-        default: throw Failure("Invalid image operation.")
+        default: throw Failure(String(localized: "Invalid image operation."))
         }
         let name = (item.title as NSString).deletingPathExtension
         let data = try encode(image, format: format, quality: quality)
@@ -125,13 +125,13 @@ nonisolated enum ShelfImageAction: Sendable {
     private func encode(_ image: CGImage, format: Format, quality: Double? = nil) throws -> Data {
         let data = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(data, format.type.identifier as CFString, 1, nil) else {
-            throw Failure("The selected format is unavailable.")
+            throw Failure(String(localized: "The selected format is unavailable."))
         }
         var options: [CFString: Any] = [:]
         if let quality { options[kCGImageDestinationLossyCompressionQuality] = quality }
         if format == .jpeg { options[kCGImageDestinationBackgroundColor] = CGColor(gray: 1, alpha: 1) }
         CGImageDestinationAddImage(destination, image, options as CFDictionary)
-        guard CGImageDestinationFinalize(destination) else { throw Failure("Could not encode the image.") }
+        guard CGImageDestinationFinalize(destination) else { throw Failure(String(localized: "Could not encode the image.")) }
         return data as Data
     }
 
@@ -143,14 +143,14 @@ nonisolated enum ShelfImageAction: Sendable {
             let image = try autoreleasepool { try read(item).0 }
             width = horizontal ? width + image.width : max(width, image.width)
             height = horizontal ? max(height, image.height) : height + image.height
-            guard width <= Self.maximumPixels / height else { throw Failure("The combined image is too large.") }
+            guard width <= Self.maximumPixels / height else { throw Failure(String(localized: "The combined image is too large.")) }
             images.append(image)
         }
         guard let colorSpace = CGColorSpace(name: CGColorSpace.sRGB),
               let canvas = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
                                      bytesPerRow: 0, space: colorSpace,
                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
-            throw Failure("Could not allocate the combined image.")
+            throw Failure(String(localized: "Could not allocate the combined image."))
         }
         var x = 0
         var y = height
@@ -160,14 +160,14 @@ nonisolated enum ShelfImageAction: Sendable {
                                           width: image.width, height: image.height))
             if horizontal { x += image.width }
         }
-        guard let stitched = canvas.makeImage() else { throw Failure("Could not combine the images.") }
+        guard let stitched = canvas.makeImage() else { throw Failure(String(localized: "Could not combine the images.")) }
         return try save(encode(stitched, format: .png), name: "Combined Images.png")
     }
 
     private func makePDF(_ items: [ShelfItem]) throws -> URL {
         let data = NSMutableData()
         guard let consumer = CGDataConsumer(data: data), let pdf = CGContext(consumer: consumer, mediaBox: nil, nil) else {
-            throw Failure("Could not create the PDF.")
+            throw Failure(String(localized: "Could not create the PDF."))
         }
         for item in items {
             try autoreleasepool {
@@ -179,16 +179,16 @@ nonisolated enum ShelfImageAction: Sendable {
                 pdf.draw(image, in: page)
                 pdf.endPDFPage()
             }
-            guard data.length <= PlupoTemporaryFiles.maximumBatchBytes else { throw Failure("The PDF is too large.") }
+            guard data.length <= PlupoTemporaryFiles.maximumBatchBytes else { throw Failure(String(localized: "The PDF is too large.")) }
         }
         pdf.closePDF()
         return try save(data as Data, name: "Images.pdf")
     }
 
     private func save(_ data: Data, name: String, limit: Int = PlupoTemporaryFiles.maximumBatchBytes) throws -> URL {
-        guard data.count <= limit else { throw Failure("The output exceeds the size limit.") }
+        guard data.count <= limit else { throw Failure(String(localized: "The output exceeds the size limit.")) }
         guard let url = PlupoTemporaryFiles.writeExport(data, itemID: UUID(), fileName: name, kind: .imported) else {
-            throw Failure("Could not save the result.")
+            throw Failure(String(localized: "Could not save the result."))
         }
         return url
     }

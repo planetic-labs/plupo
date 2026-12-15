@@ -152,7 +152,7 @@ struct NativeDragSource: NSViewRepresentable {
             guard let item else { return nil }
             let menu = NSMenu()
             if stack != nil {
-                let entry = actionItem("Split Stack", #selector(splitStack))
+                let entry = actionItem(String(localized: "Split Stack"), #selector(splitStack))
                 menu.addItem(entry)
                 appendShareAction(to: menu)
                 appendFileActions(to: menu)
@@ -161,14 +161,14 @@ struct NativeDragSource: NSViewRepresentable {
                 appendUserActions(to: menu)
                 return menu
             }
-            for (title, action) in [(item.isLocked ? "Unlock Item" : "Lock Item", #selector(toggleLock)),
-                                    ("Quick Look", #selector(showPreview)), ("Remove", #selector(remove))] {
+            for (title, action) in [(item.isLocked ? String(localized: "Unlock Item") : String(localized: "Lock Item"), #selector(toggleLock)),
+                                    (String(localized: "Quick Look"), #selector(showPreview)), (String(localized: "Remove"), #selector(remove))] {
                 let entry = actionItem(title, action)
                 menu.addItem(entry)
             }
             appendSelectionActions(to: menu, clickedID: item.id)
             if case .unavailableFile = item.content {
-                let reconnect = actionItem("Reconnect File…", #selector(reconnectFile))
+                let reconnect = actionItem(String(localized: "Reconnect File…"), #selector(reconnectFile))
                 menu.insertItem(reconnect, at: 1)
                 return menu
             }
@@ -178,13 +178,13 @@ struct NativeDragSource: NSViewRepresentable {
             appendImageActions(to: menu)
             appendUserActions(to: menu)
             if case .text(let text) = item.content, let color = ShelfColor(text) {
-                let submenu = NSMenu(title: "Copy Color")
+                let submenu = NSMenu(title: String(localized: "Copy Color"))
                 for (label, value) in color.representations {
                     let entry = actionItem("\(label) · \(value)", #selector(copyColor(_:)))
                     entry.representedObject = value
                     submenu.addItem(entry)
                 }
-                let colors = NSMenuItem(title: "Copy Color", action: nil, keyEquivalent: "")
+                let colors = NSMenuItem(title: String(localized: "Copy Color"), action: nil, keyEquivalent: "")
                 colors.submenu = submenu
                 menu.addItem(colors)
             }
@@ -193,7 +193,7 @@ struct NativeDragSource: NSViewRepresentable {
                 if [.imported, .archive].contains(PlupoTemporaryFiles.kind(of: file)) {
                     appendTemporaryFileActions(to: menu)
                 }
-                let rename = actionItem("Rename…", #selector(renameFile))
+                let rename = actionItem(String(localized: "Rename…"), #selector(renameFile))
                 menu.insertItem(rename, at: 2)
             }
             return menu
@@ -207,11 +207,11 @@ struct NativeDragSource: NSViewRepresentable {
 
         private func appendTemporaryFileActions(to menu: NSMenu) {
             menu.addItem(.separator())
-            for (title, action) in [("Save As…", #selector(saveTemporaryFileAs)),
-                                    ("Keep Between Launches", #selector(keepTemporaryFile))] {
+            for (title, action) in [(String(localized: "Save As…"), #selector(saveTemporaryFileAs)),
+                                    (String(localized: "Keep Between Launches"), #selector(keepTemporaryFile))] {
                 if action == #selector(keepTemporaryFile) && !WindowManager.shared.savedShelf.isEnabled { continue }
                 let entry = actionItem(title, action)
-                entry.toolTip = "Plupo can clean up temporary copies 24 hours after the last use. Save a copy to keep the file."
+                entry.toolTip = String(localized: "Plupo can clean up temporary copies 24 hours after the last use. Save a copy to keep the file.")
                 menu.addItem(entry)
             }
         }
@@ -251,13 +251,13 @@ struct NativeDragSource: NSViewRepresentable {
         @objc private func renameFile() {
             guard let item, case .file(let file) = item.content else { return }
             let alert = NSAlert()
-            alert.messageText = "Rename File"
+            alert.messageText = String(localized: "Rename File")
             let field = NSTextField(string: file.lastPathComponent)
             field.frame.size.width = 280
             alert.accessoryView = field
             alert.window.initialFirstResponder = field
-            alert.addButton(withTitle: "Rename")
-            alert.addButton(withTitle: "Cancel")
+            alert.addButton(withTitle: String(localized: "Rename"))
+            alert.addButton(withTitle: String(localized: "Cancel"))
             guard alert.runModal() == .alertFirstButtonReturn else { return }
             do {
                 func renameWithCurrentAccess() throws -> URL? {
@@ -270,7 +270,7 @@ struct NativeDragSource: NSViewRepresentable {
                     renamed = try renameWithCurrentAccess()
                 } catch let error as CocoaError where error.code == .fileWriteNoPermission || error.code == .fileReadNoPermission {
                     let parent = file.deletingLastPathComponent()
-                    guard let folder = authorizeFolder(parent, title: "Allow Access to the File’s Folder") else { return }
+                    guard let folder = authorizeFolder(parent, title: String(localized: "Allow Access to the File’s Folder")) else { return }
                     let accessing = folder.startAccessingSecurityScopedResource()
                     defer { if accessing { folder.stopAccessingSecurityScopedResource() } }
                     renamed = try renameWithCurrentAccess()
@@ -282,14 +282,14 @@ struct NativeDragSource: NSViewRepresentable {
                 }
             } catch {
                 let failure = NSAlert()
-                failure.messageText = "Could not rename the file"
+                failure.messageText = String(localized: "Could not rename the file")
                 failure.informativeText = error.localizedDescription
                 failure.runModal()
             }
         }
 
         private func appendShareAction(to menu: NSMenu) {
-            let entry = actionItem("Share…", #selector(shareItems))
+            let entry = actionItem(String(localized: "Share…"), #selector(shareItems))
             menu.addItem(entry)
         }
 
@@ -334,9 +334,9 @@ struct NativeDragSource: NSViewRepresentable {
             let selected = viewModel.itemsForDrag(startingAt: clickedID)
             menu.addItem(.separator())
             let actions: [(String, Selector, Bool)] = [
-                ("Lock Selected", #selector(lockSelected), selected.contains { !$0.isLocked }),
-                ("Unlock Selected", #selector(unlockSelected), selected.contains { $0.isLocked }),
-                ("Remove Selected", #selector(removeSelected), true)
+                (String(localized: "Lock Selected"), #selector(lockSelected), selected.contains { !$0.isLocked }),
+                (String(localized: "Unlock Selected"), #selector(unlockSelected), selected.contains { $0.isLocked }),
+                (String(localized: "Remove Selected"), #selector(removeSelected), true)
             ]
             for (title, action, available) in actions where available {
                 let entry = actionItem(title, action)
@@ -357,10 +357,10 @@ struct NativeDragSource: NSViewRepresentable {
             let apps = (defaultApp.map { [(url: $0, name: FileManager.default.displayName(atPath: $0.path))] } ?? []) + alternatives
             guard !apps.isEmpty else { return }
 
-            let submenu = NSMenu(title: "Open With")
+            let submenu = NSMenu(title: String(localized: "Open With"))
             var seen = Set<URL>()
             for (app, name) in apps where seen.insert(app.standardizedFileURL).inserted {
-                let title = app == defaultApp ? "\(name) (Default)" : name
+                let title = app == defaultApp ? String(localized: "\(name) (Default)") : name
                 let entry = actionItem(title, #selector(openWith(_:)))
                 entry.representedObject = app
                 entry.toolTip = app.path
@@ -369,7 +369,7 @@ struct NativeDragSource: NSViewRepresentable {
                 entry.image = icon
                 submenu.addItem(entry)
             }
-            let entry = NSMenuItem(title: "Open With", action: nil, keyEquivalent: "")
+            let entry = NSMenuItem(title: String(localized: "Open With"), action: nil, keyEquivalent: "")
             entry.submenu = submenu
             menu.insertItem(entry, at: 2)
         }
@@ -383,7 +383,7 @@ struct NativeDragSource: NSViewRepresentable {
                 guard let error else { return }
                 Task { @MainActor in
                     let alert = NSAlert()
-                    alert.messageText = "Could not open \(file.lastPathComponent)"
+                    alert.messageText = String(localized: "Could not open \(file.lastPathComponent)")
                     alert.informativeText = error.localizedDescription
                     alert.runModal()
                 }
@@ -411,12 +411,12 @@ struct NativeDragSource: NSViewRepresentable {
             guard let model = viewModel, !selection.isEmpty, model.fileTransferStatus == nil else { return }
             let unique = Dictionary(grouping: selection, by: \.identity)
             let alert = NSAlert()
-            alert.messageText = unique.count == 1 ? "Move the original to Trash?" : "Move \(unique.count) originals to Trash?"
-            alert.addButton(withTitle: "Move to Trash")
-            alert.addButton(withTitle: "Cancel")
+            alert.messageText = unique.count == 1 ? String(localized: "Move the original to Trash?") : String(localized: "Move \(unique.count) originals to Trash?")
+            alert.addButton(withTitle: String(localized: "Move to Trash"))
+            alert.addButton(withTitle: String(localized: "Cancel"))
             alert.buttons[0].hasDestructiveAction = true
             guard alert.runModal() == .alertFirstButtonReturn else { return }
-            model.fileTransferStatus = "Moving originals to Trash…"
+            model.fileTransferStatus = String(localized: "Moving originals to Trash…")
             model.fileTransferCancelled = false
             Task {
                 defer { model.fileTransferStatus = nil }
@@ -430,7 +430,7 @@ struct NativeDragSource: NSViewRepresentable {
                             target = try await trashFile(file.url, identity: file.identity)
                         } catch let error as CocoaError where error.code == .fileWriteNoPermission || error.code == .fileReadNoPermission {
                             guard let folder = authorizeFolder(file.url.deletingLastPathComponent(),
-                                                               title: "Allow Access to the File’s Folder") else { throw error }
+                                                               title: String(localized: "Allow Access to the File’s Folder")) else { throw error }
                             let scoped = folder.startAccessingSecurityScopedResource()
                             defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
                             target = try await trashFile(file.url, identity: file.identity)
@@ -444,7 +444,7 @@ struct NativeDragSource: NSViewRepresentable {
                     model.finishFileMove(destinations: moved, keepItems: true)
                     WindowManager.shared.savedShelf.retainReadAccess(to: Set(moved.values))
                 }
-                if !failures.isEmpty { model.reportDropError("Could not move to Trash: \(failures.joined(separator: ", "))") }
+                if !failures.isEmpty { model.reportDropError(String(localized: "Could not move to Trash: \(failures.joined(separator: ", "))")) }
             }
         }
 
@@ -463,15 +463,15 @@ struct NativeDragSource: NSViewRepresentable {
         private func appendFileActions(to menu: NSMenu) {
             guard !fileItems.isEmpty else { return }
             menu.addItem(.separator())
-            for (title, action) in [("Show in Finder", #selector(revealFiles)), ("Copy Path", #selector(copyPaths))] {
+            for (title, action) in [(String(localized: "Show in Finder"), #selector(revealFiles)), (String(localized: "Copy Path"), #selector(copyPaths))] {
                 let entry = actionItem(title, action)
                 menu.addItem(entry)
             }
             if !eligibleTrashItems.isEmpty {
-                menu.addItem(actionItem("Move Originals to Trash…", #selector(moveOriginalsToTrash)))
+                menu.addItem(actionItem(String(localized: "Move Originals to Trash…"), #selector(moveOriginalsToTrash)))
             }
             let recentFolders = RecentFileDestinations.folders()
-            for (title, move) in [("Copy to", false), ("Move to", true)] {
+            for (title, move) in [(String(localized: "Copy to"), false), (String(localized: "Move to"), true)] {
                 let submenu = NSMenu(title: title)
                 for url in recentFolders {
                     let entry = NSMenuItem(title: url.lastPathComponent, action: #selector(transferFiles(_:)), keyEquivalent: "")
@@ -482,7 +482,7 @@ struct NativeDragSource: NSViewRepresentable {
                     submenu.addItem(entry)
                 }
                 if !submenu.items.isEmpty { submenu.addItem(.separator()) }
-                let choose = actionItem("Choose Folder…", #selector(transferFiles(_:)))
+                let choose = actionItem(String(localized: "Choose Folder…"), #selector(transferFiles(_:)))
                 choose.tag = move ? 1 : 0
                 submenu.addItem(choose)
                 let entry = NSMenuItem(title: title, action: nil, keyEquivalent: "")
@@ -494,14 +494,14 @@ struct NativeDragSource: NSViewRepresentable {
         private func appendUserActions(to menu: NSMenu) {
             let selection = contextItems
             guard !selection.isEmpty else { return }
-            let submenu = NSMenu(title: "Run User Action")
+            let submenu = NSMenu(title: String(localized: "Run User Action"))
             for action in ShelfUserAction.installedActions() {
                 let entry = actionItem(action.lastPathComponent, #selector(runUserAction(_:)))
                 entry.representedObject = action
                 submenu.addItem(entry)
             }
             if !submenu.items.isEmpty { submenu.addItem(.separator()) }
-            submenu.addItem(actionItem("Open Scripts Folder…", #selector(openUserActionsFolder)))
+            submenu.addItem(actionItem(String(localized: "Open Scripts Folder…"), #selector(openUserActionsFolder)))
             let item = NSMenuItem(title: submenu.title, action: nil, keyEquivalent: "")
             item.submenu = submenu
             menu.addItem(item)
@@ -513,8 +513,8 @@ struct NativeDragSource: NSViewRepresentable {
             } catch {
                 guard let directory = ShelfUserAction.directory else { return }
                 let alert = NSAlert()
-                alert.messageText = "Open the Scripts Folder in Finder"
-                alert.informativeText = "Create this folder in Finder, then put your actions inside it.\n\n\(directory.path)"
+                alert.messageText = String(localized: "Open the Scripts Folder in Finder")
+                alert.informativeText = String(localized: "Create this folder in Finder, then put your actions inside it.\n\n\(directory.path)")
                 alert.runModal()
             }
         }
@@ -531,7 +531,7 @@ struct NativeDragSource: NSViewRepresentable {
                 do {
                     try await ShelfUserAction.run(action, with: sources)
                 } catch {
-                    model.reportDropError("Could not run \(action.lastPathComponent). \(error.localizedDescription)")
+                    model.reportDropError(String(localized: "Could not run \(action.lastPathComponent). \(error.localizedDescription)"))
                 }
             }
         }
@@ -541,12 +541,12 @@ struct NativeDragSource: NSViewRepresentable {
 
             var title: String {
                 switch self {
-                case .resize: "Resize…"
-                case .convert: "Convert Format…"
-                case .compress: "Compress as JPEG…"
-                case .stripMetadata: "Remove Metadata"
-                case .stitch: "Combine Images…"
-                case .pdf: "Create PDF"
+                case .resize: String(localized: "Resize…")
+                case .convert: String(localized: "Convert Format…")
+                case .compress: String(localized: "Compress as JPEG…")
+                case .stripMetadata: String(localized: "Remove Metadata")
+                case .stitch: String(localized: "Combine Images…")
+                case .pdf: String(localized: "Create PDF")
                 }
             }
 
@@ -556,10 +556,10 @@ struct NativeDragSource: NSViewRepresentable {
                 case .pdf: return .pdf
                 case .resize, .compress:
                     let resize = self == .resize
-                    let alert = dialog(resize ? "Resize Images" : "Compress Images")
+                    let alert = dialog(resize ? String(localized: "Resize Images") : String(localized: "Compress Images"))
                     alert.informativeText = resize
-                        ? "Enter the maximum length of the longest side in pixels (1–16384). Images keep their proportions."
-                        : "Enter JPEG quality from 1 to 100. Lower values favor smaller files. Transparent areas become white."
+                        ? String(localized: "Enter the maximum length of the longest side in pixels (1–16384). Images keep their proportions.")
+                        : String(localized: "Enter JPEG quality from 1 to 100. Lower values favor smaller files. Transparent areas become white.")
                     let field = NSTextField(string: resize ? "1600" : "70")
                     field.frame = NSRect(x: 0, y: 0, width: 120, height: 24)
                     alert.accessoryView = field
@@ -576,10 +576,10 @@ struct NativeDragSource: NSViewRepresentable {
                     let convert = self == .convert
                     let formats = ShelfImageAction.Format.writable
                     guard !convert || !formats.isEmpty else { return nil }
-                    let alert = dialog(convert ? "Convert Images" : "Combine Images")
-                    alert.informativeText = convert ? "Choose an output format." : "Choose how to arrange images in shelf order."
+                    let alert = dialog(convert ? String(localized: "Convert Images") : String(localized: "Combine Images"))
+                    alert.informativeText = convert ? String(localized: "Choose an output format.") : String(localized: "Choose how to arrange images in shelf order.")
                     let picker = NSPopUpButton(frame: NSRect(x: 0, y: 0, width: 220, height: 28))
-                    picker.addItems(withTitles: convert ? formats.map(\.rawValue) : ["Top to Bottom", "Left to Right"])
+                    picker.addItems(withTitles: convert ? formats.map(\.rawValue) : [String(localized: "Top to Bottom"), String(localized: "Left to Right")])
                     alert.accessoryView = picker
                     guard alert.runModal() == .alertFirstButtonReturn else { return nil }
                     let index = picker.indexOfSelectedItem
@@ -594,8 +594,8 @@ struct NativeDragSource: NSViewRepresentable {
             private func dialog(_ title: String) -> NSAlert {
                 let alert = NSAlert()
                 alert.messageText = title
-                alert.addButton(withTitle: "Create Copy")
-                alert.addButton(withTitle: "Cancel")
+                alert.addButton(withTitle: String(localized: "Create Copy"))
+                alert.addButton(withTitle: String(localized: "Cancel"))
                 return alert
             }
         }
@@ -603,7 +603,7 @@ struct NativeDragSource: NSViewRepresentable {
         private func appendImageActions(to menu: NSMenu) {
             let selection = contextItems
             guard !selection.isEmpty, selection.allSatisfy(ShelfImageAction.supports) else { return }
-            let submenu = NSMenu(title: "Image Actions")
+            let submenu = NSMenu(title: String(localized: "Image Actions"))
             for command in ImageCommand.allCases where command != .stitch || selection.count > 1 {
                 let entry = actionItem(command.title, #selector(runImageAction(_:)))
                 entry.tag = command.rawValue
@@ -624,7 +624,7 @@ struct NativeDragSource: NSViewRepresentable {
                     if !result.files.isEmpty { WindowManager.shared.addOpenedFiles(result.files) }
                     if !result.errors.isEmpty {
                         let details = result.errors.prefix(3).joined(separator: "\n")
-                        model.reportDropError("Could not process \(result.errors.count) image(s).\n\(details)")
+                        model.reportDropError(String(localized: "Could not process \(result.errors.count) images.\n\(details)"))
                     }
                 } catch {
                     model.reportDropError(error.localizedDescription)
@@ -634,7 +634,7 @@ struct NativeDragSource: NSViewRepresentable {
 
         private func appendZIPAction(to menu: NSMenu) {
             guard !contextItems.isEmpty else { return }
-            let zip = actionItem("Create ZIP", #selector(createZIP))
+            let zip = actionItem(String(localized: "Create ZIP"), #selector(createZIP))
             menu.addItem(zip)
         }
 
@@ -654,7 +654,7 @@ struct NativeDragSource: NSViewRepresentable {
                     WindowManager.shared.addOpenedFiles([archive])
                 } catch {
                     let alert = NSAlert()
-                    alert.messageText = "Could not create ZIP"
+                    alert.messageText = String(localized: "Could not create ZIP")
                     alert.informativeText = error.localizedDescription
                     alert.runModal()
                 }
@@ -675,7 +675,7 @@ struct NativeDragSource: NSViewRepresentable {
         private func authorizeFolder(_ expected: URL, title: String) -> URL? {
             let picker = NSOpenPanel()
             picker.title = title
-            picker.message = "Select the folder to grant access for this operation."
+            picker.message = String(localized: "Select the folder to grant access for this operation.")
             picker.directoryURL = expected
             picker.canChooseFiles = false
             picker.canChooseDirectories = true
@@ -696,7 +696,7 @@ struct NativeDragSource: NSViewRepresentable {
                 picker.canChooseFiles = false
                 picker.canChooseDirectories = true
                 picker.canCreateDirectories = true
-                picker.prompt = sender.tag == 1 ? "Move" : "Copy"
+                picker.prompt = sender.tag == 1 ? String(localized: "Move") : String(localized: "Copy")
                 guard picker.runModal() == .OK, let selected = picker.url else { return }
                 destination = selected
             }
@@ -704,7 +704,7 @@ struct NativeDragSource: NSViewRepresentable {
             guard let model = viewModel, model.fileTransferStatus == nil else { return }
             let move = sender.tag == 1
             model.fileTransferCancelled = false
-            model.fileTransferStatus = move ? "Preparing move…" : "Preparing copy…"
+            model.fileTransferStatus = move ? String(localized: "Preparing move…") : String(localized: "Preparing copy…")
             Task {
                 defer { model.fileTransferStatus = nil }
                 var scopedFolders: [URL] = []
@@ -719,7 +719,9 @@ struct NativeDragSource: NSViewRepresentable {
                 for file in files {
                     guard !model.fileTransferCancelled else { break }
                     guard attempted.insert(file.identity).inserted else { continue }
-                    model.fileTransferStatus = "\(move ? "Moving" : "Copying") \(attempted.count) of \(aliases.count) · \(file.url.lastPathComponent)"
+                    model.fileTransferStatus = move
+                        ? String(localized: "Moving \(attempted.count) of \(aliases.count) · \(file.url.lastPathComponent)")
+                        : String(localized: "Copying \(attempted.count) of \(aliases.count) · \(file.url.lastPathComponent)")
                     let accessingSource = file.url.startAccessingSecurityScopedResource()
                     defer { if accessingSource { file.url.stopAccessingSecurityScopedResource() } }
 
@@ -740,7 +742,7 @@ struct NativeDragSource: NSViewRepresentable {
                             let folder = recentFolder != nil && !FileManager.default.isWritableFile(atPath: destination.path)
                                 ? destination : file.url.deletingLastPathComponent()
                             guard requestedFolders.insert(PlupoTemporaryFiles.canonicalPath(folder)).inserted,
-                                  let authorized = authorizeFolder(folder, title: "Allow Access to the Transfer Folder") else { throw error }
+                                  let authorized = authorizeFolder(folder, title: String(localized: "Allow Access to the Transfer Folder")) else { throw error }
                             guard !model.fileTransferCancelled else { break }
                             if authorized.startAccessingSecurityScopedResource() { scopedFolders.append(authorized) }
                             if folder.path == destination.path { destination = authorized }
@@ -762,7 +764,7 @@ struct NativeDragSource: NSViewRepresentable {
                 if transferred { RecentFileDestinations.remember(destination) }
                 if !errors.isEmpty {
                     let alert = NSAlert()
-                    alert.messageText = move ? "Some files couldn’t be moved" : "Some files couldn’t be copied"
+                    alert.messageText = move ? String(localized: "Some files couldn’t be moved") : String(localized: "Some files couldn’t be copied")
                     alert.informativeText = errors.joined(separator: "\n")
                     alert.runModal()
                 }

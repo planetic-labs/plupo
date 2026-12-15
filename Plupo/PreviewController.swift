@@ -26,9 +26,9 @@ final class PreviewController: NSObject, NSWindowDelegate {
         case .link(let url, _):
             let label = NSTextField(wrappingLabelWithString: url.absoluteString)
             label.isSelectable = true
-            let button = NSButton(title: ShelfItem.isWebLink(url) ? "Open Link" : "Open Link…",
+            let button = NSButton(title: ShelfItem.isWebLink(url) ? String(localized: "Open Link") : String(localized: "Open Link…"),
                                   target: self, action: #selector(openLink))
-            let copy = NSButton(title: "Copy Address", target: self, action: #selector(copyLink))
+            let copy = NSButton(title: String(localized: "Copy Address"), target: self, action: #selector(copyLink))
             linkURL = url
             let stack = NSStackView(views: [label, button, copy])
             stack.orientation = .vertical
@@ -46,8 +46,8 @@ final class PreviewController: NSObject, NSWindowDelegate {
             guard let url = item.exportURL,
                   let view = QLPreviewView(frame: NSRect(x: 0, y: 0, width: 640, height: 480), style: .normal) else {
                 let alert = NSAlert()
-                alert.messageText = "Could not preview this item"
-                alert.informativeText = "The file may no longer be available."
+                alert.messageText = String(localized: "Could not preview this item")
+                alert.informativeText = String(localized: "The file may no longer be available.")
                 alert.runModal()
                 return
             }
@@ -74,11 +74,11 @@ final class PreviewController: NSObject, NSWindowDelegate {
         let alert = NSAlert()
         if let handler {
             let appName = FileManager.default.displayName(atPath: handler.path)
-            alert.messageText = "Open this address in \(appName)?"
+            alert.messageText = String(localized: "Open this address in \(appName)?")
             alert.informativeText = url.absoluteString
-            alert.addButton(withTitle: "Cancel")
-            alert.addButton(withTitle: "Copy Address")
-            alert.addButton(withTitle: "Open")
+            alert.addButton(withTitle: String(localized: "Cancel"))
+            alert.addButton(withTitle: String(localized: "Copy Address"))
+            alert.addButton(withTitle: String(localized: "Open"))
             switch alert.runModal() {
             case .alertSecondButtonReturn: copyLink()
             case .alertThirdButtonReturn:
@@ -86,10 +86,10 @@ final class PreviewController: NSObject, NSWindowDelegate {
             default: break
             }
         } else {
-            alert.messageText = "No application can open this address"
+            alert.messageText = String(localized: "No application can open this address")
             alert.informativeText = url.absoluteString
-            alert.addButton(withTitle: "Close")
-            alert.addButton(withTitle: "Copy Address")
+            alert.addButton(withTitle: String(localized: "Close"))
+            alert.addButton(withTitle: String(localized: "Copy Address"))
             if alert.runModal() == .alertSecondButtonReturn { copyLink() }
         }
     }

@@ -31,7 +31,7 @@ struct ShelfItemView: View {
                     .lineLimit(viewModel.showsShelfDetails ? 2 : 1)
                     .help(item.title)
 
-                Text(item.isInTrash ? "Original in Trash" : item.subtitle)
+                Text(item.isInTrash ? String(localized: "Original in Trash") : item.subtitle)
                     .font(.system(size: 9, weight: .regular, design: .rounded))
                     .foregroundColor(.secondary)
                     .lineLimit(1)
@@ -69,11 +69,11 @@ struct ShelfItemView: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(item.title)
-        .accessibilityValue(item.isInTrash ? "Original in Trash" : item.subtitle)
+        .accessibilityValue(item.isInTrash ? String(localized: "Original in Trash") : item.subtitle)
         .accessibilityAddTraits(viewModel.selectedIDs.contains(item.id) ? .isSelected : [])
         .accessibilityAction(named: Text("Select")) { viewModel.select(item.id, extending: false) }
         .accessibilityAction(named: Text("Quick Look")) { showQuickLook() }
-        .accessibilityAction(named: Text(item.isLocked ? "Unlock" : "Lock")) { viewModel.toggleLock(for: item) }
+        .accessibilityAction(named: Text(item.isLocked ? String(localized: "Unlock") : String(localized: "Lock"))) { viewModel.toggleLock(for: item) }
         .accessibilityAction(named: Text("Remove")) { viewModel.removeItem(item) }
         .onHover { hovering in
             withAnimation(.easeInOut(duration: 0.15)) {
@@ -118,8 +118,8 @@ struct ShelfItemView: View {
                     .foregroundColor(item.isLocked ? .accentColor : .secondary)
             }
             .buttonStyle(CardActionButtonStyle())
-            .help(item.isLocked ? "Unlock item. Option-click to unlock all items."
-                                : "Lock item. Option-click to lock all items.")
+            .help(item.isLocked ? String(localized: "Unlock item. Option-click to unlock all items.")
+                                : String(localized: "Lock item. Option-click to lock all items."))
             
             // Remove Button
             Button(action: { viewModel.removeItem(item) }) {

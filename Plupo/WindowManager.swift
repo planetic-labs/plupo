@@ -492,7 +492,7 @@ class WindowManager: NSObject {
             defer: false
         )
         
-        window.title = "Plupo Preferences"
+        window.title = String(localized: "Plupo Preferences")
         window.isReleasedWhenClosed = false
         
         let prefsView = PreferencesView(persistence: savedShelf)

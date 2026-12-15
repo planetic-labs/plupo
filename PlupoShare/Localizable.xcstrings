@@ -1,0 +1,17 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Adding files to Plupo…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adding files to Plupo…"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

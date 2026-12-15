@@ -477,9 +477,14 @@ class ShelfViewModel: ObservableObject {
             return false
         }.count
         let exportFailures = missing.count - inaccessible - unsupported
-        let reasons = [(inaccessible, "inaccessible"), (unsupported, "unsupported"), (exportFailures, "export failed")]
-            .filter { $0.0 > 0 }.map { "\($0.0) \($0.1)" }.joined(separator: ", ")
-        reportDropError("Could not prepare \(missing.count) of \(total) items (\(reasons)). Select the available items and try again.")
+        var details: [String] = []
+        if inaccessible > 0 { details.append(String(localized: "Inaccessible: \(inaccessible)")) }
+        if unsupported > 0 { details.append(String(localized: "Unsupported: \(unsupported)")) }
+        if exportFailures > 0 { details.append(String(localized: "Export failed: \(exportFailures)")) }
+        let reasons = details.formatted(.list(type: .and))
+        reportDropError(total == 1
+            ? String(localized: "Could not prepare this item (\(reasons)).")
+            : String(localized: "Could not prepare \(missing.count) of \(total) items (\(reasons)). Select the available items and try again."))
     }
 
     @discardableResult
@@ -579,7 +584,7 @@ class ShelfViewModel: ObservableObject {
         rememberRemoval(removed)
         items = remaining
         if unresolved {
-            dropError = "Plupo could not locate some moved files. Use Reconnect File… to find them."
+            dropError = String(localized: "Plupo could not locate some moved files. Use Reconnect File… to find them.")
         }
         onItemsChanged?()
     }
@@ -628,13 +633,13 @@ class ShelfViewModel: ObservableObject {
             }
         let offered = originalCount ?? providers.count
         guard !candidates.isEmpty else {
-            if offered > 0 { reportDropError("Could not import \(offered) items. No supported data was available.") }
+            if offered > 0 { reportDropError(String(localized: "Could not import \(offered) items. No supported data was available.")) }
             return false
         }
         let batch = ProviderBatch(candidates)
         let candidateCount = candidates.count
         guard !isLoadingDrop else {
-            dropError = "Wait for the current import to finish."
+            dropError = String(localized: "Wait for the current import to finish.")
             onItemsChanged?()
             return false
         }
@@ -670,7 +675,7 @@ class ShelfViewModel: ObservableObject {
             self.append(imported, grouping: .filesOnly)
             pendingDrops -= 1
             if results.count < offered {
-                dropError = "Could not import \(offered - results.count) of \(offered) items. They may be unsupported, too large, or took too long to load."
+                dropError = String(localized: "Items that could not be imported: \(offered - results.count) of \(offered). Check the format, size, and loading time.")
             }
             onDropFinished?()
             onItemsChanged?()

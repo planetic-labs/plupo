@@ -8,7 +8,15 @@ struct RecordedShortcut: Codable, Equatable {
     let key: UInt32
     let modifiers: UInt32
     let character: String
-    let title: String
+    var title: String {
+        var label = ""
+        for (bit, symbol) in [(controlKey, "⌃"), (optionKey, "⌥"), (shiftKey, "⇧"), (cmdKey, "⌘")]
+            where modifiers & UInt32(bit) != 0 { label += symbol }
+        if let value = character.unicodeScalars.first?.value, (0xF704...0xF726).contains(value) {
+            return label + "F\(value - 0xF703)"
+        }
+        return label + (character == " " ? String(localized: "Space") : character.uppercased())
+    }
 
     var appKitModifiers: NSEvent.ModifierFlags {
         var flags: NSEvent.ModifierFlags = []
@@ -40,18 +48,13 @@ struct RecordedShortcut: Codable, Equatable {
                     return
                 }
                 var mask: Int = 0
-                var label = ""
-                for (flag, bit, symbol): (NSEvent.ModifierFlags, Int, String) in [
-                    (.control, controlKey, "⌃"), (.option, optionKey, "⌥"),
-                    (.shift, shiftKey, "⇧"), (.command, cmdKey, "⌘")
+                for (flag, bit): (NSEvent.ModifierFlags, Int) in [
+                    (.control, controlKey), (.option, optionKey), (.shift, shiftKey), (.command, cmdKey)
                 ] where flags.contains(flag) {
                     mask |= bit
-                    label += symbol
                 }
                 guard let character = event.charactersIgnoringModifiers, !character.isEmpty else { return }
-                let keyTitle = functionNumber.map { "F\($0)" } ?? (character == " " ? "Space" : character.uppercased())
-                result = Self(key: UInt32(event.keyCode), modifiers: UInt32(mask),
-                              character: character, title: label + keyTitle)
+                result = Self(key: UInt32(event.keyCode), modifiers: UInt32(mask), character: character)
                 NSApp.abortModal()
             }
             return nil

@@ -43,7 +43,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         shelfPersistenceSubscription = manager.shelfViewModel.$persistenceMessage.removeDuplicates().sink { [weak self] issue in
             let button = self?.statusItem?.button
             button?.image = NSImage(systemSymbolName: issue == nil ? "square.and.arrow.down" : "exclamationmark.triangle",
-                                    accessibilityDescription: issue == nil ? "Plupo" : "Plupo: Saved Shelf Needs Attention")
+                                    accessibilityDescription: issue == nil ? "Plupo" : String(localized: "Plupo: Saved Shelf Needs Attention"))
             button?.toolTip = issue
         }
         ShelfShortcut.shared.start()
@@ -91,18 +91,18 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         if WindowManager.shared.shelfViewModel.fileTransferStatus != nil {
             let alert = NSAlert()
-            alert.messageText = "Plupo is transferring files"
-            alert.informativeText = "Wait for the transfer to finish or cancel the remaining files on the shelf before quitting."
+            alert.messageText = String(localized: "Plupo is transferring files")
+            alert.informativeText = String(localized: "Wait for the transfer to finish or cancel the remaining files on the shelf before quitting.")
             alert.runModal()
             return .terminateCancel
         }
         savedShelf.save()
         guard let error = savedShelf.writeError else { return .terminateNow }
         let alert = NSAlert()
-        alert.messageText = "The latest shelf changes could not be saved"
+        alert.messageText = String(localized: "The latest shelf changes could not be saved")
         alert.informativeText = error
-        alert.addButton(withTitle: "Keep Plupo Open")
-        alert.addButton(withTitle: "Quit Anyway")
+        alert.addButton(withTitle: String(localized: "Keep Plupo Open"))
+        alert.addButton(withTitle: String(localized: "Quit Anyway"))
         return alert.runModal() == .alertSecondButtonReturn ? .terminateNow : .terminateCancel
     }
 
@@ -120,16 +120,16 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             menu.addItem(NSMenuItem(title: action.menuTitle, action: action.selector, keyEquivalent: action.defaultKey))
         }
         addShortcutItem(.toggleShelf)
-        menu.addItem(NSMenuItem(title: "Add from Clipboard", action: #selector(addFromClipboard), keyEquivalent: ""))
-        let historyItem = NSMenuItem(title: "Clipboard History", action: nil, keyEquivalent: "")
-        let historyMenu = NSMenu(title: "Clipboard History")
+        menu.addItem(NSMenuItem(title: String(localized: "Add from Clipboard"), action: #selector(addFromClipboard), keyEquivalent: ""))
+        let historyItem = NSMenuItem(title: String(localized: "Clipboard History"), action: nil, keyEquivalent: "")
+        let historyMenu = NSMenu(title: String(localized: "Clipboard History"))
         historyMenu.delegate = ClipboardHistory.shared
         historyItem.submenu = historyMenu
         menu.addItem(historyItem)
-        menu.addItem(NSMenuItem(title: "Restore Last Removed", action: #selector(restoreLastRemoved), keyEquivalent: ""))
-        menu.addItem(NSMenuItem(title: "Remember Shelf Between Launches", action: #selector(toggleSavedShelf), keyEquivalent: ""))
-        menu.addItem(NSMenuItem(title: "Saved Shelf Recovery…", action: #selector(showSavedShelfRecovery), keyEquivalent: ""))
-        menu.addItem(NSMenuItem(title: "Install Finder Quick Action…", action: #selector(installFinderQuickAction), keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: String(localized: "Restore Last Removed"), action: #selector(restoreLastRemoved), keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: String(localized: "Remember Shelf Between Launches"), action: #selector(toggleSavedShelf), keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: String(localized: "Saved Shelf Recovery…"), action: #selector(showSavedShelfRecovery), keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: String(localized: "Install Finder Quick Action…"), action: #selector(installFinderQuickAction), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: String(localized: "Install Mail Attachments Quick Action…"),
                                 action: #selector(installMailAttachmentsQuickAction), keyEquivalent: ""))
         let alfredWorkflow = NSMenuItem(title: String(localized: "Install Alfred Workflow…"),
@@ -141,7 +141,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         pdfService.toolTip = String(localized: "Send documents to the Plupo shelf from the PDF menu in the system Print dialog.")
         menu.addItem(pdfService)
         menu.addItem(NSMenuItem.separator())
-        menu.addItem(NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: String(localized: "Check for Updates…"), action: #selector(checkForUpdates), keyEquivalent: ""))
         addShortcutItem(.preferences)
         menu.addItem(NSMenuItem.separator())
         addShortcutItem(.quit)
@@ -182,8 +182,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     @objc func addFromClipboard() {
         if !WindowManager.shared.addFromClipboard() {
             let alert = NSAlert()
-            alert.messageText = "No supported items in the clipboard"
-            alert.informativeText = "Copy a file, link, image, or plain text and try again."
+            alert.messageText = String(localized: "No supported items in the clipboard")
+            alert.informativeText = String(localized: "Copy a file, link, image, or plain text and try again.")
             alert.runModal()
         }
     }
@@ -191,18 +191,18 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     @objc private func toggleSavedShelf() {
         if savedShelf.isEnabled && savedShelf.loadResult == .failed {
             let alert = NSAlert()
-            alert.messageText = "Remove the unreadable saved shelf?"
-            alert.informativeText = "Turning off shelf saving deletes the saved snapshot. Use Saved Shelf Recovery to locate it first."
-            alert.addButton(withTitle: "Keep Saved Shelf")
-            alert.addButton(withTitle: "Remove Saved Shelf")
+            alert.messageText = String(localized: "Remove the unreadable saved shelf?")
+            alert.informativeText = String(localized: "Turning off shelf saving deletes the saved snapshot. Use Saved Shelf Recovery to locate it first.")
+            alert.addButton(withTitle: String(localized: "Keep Saved Shelf"))
+            alert.addButton(withTitle: String(localized: "Remove Saved Shelf"))
             guard alert.runModal() == .alertSecondButtonReturn else { return }
         }
         do {
             try savedShelf.setEnabled(!savedShelf.isEnabled)
         } catch {
             let alert = NSAlert()
-            alert.messageText = "Could not remove the saved shelf"
-            alert.informativeText = "Shelf saving is still enabled."
+            alert.messageText = String(localized: "Could not remove the saved shelf")
+            alert.informativeText = String(localized: "Shelf saving is still enabled.")
             alert.runModal()
         }
     }
@@ -210,11 +210,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private func reviewLegacyShelfContent() {
         guard savedShelf.hasLegacyContent else { return }
         let alert = NSAlert()
-        alert.messageText = "Review what Plupo saves"
-        alert.informativeText = "An earlier version saved text, web links, images, or screenshots. You can remove these saved copies and keep restoring file cards. You can also review this later in Preferences → General."
-        alert.addButton(withTitle: "Review Later")
-        alert.addButton(withTitle: "Remove Saved Copies")
-        alert.addButton(withTitle: "Keep Saving Content")
+        alert.messageText = String(localized: "Review what Plupo saves")
+        alert.informativeText = String(localized: "An earlier version saved text, web links, images, or screenshots. You can remove these saved copies and keep restoring file cards. You can also review this later in Preferences → General.")
+        alert.addButton(withTitle: String(localized: "Review Later"))
+        alert.addButton(withTitle: String(localized: "Remove Saved Copies"))
+        alert.addButton(withTitle: String(localized: "Keep Saving Content"))
         switch alert.runModal() {
         case .alertSecondButtonReturn: savedShelf.setSaveInlineContent(false)
         case .alertThirdButtonReturn: savedShelf.setSaveInlineContent(true)
@@ -224,21 +224,21 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     @objc private func showSavedShelfRecovery() {
         let alert = NSAlert()
-        alert.messageText = "Saved Shelf Recovery"
+        alert.messageText = String(localized: "Saved Shelf Recovery")
         if savedShelf.loadResult == .failed {
-            alert.informativeText = "The original snapshot is still in place. If you have a compatible copy, locate the snapshot in Finder, replace it, then choose Retry."
+            alert.informativeText = String(localized: "The original snapshot is still in place. If you have a compatible copy, locate the snapshot in Finder, replace it, then choose Retry.")
         } else {
-            alert.informativeText = savedShelf.message ?? "You can locate the saved shelf or retry saving."
+            alert.informativeText = savedShelf.message ?? String(localized: "You can locate the saved shelf or retry saving.")
         }
-        alert.addButton(withTitle: "Retry")
-        alert.addButton(withTitle: "Show in Finder")
-        alert.addButton(withTitle: "Close")
+        alert.addButton(withTitle: String(localized: "Retry"))
+        alert.addButton(withTitle: String(localized: "Show in Finder"))
+        alert.addButton(withTitle: String(localized: "Close"))
         switch alert.runModal() {
         case .alertFirstButtonReturn:
             savedShelf.retry()
             if let message = savedShelf.message {
                 let failure = NSAlert()
-                failure.messageText = "Shelf recovery needs attention"
+                failure.messageText = String(localized: "Shelf recovery needs attention")
                 failure.informativeText = message
                 failure.runModal()
             }
@@ -380,7 +380,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 }
 
 private extension MenuShortcutAction {
-    var menuTitle: String { self == .preferences ? "Preferences..." : rawValue }
+    var menuTitle: String { self == .preferences ? String(localized: "Preferences…") : localizedTitle }
 
     var selector: Selector {
         switch self {

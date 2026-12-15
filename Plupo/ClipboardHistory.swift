@@ -86,9 +86,9 @@ final class ClipboardHistory: NSObject, ObservableObject, NSMenuDelegate {
         let first = parts[0]
         let label: String
         if let text = String(data: first.data, encoding: .utf8), !text.isEmpty {
-            label = String(text.split(whereSeparator: \.isNewline).first?.prefix(75) ?? "Clipboard item")
+            label = String(text.split(whereSeparator: \.isNewline).first?.prefix(75) ?? Substring(String(localized: "Clipboard item")))
         } else {
-            label = "Clipboard image"
+            label = String(localized: "Clipboard image")
         }
         if let index = entries.firstIndex(where: { $0.parts == parts }) {
             let entry = entries.remove(at: index)
@@ -121,16 +121,16 @@ final class ClipboardHistory: NSObject, ObservableObject, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         guard enabled, !entries.isEmpty else {
-            let placeholder = enabled ? "No clipboard entries" : "Enable in Preferences → General"
+            let placeholder = enabled ? String(localized: "No clipboard entries") : String(localized: "Enable in Preferences → General")
             menu.addItem(NSMenuItem(title: placeholder, action: nil, keyEquivalent: ""))
             return
         }
         for entry in entries {
-            let label = entry.pinned ? "Pinned · \(entry.label)" : entry.label
+            let label = entry.pinned ? String(localized: "Pinned · \(entry.label)") : entry.label
             let row = NSMenuItem(title: label, action: nil, keyEquivalent: "")
             let actions = NSMenu(title: label)
-            let copy = NSMenuItem(title: "Copy Again", action: #selector(copyFromMenu(_:)), keyEquivalent: "")
-            let pin = NSMenuItem(title: entry.pinned ? "Unpin" : "Pin", action: #selector(pinFromMenu(_:)), keyEquivalent: "")
+            let copy = NSMenuItem(title: String(localized: "Copy Again"), action: #selector(copyFromMenu(_:)), keyEquivalent: "")
+            let pin = NSMenuItem(title: entry.pinned ? String(localized: "Unpin") : String(localized: "Pin"), action: #selector(pinFromMenu(_:)), keyEquivalent: "")
             for item in [copy, pin] {
                 item.representedObject = entry.id
                 item.target = self
@@ -168,7 +168,7 @@ struct ClipboardHistorySettings: View {
                         HStack {
                             Text(entry.label).lineLimit(1)
                             Spacer()
-                            Button(entry.pinned ? "Unpin" : "Pin") { history.togglePin(entry.id) }
+                            Button(entry.pinned ? String(localized: "Unpin") : String(localized: "Pin")) { history.togglePin(entry.id) }
                             Button("Copy") { history.copy(entry) }
                         }
                     }

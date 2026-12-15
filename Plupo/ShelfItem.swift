@@ -145,25 +145,25 @@ nonisolated struct ShelfItem: Identifiable, Sendable {
             let size = values?.isDirectory == true ? nil : values?.fileSize
             byteCount = size
             switch PlupoTemporaryFiles.kind(of: url) {
-            case .imported: subtitle = "Temporary import"
-            case .archive: subtitle = "Temporary ZIP"
-            case .managed: subtitle = "Saved in Plupo"
+            case .imported: subtitle = String(localized: "Temporary import")
+            case .archive: subtitle = String(localized: "Temporary ZIP")
+            case .managed: subtitle = String(localized: "Saved in Plupo")
             case .original, .export:
-                subtitle = size.map { ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file) } ?? "Local File"
+                subtitle = size.map { ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file) } ?? String(localized: "Local File")
             }
         case .unavailableFile(_, _, let name):
             title = name
-            subtitle = "File unavailable"
+            subtitle = String(localized: "File unavailable")
             byteCount = nil
         case .text(let text):
             byteCount = text.utf8.count
             let firstLine = text.prefix(while: { !$0.isNewline })
             title = firstLine.count > 30 ? String(firstLine.prefix(30)) + "…" : String(firstLine)
-            subtitle = "\(text.count) characters"
+            subtitle = String(localized: "\(text.count) characters")
         case .link(let url, let name):
             byteCount = nil
             title = Self.isWebLink(url) ? name ?? url.absoluteString : url.absoluteString
-            subtitle = url.host ?? "Link"
+            subtitle = url.host ?? String(localized: "Link")
         case .image(let data, let name):
             byteCount = data.count
             title = name
@@ -173,7 +173,7 @@ nonisolated struct ShelfItem: Identifiable, Sendable {
                let height = properties?[kCGImagePropertyPixelHeight] as? Int {
                 subtitle = "\(width) × \(height)"
             } else {
-                subtitle = "Image"
+                subtitle = String(localized: "Image")
             }
         }
     }

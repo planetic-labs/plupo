@@ -7,8 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		9988ABCD0000000000000001 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 9988ABCD0000000000000003 /* Sparkle */; };
 		8820AABB0000000000000006 /* PlupoShare.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 8820AABB0000000000000001 /* PlupoShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		9988ABCD0000000000000001 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = 9988ABCD0000000000000003 /* Sparkle */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -116,6 +116,7 @@
 			buildConfigurationList = 8820AABB0000000000000009 /* Build configuration list for PBXNativeTarget "PlupoShare" */;
 			buildPhases = (
 				8820AABB0000000000000004 /* Sources */,
+				8820AABB0000000000000010 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -151,11 +152,11 @@
 				en,
 				Base,
 			);
+			mainGroup = 1797632D2FD449900025FC6C;
+			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				9988ABCD0000000000000002 /* XCRemoteSwiftPackageReference "Sparkle" */,
 			);
-			mainGroup = 1797632D2FD449900025FC6C;
-			minimizedProjectReferenceProxies = 1;
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 179763372FD449900025FC6C /* Products */;
 			projectDirPath = "";
@@ -169,6 +170,13 @@
 
 /* Begin PBXResourcesBuildPhase section */
 		179763342FD449900025FC6C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8820AABB0000000000000010 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -414,6 +422,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = "$(PLUPO_BUNDLE_IDENTIFIER).Share";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 			};
 			name = Debug;
@@ -433,6 +442,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = "$(PLUPO_BUNDLE_IDENTIFIER).Share";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 			};
 			name = Release;
@@ -468,6 +478,7 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
 /* Begin XCRemoteSwiftPackageReference section */
 		9988ABCD0000000000000002 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
 			isa = XCRemoteSwiftPackageReference;
@@ -486,7 +497,6 @@
 			productName = Sparkle;
 		};
 /* End XCSwiftPackageProductDependency section */
-
 	};
 	rootObject = 1797632E2FD449900025FC6C /* Project object */;
 }

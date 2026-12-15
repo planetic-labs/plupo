@@ -268,7 +268,7 @@ final class ShelfPersistence: ObservableObject {
             do { try disk.withFileLock { try disk.removeAbandonedWrites() } }
             catch let error as CocoaError where error.code == .fileReadNoSuchFile { }
             catch {
-                writeError = "Could not remove temporary shelf data. \(error.localizedDescription)"
+                writeError = String(localized: "Could not remove temporary shelf data. \(error.localizedDescription)")
                 updateMessage()
             }
         }
@@ -319,7 +319,7 @@ final class ShelfPersistence: ObservableObject {
             needsSave = false
             writeError = nil
         case .failure(let error):
-            writeError = "Could not save the shelf. \(error.localizedDescription)"
+            writeError = String(localized: "Could not save the shelf. \(error.localizedDescription)")
         }
         updateMessage()
     }
@@ -383,7 +383,7 @@ final class ShelfPersistence: ObservableObject {
 
     private func updateMessage() {
         if loadResult == .failed {
-            model.persistenceMessage = "The saved shelf could not be read. Saving is paused. Use Saved Shelf Recovery in the menu bar."
+            model.persistenceMessage = String(localized: "The saved shelf could not be read. Saving is paused. Use Saved Shelf Recovery in the menu bar.")
         } else {
             model.persistenceMessage = writeError
         }
@@ -493,7 +493,7 @@ final class ShelfPersistence: ObservableObject {
             try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: location.path)
             try disk.verifyPrivatePermissions(at: location)
         } catch {
-            writeError = "Could not restrict access to the saved shelf. \(error.localizedDescription)"
+            writeError = String(localized: "Could not restrict access to the saved shelf. \(error.localizedDescription)")
         }
         legacyIDs = Set(snapshot.items.filter(\.containsInlineContent).map(\.id))
         let hasInlineContent = !legacyIDs.isEmpty
@@ -515,12 +515,12 @@ final class ShelfPersistence: ObservableObject {
                 } else {
                     partial = true
                     content = .unavailableFile(bookmark: bookmark, scoped: scoped,
-                                               name: entry.name ?? resolved.name ?? "Unavailable File")
+                                               name: entry.name ?? resolved.name ?? String(localized: "Unavailable File"))
                 }
             case .text(let text): content = .text(text)
             case .unlocatedFile:
                 partial = true
-                content = .unavailableFile(bookmark: nil, scoped: false, name: entry.name ?? "Unavailable File")
+                content = .unavailableFile(bookmark: nil, scoped: false, name: entry.name ?? String(localized: "Unavailable File"))
             case .link(let url, let title): content = .link(url, title: title)
             case .image(let data, let name): content = .image(data, name: name)
             case .storedImage(_, let name):
@@ -576,17 +576,17 @@ final class ShelfPersistence: ObservableObject {
     private func promptToReconnect(_ id: UUID) {
         guard !reconnect(id) else { return }
         let picker = NSOpenPanel()
-        picker.title = "Reconnect File"
-        picker.message = "Reconnect the original drive and try again, or choose the file to attach to this card."
+        picker.title = String(localized: "Reconnect File")
+        picker.message = String(localized: "Reconnect the original drive and try again, or choose the file to attach to this card.")
         picker.canChooseFiles = true
         picker.canChooseDirectories = true
-        picker.prompt = "Reconnect"
+        picker.prompt = String(localized: "Reconnect")
         guard picker.runModal() == .OK, let url = picker.url else { return }
         do {
             try reconnect(id, choosing: url)
         } catch {
             let alert = NSAlert(error: error)
-            alert.messageText = "Could not reconnect the file"
+            alert.messageText = String(localized: "Could not reconnect the file")
             alert.runModal()
         }
     }

@@ -1,31 +1,126 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "": {},
-    "%lld files": {},
-    "%lld items": {},
+    "": {
+      "shouldTranslate": false
+    },
+    "%@ (Default)": {
+      "comment": "Name of the default application in Open With."
+    },
+    "%lld characters": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld character"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld characters"
+                }
+              }
+            }
+          }
+        }
+      },
+      "comment": "Length of a text card."
+    },
+    "%lld files": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld file"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld files"
+                }
+              }
+            }
+          }
+        }
+      },
+      "comment": "Number of files in a stack."
+    },
+    "%lld items": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld item"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld items"
+                }
+              }
+            }
+          }
+        }
+      },
+      "comment": "Number of cards on the shelf."
+    },
+    "Above": {},
     "Add App…": {},
     "Add Clipboard to Plupo": {
       "extractionState": "manual"
     },
     "Add Files to Plupo": {},
     "Add Folder…": {},
-    "Add Plupo to the PDF Menu…": {
-      "extractionState": "manual"
-    },
     "Add from Clipboard": {
       "extractionState": "manual"
     },
     "Add new screenshots to the shelf": {},
+    "Add Plupo to the PDF Menu…": {
+      "extractionState": "manual"
+    },
     "Add to PDF Menu": {
       "extractionState": "manual"
     },
-    "Added %lld files to Plupo.": {},
+    "Add to Plupo": {},
+    "Added %lld files to Plupo.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Added %lld file to Plupo."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Added %lld files to Plupo."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Added %lld of %lld files to Plupo.": {
       "localizations": {
         "en": {
           "stringUnit": {
-            "state": "new",
+            "state": "translated",
             "value": "Added %1$lld of %2$lld files to Plupo."
           }
         }
@@ -38,8 +133,14 @@
       "extractionState": "manual"
     },
     "All files": {},
+    "Allow Access to the File’s Folder": {},
+    "Allow Access to the Transfer Folder": {},
     "Allow in System Settings…": {},
     "Also save text, web links, and images": {},
+    "Always Visible": {},
+    "An earlier version saved text, web links, images, or screenshots. You can remove these saved copies and keep restoring file cards. You can also review this later in Preferences → General.": {},
+    "Automatic": {},
+    "Below": {},
     "By default, items are automatically removed from Plupo when you drag them into another application.": {},
     "Cancel": {
       "extractionState": "manual"
@@ -47,43 +148,145 @@
     "Card Size:": {},
     "Change Folder…": {},
     "Change…": {},
-    "Check for One-Click Updates…": {
-      "extractionState": "manual"
-    },
-    "Check for Updates…": {},
     "Check for updates on launch": {},
-    "Checking…": {},
-    "Checks GitHub when Plupo starts. Updates are downloaded and installed manually.": {},
+    "Check for Updates…": {},
+    "Choose a Folder to Monitor": {},
+    "Choose an output format.": {},
     "Choose Folder…": {},
+    "Choose how to arrange images in shelf order.": {},
+    "Choose the folder again to restore access.": {},
+    "Choose the Folder Where macOS Saves Screenshots": {},
     "Choose the folder where macOS saves screenshots.": {},
-    "Clear Clipboard History": {},
     "Clear all unlocked items": {},
+    "Clear Clipboard History": {},
     "Clear shortcut": {
       "extractionState": "manual"
     },
     "Clipboard History": {},
+    "Clipboard image": {},
+    "Clipboard item": {},
+    "Close": {},
     "Collapse stack": {},
     "Collapsed": {},
+    "Combine Images": {},
+    "Combine Images…": {},
     "Command-click to select multiple items. While dragging originals, hold Command to move or Option to copy.": {},
     "Common password managers are excluded by default.": {},
+    "Compress as JPEG…": {},
+    "Compress Images": {},
+    "Convert Format…": {},
+    "Convert Images": {},
     "Copy": {},
+    "Copy a file, link, image, or plain text and try again.": {},
+    "Copy Address": {},
+    "Copy Again": {},
+    "Copy Color": {},
     "Copy files": {
       "extractionState": "manual"
     },
     "Copy new screenshots to the clipboard": {},
+    "Copy Path": {},
+    "Copy to": {},
+    "Copying %lld of %lld · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copying %1$lld of %2$lld · %3$@"
+          }
+        }
+      }
+    },
     "Copying and automatic screenshot copying write to the system clipboard. Clearing saved data leaves the clipboard intact.": {},
     "Could Not Add Plupo to the PDF Menu": {
       "extractionState": "manual"
     },
-    "Could Not Open the Alfred Workflow": {
-      "extractionState": "manual"
+    "Could not allocate the combined image.": {},
+    "Could not combine the images.": {},
+    "Could not create the PDF.": {},
+    "Could not create ZIP": {},
+    "Could not decode the image.": {},
+    "Could not encode the image.": {},
+    "Could not import %lld items. No supported data was available.": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Could not import %lld item. No supported data was available."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Could not import %lld items. No supported data was available."
+                }
+              }
+            }
+          }
+        }
+      }
     },
     "Could not import print PDF: %@": {
+      "extractionState": "manual"
+    },
+    "Could not move to Trash: %@": {},
+    "Could not open %@": {},
+    "Could Not Open the Alfred Workflow": {
       "extractionState": "manual"
     },
     "Could not open the Quick Action installer": {
       "extractionState": "manual"
     },
+    "Could not prepare %lld of %lld items (%@). Select the available items and try again.": {},
+    "Could not prepare this item (%@).": {},
+    "Could not preview this item": {},
+    "Could not process %lld images.\n%@": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Could not process %lld image.\n%@"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Could not process %lld images.\n%@"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Could not reconnect the file": {},
+    "Could not remove temporary shelf data. %@": {},
+    "Could not remove the saved shelf": {},
+    "Could not rename the file": {},
+    "Could not restrict access to the saved shelf. %@": {},
+    "Could not run %@. %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not run %1$@. %2$@"
+          }
+        }
+      }
+    },
+    "Could not save the result.": {},
+    "Could not save the shelf. %@": {},
+    "Could not update launch at login. Install a signed copy of Plupo in Applications and try again.": {},
+    "Create Copy": {},
+    "Create PDF": {},
+    "Create this folder in Finder, then put your actions inside it.\n\n%@": {},
+    "Create ZIP": {},
     "Current cards stay available until you quit. This deletes the saved snapshot from Plupo’s storage.": {},
     "Custom": {
       "extractionState": "manual"
@@ -93,26 +296,21 @@
     "Delete the saved shelf and turn off restoration?": {},
     "Dismiss message": {},
     "Done": {},
-    "Downloads and installs a signed update after you confirm. The regular update check is still available.": {
-      "extractionState": "manual"
-    },
     "Drag items here": {},
     "Drag the whole stack": {},
     "Drag to move the shelf": {},
     "Drop files near the camera notch": {},
     "Drop onto Plupo": {},
     "Earlier saved copies are still on disk. Choose whether to remove them or keep saving this content.": {},
-    "Enable experimental features": {
-      "extractionState": "manual"
-    },
+    "Enable in Preferences → General": {},
+    "Enter JPEG quality from 1 to 100. Lower values favor smaller files. Transparent areas become white.": {},
+    "Enter the maximum length of the longest side in pixels (1–16384). Images keep their proportions.": {},
     "Exclude an App…": {},
     "Excluded Apps": {},
     "Expand Plupo Shelf": {},
     "Expand stack": {},
     "Expanded": {},
-    "Experimental Features": {
-      "extractionState": "manual"
-    },
+    "Export failed: %lld": {},
     "F5 is unavailable. Choose a different restore shortcut.": {
       "extractionState": "manual"
     },
@@ -123,100 +321,230 @@
       "extractionState": "manual"
     },
     "File Extensions": {},
+    "File unavailable": {},
     "Files": {},
+    "Finishing current file…": {},
     "Folder Monitoring": {},
     "Forget Recent Destination Folders": {},
     "General": {},
     "Global": {
       "extractionState": "manual"
     },
+    "High": {
+      "comment": "Option for ShakeSensitivity."
+    },
     "Hold F5": {
       "extractionState": "manual"
     },
-    "Import delay: %@ seconds": {},
+    "Image": {},
+    "Image Actions": {},
+    "Import delay: %@": {},
     "In the system Print dialog, choose PDF → Add PDF to Plupo to put the document on your shelf.": {
       "extractionState": "manual"
     },
+    "Inaccessible: %lld": {},
     "Includes pasted passwords, if present, and imported screenshots. With this off, these cards stay in the current session. A saved screenshot copy can outlive its original file.": {},
-    "Install Alfred Workflow…": {
-      "extractionState": "manual"
-    },
     "Install Alfred with Powerpack, then choose Install Alfred Workflow again.": {
       "extractionState": "manual"
     },
+    "Install Alfred Workflow…": {
+      "extractionState": "manual"
+    },
+    "Install Finder Quick Action…": {},
     "Install Mail Attachments Quick Action…": {
       "extractionState": "manual"
     },
+    "Invalid image operation.": {},
     "Items & Dragging": {},
-    "Keep Saving Content": {},
+    "Items that could not be imported: %lld of %lld. Check the format, size, and loading time.": {},
     "Keep all arrivals in one stack": {},
+    "Keep Between Launches": {},
     "Keep items on shelf": {
       "extractionState": "manual"
     },
     "Keep items on shelf after dragging them out": {},
+    "Keep Plupo Open": {},
+    "Keep Saved Shelf": {},
+    "Keep Saving Content": {},
+    "Large": {
+      "comment": "Option for IconSize."
+    },
+    "Largest First": {
+      "comment": "Option for ShelfSortOrder."
+    },
     "Launch Plupo at login": {},
+    "Left": {
+      "comment": "Option for ShelfPosition."
+    },
+    "Left to Right": {},
+    "Link": {},
+    "Local File": {},
     "Lock": {},
+    "Lock Item": {
+      "comment": "Keep a card on the shelf after dragging it out."
+    },
     "Lock item. Option-click to lock all items.": {},
+    "Lock Selected": {},
+    "Low": {
+      "comment": "Option for ShakeSensitivity."
+    },
+    "Manual (Menu Bar)": {},
+    "Medium": {
+      "comment": "Option for ShakeSensitivity."
+    },
     "Menu and Preferences": {
       "extractionState": "manual"
     },
     "Minimize Plupo Shelf": {},
+    "Monitor Folder": {},
     "Monitoring": {},
+    "Move": {},
+    "Move %lld originals to Trash?": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Move %lld original to Trash?"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Move %lld originals to Trash?"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Move original files": {
       "extractionState": "manual"
     },
-    "Not set": {
-      "extractionState": "manual"
+    "Move Originals to Trash…": {},
+    "Move the original to Trash?": {},
+    "Move to": {},
+    "Move to Trash": {},
+    "Moving %lld of %lld · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moving %1$lld of %2$lld · %3$@"
+          }
+        }
+      }
     },
-    "OK": {
+    "Moving originals to Trash…": {},
+    "Name": {
+      "comment": "Option for ShelfSortOrder."
+    },
+    "Newest First": {
+      "comment": "Option for ShelfSortOrder."
+    },
+    "No application can open this address": {},
+    "No clipboard entries": {},
+    "No supported items in the clipboard": {},
+    "Not set": {
       "extractionState": "manual"
     },
     "Off": {
       "extractionState": "manual"
     },
     "Offsets from the pointer to the shelf center. Positive X moves right, positive Y moves down.": {},
+    "OK": {
+      "extractionState": "manual"
+    },
+    "Oldest First": {
+      "comment": "Option for ShelfSortOrder."
+    },
     "On MacBooks with a notch, drag files to the strip just below the camera.": {},
+    "Open": {},
     "Open Alfred and try installing the workflow again.": {
       "extractionState": "manual"
     },
+    "Open Link": {},
+    "Open Link…": {},
     "Open Preferences": {
       "extractionState": "manual"
     },
+    "Open Scripts Folder…": {},
     "Open settings": {},
+    "Open the Scripts Folder in Finder": {},
+    "Open this address in %@?": {},
+    "Open With": {},
     "Option–Shift–A is unavailable. On macOS 15 or later, try Control–Option–A.": {
       "extractionState": "manual"
     },
+    "Original in Trash": {},
     "Other local data": {},
     "Pin": {},
-    "Plupo": {},
+    "Pinned · %@": {},
+    "Plupo": {
+      "shouldTranslate": false
+    },
     "Plupo Added to the PDF Menu": {
       "extractionState": "manual"
     },
+    "Plupo can clean up temporary copies 24 hours after the last use. Save a copy to keep the file.": {},
+    "Plupo could not locate some moved files. Use Reconnect File… to find them.": {},
+    "Plupo could not read the selected folder. Choose it again.": {},
+    "Plupo could not save access to that folder. Choose it again.": {},
     "Plupo couldn’t start keyboard shortcut handling.": {
       "extractionState": "manual"
     },
+    "Plupo is transferring files": {},
+    "Plupo lost access to the selected folder. Choose it again.": {},
+    "Plupo Preferences": {},
+    "Plupo: Saved Shelf Needs Attention": {},
+    "Preferences…": {},
+    "Preparing copy…": {},
+    "Preparing move…": {},
     "Press a key with Command or Control, or press a function key. Escape cancels.": {
       "extractionState": "manual"
     },
     "Press a keyboard shortcut": {
       "extractionState": "manual"
     },
+    "pt": {
+      "comment": "Screen layout unit, points."
+    },
     "Put files from a previous Shortcuts action onto the Plupo shelf.": {},
     "Put the current clipboard contents onto the Plupo shelf.": {
       "extractionState": "manual"
     },
     "Quick Look": {},
+    "Quit Anyway": {},
     "Quit Plupo": {
       "extractionState": "manual"
     },
     "Recent Copy To and Move To folders are saved locally as separate bookmarks.": {},
+    "Reconnect": {},
+    "Reconnect File": {},
+    "Reconnect File…": {},
+    "Reconnect the original drive and try again, or choose the file to attach to this card.": {},
     "Record clipboard history": {},
     "Remember file cards between launches": {},
-    "Remove": {},
+    "Remember Shelf Between Launches": {},
+    "Remove": {
+      "comment": "Remove the card from the shelf, keeping the original file."
+    },
     "Remove %@": {},
-    "Remove Saved Copies": {},
     "Remove item": {},
+    "Remove Metadata": {},
     "Remove monitored folder": {},
+    "Remove Saved Copies": {},
+    "Remove Saved Shelf": {},
+    "Remove Selected": {},
+    "Remove the unreadable saved shelf?": {},
+    "Rename": {},
+    "Rename File": {},
+    "Rename…": {},
+    "Resize Images": {},
+    "Resize…": {},
     "Restore Global Defaults": {
       "extractionState": "manual"
     },
@@ -227,17 +555,30 @@
     "Restore Menu Defaults": {
       "extractionState": "manual"
     },
+    "Retry": {},
     "Return to Compact Shelf": {
       "extractionState": "manual"
     },
+    "Review Later": {},
+    "Review what Plupo saves": {},
+    "Right": {
+      "comment": "Option for ShelfPosition."
+    },
+    "Run User Action": {},
+    "Save As…": {},
+    "Saved in Plupo": {},
+    "Saved Shelf Recovery": {},
+    "Saved Shelf Recovery…": {},
     "Saves names, file bookmarks, and stack membership. File contents stay at their original locations.": {},
     "Screen Edge:": {},
     "Screenshot added to the shelf.": {},
     "Screenshots": {},
     "Select": {},
+    "Select between 1 and %lld images.": {},
     "Select multiple cards": {
       "extractionState": "manual"
     },
+    "Select the folder to grant access for this operation.": {},
     "Select the PDF Services Folder": {
       "extractionState": "manual"
     },
@@ -255,11 +596,26 @@
       "extractionState": "manual"
     },
     "Shake sensitivity": {},
+    "Share…": {},
     "Shelf": {},
-    "Shelf Near Pointer": {},
-    "Shelf Privacy": {},
     "Shelf gestures": {
       "extractionState": "manual"
+    },
+    "Shelf Near Pointer": {},
+    "Shelf Privacy": {},
+    "Shelf recovery needs attention": {},
+    "Shelf saving is still enabled.": {},
+    "shelf.iconSize.medium": {
+      "comment": "Medium icon size.",
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medium"
+          }
+        }
+      }
     },
     "Shortcut unavailable: %@.": {
       "extractionState": "manual"
@@ -267,63 +623,6 @@
     "Shortcuts": {
       "extractionState": "manual"
     },
-    "Show Shelf Details": {
-      "extractionState": "manual"
-    },
-    "Show Shelf:": {},
-    "Show near pointer during drag": {
-      "extractionState": "manual"
-    },
-    "Show near screen edge": {},
-    "Show when a drag starts": {},
-    "Show when shaking while dragging": {},
-    "Show while holding Fn": {},
-    "Side Shelf": {},
-    "Skip automatic shelf activation when a drag starts in these apps.": {},
-    "Sort by": {},
-    "Sort shelf": {},
-    "Starts the app automatically when you log into your Mac so it's always ready.": {},
-    "System": {},
-    "Take a screenshot with Shift-Command-4 to test this folder.": {},
-    "Temporary imports, ZIPs, and transfer copies can stay on disk for at least 24 hours after the last use. Files you explicitly keep in Plupo are stored separately and stay on disk until you delete them.": {},
-    "The installer could not open “%@”.": {
-      "extractionState": "manual"
-    },
-    "The original is in the Trash.": {},
-    "The restore shortcut is unavailable. Choose a different one.": {
-      "extractionState": "manual"
-    },
-    "This build includes Sparkle. To install an update, configure a feed URL and public signing key when building Plupo.": {
-      "extractionState": "manual"
-    },
-    "This shortcut is already assigned to a menu command.": {
-      "extractionState": "manual"
-    },
-    "This shortcut is unavailable. Choose a different one.": {
-      "extractionState": "manual"
-    },
-    "Toggle Shelf": {
-      "extractionState": "manual"
-    },
-    "Try features that are still being tested.": {
-      "extractionState": "manual"
-    },
-    "Unlock": {},
-    "Unlock item. Option-click to unlock all items.": {},
-    "Unpin": {},
-    "Up to 30 entries are kept in memory until you quit. Items marked private and copies from excluded apps are skipped when the source can be identified.": {},
-    "Update Feed Not Configured": {
-      "extractionState": "manual"
-    },
-    "Updates": {},
-    "Wait before adding a batch of new files to the shelf.": {},
-    "When both shelves use the same trigger, the shelf near the pointer takes priority.": {},
-    "X": {},
-    "Y": {},
-    "You can also open Print → PDF → Edit Menu…, click +, and select Plupo in Applications.": {
-      "extractionState": "manual"
-    },
-    "pt": {},
     "shortcuts.gesture.copy.keys": {
       "extractionState": "manual",
       "localizations": {
@@ -346,6 +645,97 @@
         }
       }
     },
+    "Show in Finder": {},
+    "Show near pointer during drag": {
+      "extractionState": "manual"
+    },
+    "Show near screen edge": {},
+    "Show Shelf Details": {
+      "extractionState": "manual"
+    },
+    "Show Shelf:": {},
+    "Show when a drag starts": {},
+    "Show when shaking while dragging": {},
+    "Show while holding Fn": {},
+    "Side Shelf": {},
+    "Skip automatic shelf activation when a drag starts in these apps.": {},
+    "Small": {
+      "comment": "Option for IconSize."
+    },
+    "Smallest First": {
+      "comment": "Option for ShelfSortOrder."
+    },
+    "Some files couldn’t be copied": {},
+    "Some files couldn’t be moved": {},
+    "Sort by": {},
+    "Sort shelf": {},
+    "Space": {},
+    "Sparkle checks for updates when Plupo starts. You choose when to install them.": {},
+    "Split Stack": {},
+    "Starts the app automatically when you log into your Mac so it's always ready.": {},
+    "System": {},
+    "Take a screenshot with Shift-Command-4 to test this folder.": {},
+    "Temporary import": {},
+    "Temporary imports, ZIPs, and transfer copies can stay on disk for at least 24 hours after the last use. Files you explicitly keep in Plupo are stored separately and stay on disk until you delete them.": {},
+    "Temporary ZIP": {},
+    "Text": {},
+    "That folder is already configured.": {},
+    "The combined image is too large.": {},
+    "The file may no longer be available.": {},
+    "The installer could not open “%@”.": {
+      "extractionState": "manual"
+    },
+    "The latest shelf changes could not be saved": {},
+    "The original is in the Trash.": {},
+    "The original is unavailable or exceeds the image input limit.": {},
+    "The original snapshot is still in place. If you have a compatible copy, locate the snapshot in Finder, replace it, then choose Retry.": {},
+    "The output batch size limit was reached.": {},
+    "The output exceeds the size limit.": {},
+    "The PDF is too large.": {},
+    "The restore shortcut is unavailable. Choose a different one.": {
+      "extractionState": "manual"
+    },
+    "The saved shelf could not be read. Saving is paused. Use Saved Shelf Recovery in the menu bar.": {},
+    "The selected format is unavailable.": {},
+    "This shortcut is already assigned to a menu command.": {
+      "extractionState": "manual"
+    },
+    "This shortcut is unavailable. Choose a different one.": {
+      "extractionState": "manual"
+    },
+    "Toggle Shelf": {
+      "extractionState": "manual"
+    },
+    "Top to Bottom": {},
+    "Turning off shelf saving deletes the saved snapshot. Use Saved Shelf Recovery to locate it first.": {},
+    "Type": {
+      "comment": "Option for ShelfSortOrder."
+    },
+    "Unavailable File": {},
+    "Unavailable Folder": {},
+    "Unlock": {},
+    "Unlock Item": {},
+    "Unlock item. Option-click to unlock all items.": {},
+    "Unlock Selected": {},
+    "Unpin": {},
+    "Unsupported: %lld": {},
+    "Up to 30 entries are kept in memory until you quit. Items marked private and copies from excluded apps are skipped when the source can be identified.": {},
+    "Updates": {},
+    "Use a readable, single-frame image within the size limit.": {},
+    "Wait before adding a batch of new files to the shelf.": {},
+    "Wait for the current import to finish.": {},
+    "Wait for the transfer to finish or cancel the remaining files on the shelf before quitting.": {},
+    "When both shelves use the same trigger, the shelf near the pointer takes priority.": {},
+    "X": {
+      "shouldTranslate": false
+    },
+    "Y": {
+      "shouldTranslate": false
+    },
+    "You can also open Print → PDF → Edit Menu…, click +, and select Plupo in Applications.": {
+      "extractionState": "manual"
+    },
+    "You can locate the saved shelf or retry saving.": {},
     "⇧ at drop": {
       "extractionState": "manual"
     },
