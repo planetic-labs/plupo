@@ -18,19 +18,37 @@ final class UpdateChecker: ObservableObject {
         }
     }
 
-    private final class Channels: NSObject, SPUUpdaterDelegate {
+    private final class Delegate: NSObject, SPUUpdaterDelegate, SPUStandardUserDriverDelegate, SUVersionDisplay {
+        nonisolated func standardUserDriverRequestsVersionDisplayer() -> (any SUVersionDisplay)? { self }
+
+        nonisolated func formatBundleDisplayVersion(_ display: String, withBundleVersion build: String,
+                                                     matchingUpdate: SUAppcastItem?) -> String {
+            UpdateChecker.displayVersion(display, build: build)
+        }
+
+        nonisolated func formatUpdateVersion(fromUpdate update: SUAppcastItem,
+                                             andBundleDisplayVersion display: AutoreleasingUnsafeMutablePointer<NSString>,
+                                             withBundleVersion build: String) -> String {
+            display.pointee = UpdateChecker.displayVersion(display.pointee as String, build: build) as NSString
+            return UpdateChecker.displayVersion(update.displayVersionString, build: update.versionString)
+        }
+
         func allowedChannels(for updater: SPUUpdater) -> Set<String> {
             UpdateChecker.shared.previewEnabled ? ["preview"] : []
         }
     }
 
-    private static let channels = Channels()
+    private static let delegate = Delegate()
 
     // Start Sparkle only on the first permitted check. Its periodic scheduler is off.
     private static let controller = SPUStandardUpdaterController(
-        startingUpdater: true, updaterDelegate: channels, userDriverDelegate: nil
+        startingUpdater: true, updaterDelegate: delegate, userDriverDelegate: delegate
     )
     #endif
+
+    nonisolated static func displayVersion(_ display: String, build: String) -> String {
+        build.range(of: #"^[0-9]+\.[0-9]+\.[0-9]+b[1-9][0-9]*$"#, options: .regularExpression) == nil ? display : build
+    }
 
     private let defaults: UserDefaults
     private let perform: (Request) -> Void

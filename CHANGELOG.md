@@ -10,6 +10,11 @@
 
 - **Update Plupo in place.** Choose **Check for Updates…** in the menu bar or Preferences to review release notes and install a signed update with Sparkle. Your existing launch check preference is preserved.
 
+### Fixed
+
+- **See the installed beta number.** Sparkle now shows the beta suffix (for example, **0.2.0b2**) when checking for updates.
+
+
 ## 0.1.14
 
 ### Added

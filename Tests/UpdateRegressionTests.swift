@@ -3,6 +3,10 @@ import Foundation
 @main
 struct UpdateRegressionTests {
     static func main() {
+        precondition(UpdateChecker.displayVersion("0.2.0", build: "0.2.0b1") == "0.2.0b1")
+        precondition(UpdateChecker.displayVersion("0.2.0-beta.12", build: "0.2.0b12") == "0.2.0b12")
+        precondition(UpdateChecker.displayVersion("0.2.0", build: "0.2.0") == "0.2.0")
+        precondition(UpdateChecker.displayVersion("0.2.0", build: "42") == "0.2.0")
         let suite = UUID().uuidString
         let defaults = UserDefaults(suiteName: suite)!
         defer { defaults.removePersistentDomain(forName: suite) }
