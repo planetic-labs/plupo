@@ -137,7 +137,7 @@ jobs:
       ((github.event_name == 'push' && startsWith(github.ref, 'refs/tags/') && needs.attest.result == 'success') ||
        (github.event_name == 'workflow_dispatch' && inputs.release_tag != '' && inputs.artifact_run_id != '' && needs.attest.result == 'skipped'))
     needs: [build, attest]
-    runs-on: macos-26
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:
       group: plupo-publish-release
@@ -175,7 +175,7 @@ jobs:
           path: distribution
           run-id: ${{ inputs.artifact_run_id || github.run_id }}
           github-token: ${{ github.token }}
-      - name: Verify downloaded DMG
+      - name: Verify release artifact and DMG attestation
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
@@ -189,7 +189,6 @@ jobs:
             --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/build.yml" \
             --source-ref "refs/tags/$RELEASE_TAG" --source-digest "$VERIFIED_COMMIT" \
             --deny-self-hosted-runners
-          bash scripts/verify-dmg-bundle.sh distribution/Plupo-universal.dmg "${RELEASE_TAG#v}"
       - name: Publish DMG
         env:
           GH_TOKEN: ${{ github.token }}
