@@ -36,6 +36,9 @@ struct GeneralPreferencesTab: View {
                 Toggle("Check for updates on launch", isOn: $updates.automaticallyChecks)
                 Text("Sparkle checks for updates when Plupo starts. You choose when to install them.")
                     .font(.caption).foregroundStyle(.secondary)
+                Toggle("Include preview updates", isOn: $updates.previewEnabled)
+                Text("Preview builds may contain bugs. Turn this off to receive only future stable releases.")
+                    .font(.caption).foregroundStyle(.secondary)
                 Button("Check for Updates…") { updates.check() }
             }
             .padding(8)

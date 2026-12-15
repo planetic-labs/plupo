@@ -18,15 +18,27 @@ final class UpdateChecker: ObservableObject {
         }
     }
 
+    private final class Channels: NSObject, SPUUpdaterDelegate {
+        func allowedChannels(for updater: SPUUpdater) -> Set<String> {
+            UpdateChecker.shared.previewEnabled ? ["preview"] : []
+        }
+    }
+
+    private static let channels = Channels()
+
     // Start Sparkle only on the first permitted check. Its periodic scheduler is off.
     private static let controller = SPUStandardUpdaterController(
-        startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil
+        startingUpdater: true, updaterDelegate: channels, userDriverDelegate: nil
     )
     #endif
 
     private let defaults: UserDefaults
     private let perform: (Request) -> Void
     private static let launchKey = "automaticallyChecksForUpdates"
+    private static let previewKey = "includePreviewUpdates"
+    @Published var previewEnabled: Bool {
+        didSet { defaults.set(previewEnabled, forKey: Self.previewKey) }
+    }
     private var didStart = false
     @Published var automaticallyChecks: Bool {
         didSet { defaults.set(automaticallyChecks, forKey: Self.launchKey) }
@@ -35,6 +47,8 @@ final class UpdateChecker: ObservableObject {
     init(defaults: UserDefaults = .standard, perform: @escaping (Request) -> Void) {
         self.defaults = defaults
         self.perform = perform
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
+        previewEnabled = defaults.object(forKey: Self.previewKey) as? Bool ?? build.contains("b")
         automaticallyChecks = defaults.object(forKey: Self.launchKey) as? Bool ?? true
     }
 

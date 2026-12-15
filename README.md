@@ -102,6 +102,10 @@ Choose **Check for Updates…** in the menu bar or **Preferences → General**. 
 
 **In development**, use ↑ and ↓ to select rows on the focused shelf. Space opens Quick Look, ← and → collapse or expand a stack, ⌘L locks or unlocks the selection, and Delete removes it.
 
+### Preview updates
+
+Install the first beta from GitHub Releases if your current copy has no channel setting. Beta builds default to **Include preview updates** in **Preferences → General**, and stable builds default to stable updates only. An explicit choice persists across updates. Turning previews off does not downgrade your current installation.
+
 ### Building updates
 
 Xcode resolves Sparkle through Swift Package Manager. Local builds use the public feed and verification key embedded in the app.

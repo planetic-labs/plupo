@@ -11,6 +11,11 @@ struct UpdateRegressionTests {
             UpdateChecker(defaults: defaults) { requests.append($0) }
         }
         let fresh = makeChecker()
+        precondition(!fresh.previewEnabled)
+        fresh.previewEnabled = true
+        precondition(makeChecker().previewEnabled)
+        fresh.previewEnabled = false
+        precondition(!makeChecker().previewEnabled)
         fresh.start()
         fresh.start()
         precondition(requests == [.launch])

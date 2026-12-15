@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- **Try preview updates.** Choose **Preferences → General → Include preview updates** to receive beta builds alongside stable releases. Turn it off to wait for the next stable release.
+
 ### Changed
 
 - **Update Plupo in place.** Choose **Check for Updates…** in the menu bar or Preferences to review release notes and install a signed update with Sparkle. Your existing launch check preference is preserved.

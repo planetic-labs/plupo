@@ -343,6 +343,7 @@
       "extractionState": "manual"
     },
     "Inaccessible: %lld": {},
+    "Include preview updates": {},
     "Includes pasted passwords, if present, and imported screenshots. With this off, these cards stay in the current session. A saved screenshot copy can outlive its original file.": {},
     "Install Alfred with Powerpack, then choose Install Alfred Workflow again.": {
       "extractionState": "manual"
@@ -509,6 +510,7 @@
     "Press a keyboard shortcut": {
       "extractionState": "manual"
     },
+    "Preview builds may contain bugs. Turn this off to receive only future stable releases.": {},
     "pt": {
       "comment": "Screen layout unit, points."
     },
