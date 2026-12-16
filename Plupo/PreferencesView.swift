@@ -34,6 +34,8 @@ struct PreferencesView: View {
                 }
                 .tabItem { Label("settings.tab.shortcuts", systemImage: "keyboard") }
 
+                PreferencesPage { ExtensionPreferencesTab() }
+                    .tabItem { Label("settings.tab.extensions", systemImage: "puzzlepiece.extension") }
             }
             .padding(.horizontal, 12)
             .padding(.top, 12)
@@ -48,7 +50,7 @@ struct PreferencesView: View {
             }
             .padding(16)
         }
-        .frame(width: 500, height: 420)
+        .frame(width: 580, height: 420)
         .onAppear { prefs.refreshLoginStatus() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             prefs.refreshLoginStatus()

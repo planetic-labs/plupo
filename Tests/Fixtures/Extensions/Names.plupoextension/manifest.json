@@ -1,0 +1,15 @@
+{
+  "apiVersion": 1,
+  "id": "org.plupo.example.names",
+  "name": "File Names",
+  "author": "Plupo",
+  "version": "1.0.0",
+  "description": "Example extension",
+  "icon": "doc",
+  "entrypoint": "main.py",
+  "accepts": [
+    "file",
+    "folder"
+  ],
+  "output": "text"
+}

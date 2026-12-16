@@ -5,4 +5,6 @@
 
 ## Later
 
+- Investigate compiled extension entrypoints under App Sandbox, signing, Gatekeeper and both Mac architectures before adding them to the extension API.
+
 - Publish a Plupo extension in the Raycast Store once there is user demand. Package Finder selection and clipboard import as one extension, verify that clipboard import works without a manually configured Shortcuts action, then submit it to Raycast for review. The existing Script Commands are available in the meantime.

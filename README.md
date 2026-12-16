@@ -120,11 +120,20 @@ These integrations are optional. Install Plupo in Applications and launch it onc
 | Mail | Choose **Install Mail Attachments Quick Action…** in **Preferences → General → Integrations** and confirm installation. In Mail, select one or more messages and choose **Mail → Services → Add Mail Attachments to Plupo**. Automator saves the attachments to Downloads and passes those files to Plupo. |
 | Print | Choose **Add Plupo to the PDF Menu…** in **Preferences → General → Integrations** and confirm the **PDF Services** folder. If it is missing, create it inside **Library** when prompted. Reopen the Print dialog and choose **PDF → Add PDF to Plupo**. Use **Save As…** or drag the resulting temporary PDF to a folder to keep a permanent copy. To remove the menu entry, delete the link in `~/Library/PDF Services`. |
 
-### Run user actions
+### Extensions
 
-Choose **Run User Action → Open Scripts Folder…** from a card or stack menu. Place an Automator `.workflow` or an executable shell script (`.sh`, `.bash`, `.zsh` or `.command`) in that folder, then select it from the same menu.
+Open **Preferences → Extensions → Browse** to explore the [official catalog](https://github.com/planetic-labs/plupo-extensions). Try **Copy File Names** to copy names to the clipboard or **Create Path List** to put paths on the shelf.
 
-Shell scripts receive one file path per argument. Automator receives a list of file URLs. File cards pass the original paths. Text, links and images are exported to temporary files for the action.
+1. Click **Install** and confirm the Application Scripts folder the first time. Plupo saves a local access bookmark after a successful installation and reuses it for installs, updates and removal. If access expires, confirm the folder again. If macOS blocks the copy, finish it in Finder. To install a local package, choose **Install Extension…** and select its entire `.plupoextension` folder.
+2. Enable the extension under **Installed**. Use the gear to change its name, icon, input filter or results. Click the pin to move a command directly into the context menu.
+3. Right-click a card or stack and choose **Extensions**. Only actions matching the entire selection appear.
+4. **Browse** offers newer versions. Updates replace local edits to the package. Updating or disabling an extension preserves its settings. The trash button under **Installed** moves the package to the Trash and clears its settings. Reinstalling starts with the defaults.
+
+**Only install extensions you trust.** Plupo checks the catalog signature and package checksum. This verifies origin and integrity, not script behavior. Extensions run outside the app sandbox and can modify originals. Returned cards follow your usual privacy settings. Python or Ruby actions require the corresponding interpreter. Standalone scripts and Automator workflows are no longer listed. Existing files stay on disk.
+
+If an extension needs a newer Plupo version, Preferences shows the requirement. If the extension has saved data, removal also moves it to the Trash by default. Uncheck **Also delete extension data** to keep it for a future reinstall.
+
+[Build your own extension](docs/extensions.md) · [Submit an extension](https://github.com/planetic-labs/plupo-extensions/blob/main/CONTRIBUTING.md)
 
 ## Privacy
 
@@ -140,7 +149,7 @@ If Plupo cannot read the snapshot, it pauses saving to protect the existing data
 
 **Other local data.** The system clipboard is separate from the shelf snapshot. **Restore Last Removed** keeps the last removed batch in memory. Temporary files in inactive sessions are eligible for cleanup after 24 hours, so a recipient can read a file after a drag ends or Plupo quits. Locking a temporary card keeps it on the current shelf. **Save As…** or **Keep Between Launches** makes a lasting copy. Files explicitly kept in Plupo stay in **Managed Files** even if you delete their cards or the shelf snapshot. Use **Show in Finder** to locate and delete those copies. Recent destination folders are stored as separate local bookmarks. Opening or sharing an item passes it to the selected app or service.
 
-**Network requests.** Plupo has no analytics. Update checks go to GitHub Pages and include standard connection information such as your IP address. They contain no shelf contents or file paths. Choose **Manually** in Preferences to disable automatic checks.
+**Network requests.** Plupo has no analytics. Update checks go to GitHub Pages and include standard connection information such as your IP address. They contain no shelf contents or file paths. Choose **Manually** in Preferences to disable automatic checks. Opening or refreshing **Browse** fetches the signed catalog from GitHub Pages. Installing or updating an extension downloads its archive. Plupo caches the last verified catalog locally.
 
 ## Build from source
 

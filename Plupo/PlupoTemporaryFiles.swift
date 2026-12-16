@@ -162,7 +162,7 @@ enum PlupoTemporaryFiles {
         }
     }
 
-    nonisolated private static func makeOwnedDirectory(in parent: URL) throws -> URL {
+    nonisolated static func makeOwnedDirectory(in parent: URL) throws -> URL {
         let files = FileManager.default
         try files.createDirectory(at: parent, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         let folder = parent.appendingPathComponent(UUID().uuidString, isDirectory: true)

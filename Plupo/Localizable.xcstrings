@@ -1,36 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "settings.integrations.title" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Integrations"
-          }
-        }
-      }
-    },
-    "integrations.mail.help" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Save attachments from selected Mail messages to Downloads and add them to the shelf."
-          }
-        }
-      }
-    },
-    "integrations.finder.help" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Send selected files and folders from Finder to the shelf."
-          }
-        }
-      }
-    },
     "actions.folder.instructions" : {
       "localizations" : {
         "en" : {
@@ -76,7 +46,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Run User Action"
+            "value" : "Extensions"
           }
         }
       }
@@ -107,6 +77,116 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Could not create ZIP"
+          }
+        }
+      }
+    },
+    "catalog.browse" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Browse"
+          }
+        }
+      }
+    },
+    "catalog.cached" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refresh failed. Showing the last verified catalog."
+          }
+        }
+      }
+    },
+    "catalog.consent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install %1$@ %2$@ by %3$@? Extensions can modify original files. Updating replaces the installed package and its local edits. Confirm the Application Scripts folder."
+          }
+        }
+      }
+    },
+    "catalog.download" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download failed. Check your connection and try again."
+          }
+        }
+      }
+    },
+    "catalog.finder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy the verified package into the Application Scripts folder in Finder to finish installation."
+          }
+        }
+      }
+    },
+    "catalog.invalid" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not verify the extension catalog. Try refreshing it."
+          }
+        }
+      }
+    },
+    "catalog.mismatch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The package does not match the signed catalog."
+          }
+        }
+      }
+    },
+    "catalog.missing" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This extension version is no longer available. Check Browse for available versions."
+          }
+        }
+      }
+    },
+    "catalog.remove" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move to Trash"
+          }
+        }
+      }
+    },
+    "catalog.trash" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move %1$@ to the Trash? Select the Application Scripts folder to confirm."
+          }
+        }
+      }
+    },
+    "catalog.update" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Update"
           }
         }
       }
@@ -407,6 +487,486 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unsupported: %lld"
+          }
+        }
+      }
+    },
+    "extensions.api.duplicate" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An extension with this ID is already installed."
+          }
+        }
+      }
+    },
+    "extensions.api.filter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This filter can narrow the package’s accepted types. The package controls which results it can return."
+          }
+        }
+      }
+    },
+    "extensions.api.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plupo Extensions API v1"
+          }
+        }
+      }
+    },
+    "extensions.api.input" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read one JSON object from standard input. Each path points to an original file or folder, or a temporary export."
+          }
+        }
+      }
+    },
+    "extensions.api.invalid" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check manifest.json and the executable script in the extension folder."
+          }
+        }
+      }
+    },
+    "extensions.api.output" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write one JSON reply to standard output within 30 seconds. Return up to 100 text or file items (1 MiB total)."
+          }
+        }
+      }
+    },
+    "extensions.api.package" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create a .plupoextension folder with manifest.json and an executable shell, Python or Ruby script. Set apiVersion, id, name, version, entrypoint, accepts and output. Enable the package after installation."
+          }
+        }
+      }
+    },
+    "extensions.api.permissions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The extension script is missing execute permission."
+          }
+        }
+      }
+    },
+    "extensions.api.response" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The extension returned an invalid result."
+          }
+        }
+      }
+    },
+    "extensions.api.timeout" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plupo stopped waiting after 30 seconds. The script may still be running."
+          }
+        }
+      }
+    },
+    "extensions.api.upgrade" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Requires Plupo %@ or later."
+          }
+        }
+      }
+    },
+    "extensions.api.version" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This extension requires an unsupported API version."
+          }
+        }
+      }
+    },
+    "extensions.authorize" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install “%1$@”? Only install trusted actions. They can change original files. Select or create this folder: %2$@"
+          }
+        }
+      }
+    },
+    "extensions.cancel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
+          }
+        }
+      }
+    },
+    "extensions.confirm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install"
+          }
+        }
+      }
+    },
+    "extensions.description" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Description"
+          }
+        }
+      }
+    },
+    "extensions.edit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configure extension"
+          }
+        }
+      }
+    },
+    "extensions.empty" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install a .plupoextension folder with an API v1 manifest."
+          }
+        }
+      }
+    },
+    "extensions.experimental" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Experimental"
+          }
+        }
+      }
+    },
+    "extensions.fallback" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can also copy the action into the scripts folder in Finder."
+          }
+        }
+      }
+    },
+    "extensions.filter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show for"
+          }
+        }
+      }
+    },
+    "extensions.filter.all" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All items"
+          }
+        }
+      }
+    },
+    "extensions.filter.files" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files"
+          }
+        }
+      }
+    },
+    "extensions.filter.folders" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folders"
+          }
+        }
+      }
+    },
+    "extensions.filter.images" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Images"
+          }
+        }
+      }
+    },
+    "extensions.filter.links" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links"
+          }
+        }
+      }
+    },
+    "extensions.filter.pdf" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDFs"
+          }
+        }
+      }
+    },
+    "extensions.filter.text" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text"
+          }
+        }
+      }
+    },
+    "extensions.icon" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Icon"
+          }
+        }
+      }
+    },
+    "extensions.install" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install Extension…"
+          }
+        }
+      }
+    },
+    "extensions.local" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installed"
+          }
+        }
+      }
+    },
+    "extensions.name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menu name"
+          }
+        }
+      }
+    },
+    "extensions.output" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Results"
+          }
+        }
+      }
+    },
+    "extensions.remove.data" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Also delete extension data"
+          }
+        }
+      }
+    },
+    "extensions.remove.detail" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear the checkbox to keep saved data for a future reinstall. Plupo will reset the extension’s menu settings either way."
+          }
+        }
+      }
+    },
+    "extensions.remove.partial" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The extension was removed, but its saved data could not be moved to the Trash."
+          }
+        }
+      }
+    },
+    "extensions.remove.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move “%@” to the Trash?"
+          }
+        }
+      }
+    },
+    "extensions.output.clipboard" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy to Clipboard"
+          }
+        }
+      }
+    },
+    "extensions.output.discard" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard"
+          }
+        }
+      }
+    },
+    "extensions.output.error" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not copy the extension results to the clipboard."
+          }
+        }
+      }
+    },
+    "extensions.output.shelf" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add to Shelf"
+          }
+        }
+      }
+    },
+    "extensions.pick" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a .plupoextension folder containing manifest.json."
+          }
+        }
+      }
+    },
+    "extensions.refresh" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refresh extensions"
+          }
+        }
+      }
+    },
+    "extensions.pin" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show directly in the shelf context menu"
+          }
+        }
+      }
+    },
+    "extensions.rememberAccess" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plupo will remember this folder to install, update and remove extensions."
+          }
+        }
+      }
+    },
+    "extensions.reveal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show in Finder"
+          }
+        }
+      }
+    },
+    "extensions.save" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save"
+          }
+        }
+      }
+    },
+    "extensions.trust" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only install actions you trust. They run when you select them and can modify original files."
           }
         }
       }
@@ -1411,12 +1971,32 @@
         }
       }
     },
+    "integrations.finder.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send selected files and folders from Finder to the shelf."
+          }
+        }
+      }
+    },
     "integrations.finder.install" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Install Finder Quick Action…"
+          }
+        }
+      }
+    },
+    "integrations.mail.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save attachments from selected Mail messages to Downloads and add them to the shelf."
           }
         }
       }
@@ -2441,6 +3021,16 @@
         }
       }
     },
+    "settings.integrations.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Integrations"
+          }
+        }
+      }
+    },
     "settings.login.allow" : {
       "localizations" : {
         "en" : {
@@ -2668,6 +3258,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "System"
+          }
+        }
+      }
+    },
+    "settings.tab.extensions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extensions"
           }
         }
       }

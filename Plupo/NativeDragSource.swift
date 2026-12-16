@@ -494,11 +494,14 @@ struct NativeDragSource: NSViewRepresentable {
         private func appendUserActions(to menu: NSMenu) {
             let selection = contextItems
             guard !selection.isEmpty else { return }
-            let submenu = NSMenu(title: String(localized: "actions.run.title", defaultValue: "Run User Action"))
-            for action in ShelfUserAction.installedActions() {
-                let entry = actionItem(action.lastPathComponent, #selector(runUserAction(_:)))
-                entry.representedObject = action
-                submenu.addItem(entry)
+            let submenu = NSMenu(title: String(localized: "actions.run.title", defaultValue: "Extensions"))
+            for action in ShelfExtension.catalog() where action.matches(selection) {
+                let entry = actionItem(action.name, #selector(runUserAction(_:)))
+                entry.toolTip = action.detail
+                entry.image = NSImage(systemSymbolName: action.settings.symbol, accessibilityDescription: nil)
+                entry.representedObject = action.id
+                let destination = action.settings.pinnedToMenu ? menu : submenu
+                destination.addItem(entry)
             }
             if !submenu.items.isEmpty { submenu.addItem(.separator()) }
             submenu.addItem(actionItem(String(localized: "actions.folder.open", defaultValue: "Open Scripts Folder…"), #selector(openUserActionsFolder)))
@@ -520,7 +523,8 @@ struct NativeDragSource: NSViewRepresentable {
         }
 
         @objc private func runUserAction(_ sender: NSMenuItem) {
-            guard let action = sender.representedObject as? URL, let model = viewModel else { return }
+            guard let id = sender.representedObject as? String, let model = viewModel,
+                  let action = ShelfExtension.catalog().first(where: { $0.id == id }) else { return }
             let selection = contextItems
             let sources = selection.compactMap(\.exportSource)
             guard !sources.isEmpty, sources.count == selection.count else {
@@ -529,9 +533,10 @@ struct NativeDragSource: NSViewRepresentable {
             }
             Task {
                 do {
-                    try await ShelfUserAction.run(action, with: sources)
+                    let result = try await action.run(on: selection)
+                    if !result.isEmpty { model.addItems(result) }
                 } catch {
-                    model.reportDropError(String(localized: "actions.run.error", defaultValue: "Could not run \(action.lastPathComponent). \(error.localizedDescription)"))
+                    model.reportDropError(String(localized: "actions.run.error", defaultValue: "Could not run \(action.name). \(error.localizedDescription)"))
                 }
             }
         }
