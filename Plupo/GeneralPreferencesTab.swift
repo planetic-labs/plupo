@@ -33,9 +33,16 @@ struct GeneralPreferencesTab: View {
         }
         GroupBox(label: Text("settings.updates.title").font(.system(size: 11, weight: .bold))) {
             VStack(alignment: .leading, spacing: 10) {
-                Toggle("settings.updates.checkOnLaunch", isOn: $updates.automaticallyChecks)
-                Text("settings.updates.help")
-                    .font(.caption).foregroundStyle(.secondary)
+                Picker("settings.updates.frequency", selection: $updates.schedule) {
+                    Text("settings.updates.daily").tag(UpdateChecker.Schedule.daily)
+                    Text("settings.updates.weekly").tag(UpdateChecker.Schedule.weekly)
+                    Text("settings.updates.launch").tag(UpdateChecker.Schedule.launch)
+                    Text("settings.updates.manual").tag(UpdateChecker.Schedule.manual)
+                }
+                if updates.schedule.interval != nil {
+                    Text("settings.updates.help")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
                 Toggle("settings.updates.preview", isOn: $updates.previewEnabled)
                 Text("settings.updates.previewHelp")
                     .font(.caption).foregroundStyle(.secondary)

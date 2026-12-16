@@ -99,9 +99,9 @@ This only clears the quarantine flag for that copy of Plupo. Verify the download
 
 ### Update Plupo
 
-Find your installed version in **Preferences → General → Updates**. Plupo automatically checks for updates when it starts. To check manually, choose **Check for Updates…** in the menu bar or **Preferences → General**. If an update is available, review the release notes and click **Install Update**. Plupo downloads and verifies the update, then guides you through installation and restart.
+Find your installed version in **Preferences → General → Updates**. Choose **Daily** (the default), **Weekly**, **Only at launch**, or **Manually**. Daily and weekly schedules also check each time Plupo starts. If you previously turned off launch checks, Plupo keeps checks manual.
 
-To check only on demand, turn off **Check for updates on launch** in **Preferences → General**. If your version does not offer in-app installation, install the latest DMG first.
+Choose **Check for Updates…** at any time.
 
 **Do I need to clear quarantine again?** Usually, no. After the first successful launch, you can normally update from within Plupo without repeating the approval steps. If you replace Plupo manually from a new DMG, macOS may ask for [first-launch approval](#if-macos-blocks-first-launch) again.
 
@@ -140,7 +140,7 @@ If Plupo cannot read the snapshot, it pauses saving to protect the existing data
 
 **Other local data.** The system clipboard is separate from the shelf snapshot. **Restore Last Removed** keeps the last removed batch in memory. Temporary files in inactive sessions are eligible for cleanup after 24 hours, so a recipient can read a file after a drag ends or Plupo quits. Locking a temporary card keeps it on the current shelf. **Save As…** or **Keep Between Launches** makes a lasting copy. Files explicitly kept in Plupo stay in **Managed Files** even if you delete their cards or the shelf snapshot. Use **Show in Finder** to locate and delete those copies. Recent destination folders are stored as separate local bookmarks. Opening or sharing an item passes it to the selected app or service.
 
-**Network requests.** Plupo has no analytics. Update checks go to GitHub Pages and include standard connection information such as your IP address. They contain no shelf contents or file paths. Disable checks at launch in Preferences.
+**Network requests.** Plupo has no analytics. Update checks go to GitHub Pages and include standard connection information such as your IP address. They contain no shelf contents or file paths. Choose **Manually** in Preferences to disable automatic checks.
 
 ## Build from source
 

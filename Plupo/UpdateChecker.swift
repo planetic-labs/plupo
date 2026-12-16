@@ -6,13 +6,36 @@ import Sparkle
 
 @MainActor
 final class UpdateChecker: ObservableObject {
-    enum Request { case launch, manual }
+    enum Schedule: String {
+        case launch, daily, weekly, manual
+
+        var interval: TimeInterval? {
+            switch self {
+            case .daily: 86_400
+            case .weekly: 604_800
+            case .launch, .manual: nil
+            }
+        }
+    }
+
+    enum Request: Equatable {
+        case schedule(TimeInterval?)
+        case launch, manual
+    }
 
     #if PLUPO_STANDALONE_TESTS
     static let shared = UpdateChecker { _ in }
     #else
     static let shared = UpdateChecker { request in
         switch request {
+        case .schedule(let interval):
+            let updater = controller.updater
+            if let interval, updater.updateCheckInterval != interval {
+                updater.updateCheckInterval = interval
+            }
+            if updater.automaticallyChecksForUpdates != (interval != nil) {
+                updater.automaticallyChecksForUpdates = interval != nil
+            }
         case .launch: controller.updater.checkForUpdatesInBackground()
         case .manual: controller.checkForUpdates(nil)
         }
@@ -40,7 +63,7 @@ final class UpdateChecker: ObservableObject {
 
     private static let delegate = Delegate()
 
-    // Start Sparkle only on the first permitted check. Its periodic scheduler is off.
+    // Configure the native scheduler before its first run-loop cycle.
     private static let controller = SPUStandardUpdaterController(
         startingUpdater: true, updaterDelegate: delegate, userDriverDelegate: delegate
     )
@@ -59,8 +82,13 @@ final class UpdateChecker: ObservableObject {
         didSet { defaults.set(previewEnabled, forKey: Self.previewKey) }
     }
     private var didStart = false
-    @Published var automaticallyChecks: Bool {
-        didSet { defaults.set(automaticallyChecks, forKey: Self.launchKey) }
+    private static let scheduleKey = "updateCheckSchedule"
+    @Published var schedule: Schedule {
+        didSet {
+            guard schedule != oldValue else { return }
+            defaults.set(schedule.rawValue, forKey: Self.scheduleKey)
+            if didStart { perform(.schedule(schedule.interval)) }
+        }
     }
 
     init(defaults: UserDefaults = .standard, perform: @escaping (Request) -> Void) {
@@ -70,13 +98,16 @@ final class UpdateChecker: ObservableObject {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
         installedVersion = version.map { Self.displayVersion($0, build: build) }
         previewEnabled = defaults.object(forKey: Self.previewKey) as? Bool ?? build.contains("b")
-        automaticallyChecks = defaults.object(forKey: Self.launchKey) as? Bool ?? true
+        let previouslyDisabled = defaults.object(forKey: Self.launchKey) as? Bool == false
+        schedule = defaults.string(forKey: Self.scheduleKey).flatMap(Schedule.init(rawValue:))
+            ?? (previouslyDisabled ? .manual : .daily)
     }
 
     func start() {
         guard !didStart else { return }
         didStart = true
-        if automaticallyChecks { perform(.launch) }
+        perform(.schedule(schedule.interval))
+        if schedule != .manual { perform(.launch) }
     }
 
     func check() { perform(.manual) }

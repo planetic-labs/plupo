@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- **Choose when to check for updates.** Daily and weekly checks also run at launch. Choose **Only at launch** or **Manually** for fewer checks. Previously disabled checks stay off.
+
 ## 0.2.0
 
 ### Added

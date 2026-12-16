@@ -2692,12 +2692,22 @@
         }
       }
     },
-    "settings.updates.checkOnLaunch" : {
+    "settings.updates.daily" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Check for updates on launch"
+            "value" : "Daily"
+          }
+        }
+      }
+    },
+    "settings.updates.frequency" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check for updates"
           }
         }
       }
@@ -2707,7 +2717,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Plupo checks for updates automatically at launch. You choose when to install them."
+            "value" : "Plupo also checks for updates each time it starts."
           }
         }
       }
@@ -2719,6 +2729,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Installed version: %@"
+          }
+        }
+      }
+    },
+    "settings.updates.launch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only at launch"
+          }
+        }
+      }
+    },
+    "settings.updates.manual" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manually"
           }
         }
       }
@@ -2749,6 +2779,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Updates"
+          }
+        }
+      }
+    },
+    "settings.updates.weekly" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weekly"
           }
         }
       }
