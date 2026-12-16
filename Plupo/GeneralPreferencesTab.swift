@@ -33,6 +33,7 @@ struct GeneralPreferencesTab: View {
             .padding(.vertical, 8)
             .padding(.horizontal, 4)
         }
+        IntegrationSettings()
         GroupBox(label: Text("settings.updates.title").font(.system(size: 11, weight: .bold))) {
             VStack(alignment: .leading, spacing: 10) {
                 Picker("settings.updates.frequency", selection: $updates.schedule) {
@@ -131,5 +132,119 @@ private struct ShelfPrivacySettings: View {
         } catch {
             self.error = error.localizedDescription
         }
+    }
+}
+
+private struct IntegrationSettings: View {
+    var body: some View {
+        GroupBox(label: Text("settings.integrations.title").font(.system(size: 11, weight: .bold))) {
+            VStack(alignment: .leading, spacing: 10) {
+                Button("integrations.finder.install") { installQuickAction(named: "Add to Plupo") }
+                    .help("integrations.finder.help")
+                Button("integrations.mail.install") { installQuickAction(named: "Add Mail Attachments to Plupo") }
+                    .help("integrations.mail.help")
+                Button("integrations.alfred.install", action: installAlfredWorkflow)
+                    .help("integrations.alfred.help")
+                Button("integrations.pdf.install", action: installPDFService)
+                    .help("integrations.pdf.help")
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(8)
+        }
+    }
+
+    private func installQuickAction(named name: String) {
+        let workspace = NSWorkspace.shared
+        // The system installer can be present without a Launch Services registration.
+        let systemInstaller = FileManager.default.urls(for: .coreServiceDirectory, in: .systemDomainMask).first?
+            .appendingPathComponent("Automator Installer.app", isDirectory: true)
+        let installer = workspace.urlForApplication(withBundleIdentifier: "com.apple.AutomatorInstaller")
+            ?? systemInstaller.flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0 : nil }
+        guard let workflow = Bundle.main.url(forResource: name, withExtension: "workflow"), let installer else {
+            showQuickActionInstallError(details: String(localized: "integrations.quickAction.error", defaultValue: "The installer could not open “\(name)”."))
+            return
+        }
+        workspace.open([workflow], withApplicationAt: installer, configuration: .init()) { _, error in
+            guard let error else { return }
+            Task { @MainActor in
+                self.showQuickActionInstallError(details: error.localizedDescription)
+            }
+        }
+    }
+
+    private func showQuickActionInstallError(details: String) {
+        showIntegrationMessage(String(localized: "integrations.quickAction.installError", defaultValue: "Could not open the Quick Action installer"), details: details)
+    }
+
+    private func installAlfredWorkflow() {
+        guard let alfred = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.runningwithcrayons.Alfred") else {
+            showIntegrationMessage(
+                String(localized: "integrations.alfred.required", defaultValue: "Alfred Is Required"),
+                details: String(localized: "integrations.alfred.requirements", defaultValue: "Install Alfred with Powerpack, then choose Install Alfred Workflow again.")
+            )
+            return
+        }
+        guard let workflow = Bundle.main.url(forResource: "Add-to-Plupo", withExtension: "alfredworkflow") else {
+            showAlfredWorkflowOpenError()
+            return
+        }
+        NSWorkspace.shared.open([workflow], withApplicationAt: alfred, configuration: .init()) { _, error in
+            guard error != nil else { return }
+            Task { @MainActor in self.showAlfredWorkflowOpenError() }
+        }
+    }
+
+    private func showAlfredWorkflowOpenError() {
+        showIntegrationMessage(
+            String(localized: "integrations.alfred.openError", defaultValue: "Could Not Open the Alfred Workflow"),
+            details: String(localized: "integrations.alfred.retry", defaultValue: "Open Alfred and try installing the workflow again.")
+        )
+    }
+
+    private func installPDFService() {
+        let title = String(localized: "integrations.pdf.setup", defaultValue: "Set Up PDF Import")
+        let instructions = String(localized: "integrations.pdf.successHelp", defaultValue: "In the system Print dialog, choose PDF → Add PDF to Plupo to put the document on your shelf.")
+        let fallback = String(localized: "integrations.pdf.alternative", defaultValue: "You can also open Print → PDF → Edit Menu…, click +, and select Plupo in Applications.")
+        guard let home = FileManager.default.homeDirectory(forUser: NSUserName()) else {
+            showIntegrationMessage(title, details: fallback)
+            return
+        }
+        let library = home.appendingPathComponent("Library", isDirectory: true)
+        let services = library.appendingPathComponent("PDF Services", isDirectory: true)
+
+        let picker = NSOpenPanel()
+        picker.title = title
+        picker.message = instructions + "\n\n" + String(localized: "integrations.pdf.folderHelp", defaultValue: "Select the PDF Services folder. If it’s missing, create it inside Library using New Folder.")
+        picker.prompt = String(localized: "integrations.pdf.confirm", defaultValue: "Add to PDF Menu")
+        picker.canChooseFiles = false
+        picker.canChooseDirectories = true
+        picker.canCreateDirectories = true
+        picker.directoryURL = FileManager.default.fileExists(atPath: services.path) ? services : library
+        guard picker.runModal() == .OK, let folder = picker.url else { return }
+        guard folder.resolvingSymlinksInPath().path == services.resolvingSymlinksInPath().path else {
+            showIntegrationMessage(String(localized: "integrations.pdf.chooseFolder", defaultValue: "Select the PDF Services Folder"), details: fallback)
+            return
+        }
+
+        let scoped = folder.startAccessingSecurityScopedResource()
+        defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
+        let destination = folder.appendingPathComponent("Add PDF to Plupo")
+        let app = Bundle.main.bundleURL.resolvingSymlinksInPath()
+        let files = FileManager.default
+        do {
+            if destination.resolvingSymlinksInPath().path != app.path {
+                try files.createSymbolicLink(at: destination, withDestinationURL: app)
+            }
+            showIntegrationMessage(String(localized: "integrations.pdf.success", defaultValue: "Plupo Added to the PDF Menu"), details: instructions)
+        } catch {
+            showIntegrationMessage(String(localized: "integrations.pdf.installError", defaultValue: "Could Not Add Plupo to the PDF Menu"), details: fallback)
+        }
+    }
+
+    private func showIntegrationMessage(_ title: String, details: String) {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = details
+        alert.runModal()
     }
 }

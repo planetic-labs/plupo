@@ -15,6 +15,11 @@ struct PreferencesView: View {
         VStack(spacing: 0) {
             TabView {
                 PreferencesPage {
+                    GeneralPreferencesTab(prefs: prefs, updates: .shared, persistence: persistence)
+                }
+                .tabItem { Label("settings.tab.general", systemImage: "gearshape") }
+
+                PreferencesPage {
                     ShelfPreferencesTab(prefs: prefs, shelfShortcut: .shared)
                 }
                 .tabItem { Label("settings.tab.shelf", systemImage: "rectangle.righthalf.inset.filled") }
@@ -29,10 +34,6 @@ struct PreferencesView: View {
                 }
                 .tabItem { Label("settings.tab.shortcuts", systemImage: "keyboard") }
 
-                PreferencesPage {
-                    GeneralPreferencesTab(prefs: prefs, updates: .shared, persistence: persistence)
-                }
-                .tabItem { Label("settings.tab.general", systemImage: "gearshape") }
             }
             .padding(.horizontal, 12)
             .padding(.top, 12)

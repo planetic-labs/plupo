@@ -32,7 +32,7 @@ See the [latest stable release](https://github.com/planetic-labs/plupo/releases/
 - Drag files, folders, links, plain text, or images from apps that provide a supported format. Drop onto the shelf, the Plupo menu bar icon, or the area below the camera notch on supported MacBooks.
 - Use **Add from Clipboard** in the menu bar or a configured global shortcut.
 - In Finder, select files or folders and use **Share → Add to Plupo**. If the action is hidden, enable it under **More…** in the Share menu.
-- For **Quick Actions → Add to Plupo**, install the action once from **Install Finder Quick Action…** in the Plupo menu bar.
+- For **Quick Actions → Add to Plupo**, choose **Install Finder Quick Action…** once in **Preferences → General → Integrations**.
 - From Terminal, send files or folders to the shelf with `open -a Plupo -- "./report.pdf" "./Exports"`.
 
 ### Organize and reuse shelf items
@@ -115,10 +115,10 @@ These integrations are optional. Install Plupo in Applications and launch it onc
 
 | Source | Setup and use |
 | --- | --- |
-| Alfred | Choose **Install Alfred Workflow…** from the Plupo menu bar and confirm the import in Alfred with Powerpack. Select one or more files or folders in Alfred and choose **Add to Plupo** from Universal Actions. If you installed Plupo outside Applications, change the destination application in the workflow. |
+| Alfred | Choose **Install Alfred Workflow…** in **Preferences → General → Integrations** and confirm the import in Alfred with Powerpack. Select one or more files or folders in Alfred and choose **Add to Plupo** from Universal Actions. If you installed Plupo outside Applications, change the destination application in the workflow. |
 | Raycast | Add the [Raycast scripts directory](integrations/raycast) under **Raycast Settings → Extensions → Script Commands → Add Directories**. Run **Add Finder Selection to Plupo** after selecting files in Finder. Allow Finder automation if macOS asks. For **Add Clipboard to Plupo**, create a shortcut named **Plupo Clipboard Import** containing Plupo’s **Add Clipboard to Plupo** action. |
-| Mail | Choose **Install Mail Attachments Quick Action…** from the Plupo menu bar and confirm installation. In Mail, select one or more messages and choose **Mail → Services → Add Mail Attachments to Plupo**. Automator saves the attachments to Downloads and passes those files to Plupo. |
-| Print | Choose **Add Plupo to the PDF Menu…** from the Plupo menu bar and confirm the **PDF Services** folder. If it is missing, create it inside **Library** when prompted. Reopen the Print dialog and choose **PDF → Add PDF to Plupo**. Use **Save As…** or drag the resulting temporary PDF to a folder to keep a permanent copy. To remove the menu entry, delete the link in `~/Library/PDF Services`. |
+| Mail | Choose **Install Mail Attachments Quick Action…** in **Preferences → General → Integrations** and confirm installation. In Mail, select one or more messages and choose **Mail → Services → Add Mail Attachments to Plupo**. Automator saves the attachments to Downloads and passes those files to Plupo. |
+| Print | Choose **Add Plupo to the PDF Menu…** in **Preferences → General → Integrations** and confirm the **PDF Services** folder. If it is missing, create it inside **Library** when prompted. Reopen the Print dialog and choose **PDF → Add PDF to Plupo**. Use **Save As…** or drag the resulting temporary PDF to a folder to keep a permanent copy. To remove the menu entry, delete the link in `~/Library/PDF Services`. |
 
 ### Run user actions
 

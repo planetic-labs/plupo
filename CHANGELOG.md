@@ -7,6 +7,10 @@
 - **Choose when to check for updates.** Daily and weekly checks also run at launch. Choose **Only at launch** or **Manually** for fewer checks. Previously disabled checks stay off.
 - **Install future updates automatically.** Opt in from the update window or choose **Remind Me Later** when scheduled checks are enabled.
 
+### Changed
+
+- **General** opens first in Preferences. Set up Finder, Mail, Alfred, and the Print dialog’s PDF menu under **General → Integrations**.
+
 ## 0.2.0
 
 ### Added

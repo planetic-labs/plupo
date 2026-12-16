@@ -129,17 +129,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         menu.addItem(NSMenuItem(title: String(localized: "shelf.restore", defaultValue: "Restore Last Removed"), action: #selector(restoreLastRemoved), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: String(localized: "persistence.remember", defaultValue: "Remember Shelf Between Launches"), action: #selector(toggleSavedShelf), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: String(localized: "persistence.recovery.action", defaultValue: "Saved Shelf Recovery…"), action: #selector(showSavedShelfRecovery), keyEquivalent: ""))
-        menu.addItem(NSMenuItem(title: String(localized: "integrations.finder.install", defaultValue: "Install Finder Quick Action…"), action: #selector(installFinderQuickAction), keyEquivalent: ""))
-        menu.addItem(NSMenuItem(title: String(localized: "integrations.mail.install", defaultValue: "Install Mail Attachments Quick Action…"),
-                                action: #selector(installMailAttachmentsQuickAction), keyEquivalent: ""))
-        let alfredWorkflow = NSMenuItem(title: String(localized: "integrations.alfred.install", defaultValue: "Install Alfred Workflow…"),
-                                        action: #selector(installAlfredWorkflow), keyEquivalent: "")
-        alfredWorkflow.toolTip = String(localized: "integrations.alfred.help", defaultValue: "Send selected files and folders from Alfred to the Plupo shelf.")
-        menu.addItem(alfredWorkflow)
-        let pdfService = NSMenuItem(title: String(localized: "integrations.pdf.install", defaultValue: "Add Plupo to the PDF Menu…"),
-                                    action: #selector(installPDFService), keyEquivalent: "")
-        pdfService.toolTip = String(localized: "integrations.pdf.help", defaultValue: "Send documents to the Plupo shelf from the PDF menu in the system Print dialog.")
-        menu.addItem(pdfService)
         menu.addItem(NSMenuItem.separator())
         menu.addItem(NSMenuItem(title: String(localized: "updates.check", defaultValue: "Check for Updates…"), action: #selector(checkForUpdates), keyEquivalent: ""))
         addShortcutItem(.preferences)
@@ -261,109 +250,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     @objc func restoreLastRemoved() {
         WindowManager.shared.restoreLastRemoved()
-    }
-
-    @objc func installFinderQuickAction() {
-        installQuickAction(named: "Add to Plupo")
-    }
-
-    @objc func installMailAttachmentsQuickAction() {
-        installQuickAction(named: "Add Mail Attachments to Plupo")
-    }
-
-    private func installQuickAction(named name: String) {
-        let workspace = NSWorkspace.shared
-        // The system installer can be present without a Launch Services registration.
-        let systemInstaller = FileManager.default.urls(for: .coreServiceDirectory, in: .systemDomainMask).first?
-            .appendingPathComponent("Automator Installer.app", isDirectory: true)
-        let installer = workspace.urlForApplication(withBundleIdentifier: "com.apple.AutomatorInstaller")
-            ?? systemInstaller.flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0 : nil }
-        guard let workflow = Bundle.main.url(forResource: name, withExtension: "workflow"), let installer else {
-            showQuickActionInstallError(details: String(localized: "integrations.quickAction.error", defaultValue: "The installer could not open “\(name)”."))
-            return
-        }
-        workspace.open([workflow], withApplicationAt: installer, configuration: .init()) { _, error in
-            guard let error else { return }
-            Task { @MainActor in
-                self.showQuickActionInstallError(details: error.localizedDescription)
-            }
-        }
-    }
-
-    private func showQuickActionInstallError(details: String) {
-        showIntegrationMessage(String(localized: "integrations.quickAction.installError", defaultValue: "Could not open the Quick Action installer"), details: details)
-    }
-
-    @objc func installAlfredWorkflow() {
-        guard let alfred = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.runningwithcrayons.Alfred") else {
-            showIntegrationMessage(
-                String(localized: "integrations.alfred.required", defaultValue: "Alfred Is Required"),
-                details: String(localized: "integrations.alfred.requirements", defaultValue: "Install Alfred with Powerpack, then choose Install Alfred Workflow again.")
-            )
-            return
-        }
-        guard let workflow = Bundle.main.url(forResource: "Add-to-Plupo", withExtension: "alfredworkflow") else {
-            showAlfredWorkflowOpenError()
-            return
-        }
-        NSWorkspace.shared.open([workflow], withApplicationAt: alfred, configuration: .init()) { _, error in
-            guard error != nil else { return }
-            Task { @MainActor in self.showAlfredWorkflowOpenError() }
-        }
-    }
-
-    private func showAlfredWorkflowOpenError() {
-        showIntegrationMessage(
-            String(localized: "integrations.alfred.openError", defaultValue: "Could Not Open the Alfred Workflow"),
-            details: String(localized: "integrations.alfred.retry", defaultValue: "Open Alfred and try installing the workflow again.")
-        )
-    }
-
-    @objc func installPDFService() {
-        let title = String(localized: "integrations.pdf.setup", defaultValue: "Set Up PDF Import")
-        let instructions = String(localized: "integrations.pdf.successHelp", defaultValue: "In the system Print dialog, choose PDF → Add PDF to Plupo to put the document on your shelf.")
-        let fallback = String(localized: "integrations.pdf.alternative", defaultValue: "You can also open Print → PDF → Edit Menu…, click +, and select Plupo in Applications.")
-        guard let home = FileManager.default.homeDirectory(forUser: NSUserName()) else {
-            showIntegrationMessage(title, details: fallback)
-            return
-        }
-        let library = home.appendingPathComponent("Library", isDirectory: true)
-        let services = library.appendingPathComponent("PDF Services", isDirectory: true)
-
-        let picker = NSOpenPanel()
-        picker.title = title
-        picker.message = instructions + "\n\n" + String(localized: "integrations.pdf.folderHelp", defaultValue: "Select the PDF Services folder. If it’s missing, create it inside Library using New Folder.")
-        picker.prompt = String(localized: "integrations.pdf.confirm", defaultValue: "Add to PDF Menu")
-        picker.canChooseFiles = false
-        picker.canChooseDirectories = true
-        picker.canCreateDirectories = true
-        picker.directoryURL = FileManager.default.fileExists(atPath: services.path) ? services : library
-        guard picker.runModal() == .OK, let folder = picker.url else { return }
-        guard folder.resolvingSymlinksInPath().path == services.resolvingSymlinksInPath().path else {
-            showIntegrationMessage(String(localized: "integrations.pdf.chooseFolder", defaultValue: "Select the PDF Services Folder"), details: fallback)
-            return
-        }
-
-        let scoped = folder.startAccessingSecurityScopedResource()
-        defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
-        let destination = folder.appendingPathComponent("Add PDF to Plupo")
-        let app = Bundle.main.bundleURL.resolvingSymlinksInPath()
-        let files = FileManager.default
-        do {
-            if destination.resolvingSymlinksInPath().path != app.path {
-                try files.createSymbolicLink(at: destination, withDestinationURL: app)
-            }
-            showIntegrationMessage(String(localized: "integrations.pdf.success", defaultValue: "Plupo Added to the PDF Menu"), details: instructions)
-        } catch {
-            showIntegrationMessage(String(localized: "integrations.pdf.installError", defaultValue: "Could Not Add Plupo to the PDF Menu"), details: fallback)
-        }
-    }
-
-    private func showIntegrationMessage(_ title: String, details: String) {
-        let alert = NSAlert()
-        alert.messageText = title
-        alert.informativeText = details
-        alert.runModal()
     }
 
     @objc func showPreferences() {

@@ -1,6 +1,36 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "settings.integrations.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Integrations"
+          }
+        }
+      }
+    },
+    "integrations.mail.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save attachments from selected Mail messages to Downloads and add them to the shelf."
+          }
+        }
+      }
+    },
+    "integrations.finder.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send selected files and folders from Finder to the shelf."
+          }
+        }
+      }
+    },
     "actions.folder.instructions" : {
       "localizations" : {
         "en" : {
