@@ -101,7 +101,7 @@ This only clears the quarantine flag for that copy of Plupo. Verify the download
 
 Find your installed version in **Preferences → General → Updates**. Choose **Daily** (the default), **Weekly**, **Only at launch**, or **Manually**. Daily and weekly schedules also check each time Plupo starts. If you previously turned off launch checks, Plupo keeps checks manual.
 
-Choose **Check for Updates…** at any time.
+Choose **Check for Updates…** at any time. When an update is available, you can install it or opt in to automatic downloads and installation of future updates. Turn automatic installation off in **Preferences → General → Updates**. With daily or weekly checks, choose **Remind Me Later** to defer a regular update. If an update is ready to install, you may see **Install on Quit** instead.
 
 **Do I need to clear quarantine again?** Usually, no. After the first successful launch, you can normally update from within Plupo without repeating the approval steps. If you replace Plupo manually from a new DMG, macOS may ask for [first-launch approval](#if-macos-blocks-first-launch) again.
 

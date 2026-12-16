@@ -4,6 +4,8 @@ import ServiceManagement
 struct GeneralPreferencesTab: View {
     @ObservedObject var prefs: PreferencesStore
     @ObservedObject var updates: UpdateChecker
+    // Share the native update dialog's preference so users can revoke it here.
+    @AppStorage("SUAutomaticallyUpdate") private var automaticInstall = false
     let persistence: ShelfPersistence?
 
     var body: some View {
@@ -42,6 +44,9 @@ struct GeneralPreferencesTab: View {
                 if updates.schedule.interval != nil {
                     Text("settings.updates.help")
                         .font(.caption).foregroundStyle(.secondary)
+                }
+                if automaticInstall {
+                    Toggle("settings.updates.install", isOn: $automaticInstall)
                 }
                 Toggle("settings.updates.preview", isOn: $updates.previewEnabled)
                 Text("settings.updates.previewHelp")

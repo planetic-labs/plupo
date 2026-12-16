@@ -2722,6 +2722,16 @@
         }
       }
     },
+    "settings.updates.install" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatically download and install updates"
+          }
+        }
+      }
+    },
     "settings.updates.installedVersion" : {
       "comment" : "Version of the running app, for example 0.2.0b2.",
       "localizations" : {

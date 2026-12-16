@@ -5,6 +5,7 @@
 ### Added
 
 - **Choose when to check for updates.** Daily and weekly checks also run at launch. Choose **Only at launch** or **Manually** for fewer checks. Previously disabled checks stay off.
+- **Install future updates automatically.** Opt in from the update window or choose **Remind Me Later** when scheduled checks are enabled.
 
 ## 0.2.0
 

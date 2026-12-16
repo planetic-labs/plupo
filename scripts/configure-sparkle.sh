@@ -32,7 +32,7 @@ bundle_id = info["CFBundleIdentifier"]
 # Sparkle compares build versions. Plupo's public version is already monotonic.
 info.update(SUFeedURL=feed,
             SUPublicEDKey=public_key, SUEnableInstallerLauncherService=True,
-            SUEnableAutomaticChecks=False, SUAllowsAutomaticUpdates=False,
+            SUEnableAutomaticChecks=False, SUAllowsAutomaticUpdates=True,
             SUAllowsPackageUpdates=False, SUVerifyUpdateBeforeExtraction=True)
 if urlparse(feed).scheme == "http":
     info["NSAppTransportSecurity"] = {"NSAllowsLocalNetworking": True}
