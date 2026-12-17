@@ -28,6 +28,7 @@ class WindowManager: NSObject {
     private var shelfMoveOffset: NSPoint?
     private let pointerShelfSize: CGFloat = 84
     private var pointerShelfPanel: NSPanel?
+    private var actionPanel: NSPanel?
     private var needsUpdate = false
     private var visibility = ShelfVisibilityState()
     private var subscriptions = Set<AnyCancellable>()
@@ -207,6 +208,38 @@ class WindowManager: NSObject {
         disarmDragEdge()
         cancelAutoHide()
         panel.orderFrontRegardless()
+        if prefs.showQuickActions {
+            let strip = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+            strip.level = panel.level
+            strip.collectionBehavior = panel.collectionBehavior
+            strip.isOpaque = false
+            strip.backgroundColor = .clear
+            strip.hasShadow = true
+            actionPanel = strip
+            displayActions(anchor: frame, screen: visible, expanded: false)
+            strip.orderFrontRegardless()
+        }
+    }
+
+    private func displayActions(anchor: CGRect, screen: CGRect, expanded: Bool) {
+        guard let strip = actionPanel else { return }
+        let actions = expanded ? QuickAction.available() : []
+        let (frame, above) = QuickActionPanel.frame(anchor: anchor, screen: screen, count: actions.count)
+        let offered = expanded ? NSPasteboard(name: .drag).pasteboardItems?.map { $0.types } ?? [] : []
+        let view = QuickActionPanel(actions: actions, offeredTypes: offered, above: above, expanded: expanded, expand: { [weak self, weak strip] in
+            guard let self, self.actionPanel === strip else { return }
+            self.displayActions(anchor: anchor, screen: screen, expanded: true)
+        }, drop: { [weak self] action, providers in
+            guard let self else { return false }
+            let accepted = self.shelfViewModel.handleDroppedProviders(providers) { try await action.run($0) }
+            if accepted { self.dismissPointerShelf() }
+            else if self.shelfViewModel.dropError != nil { self.showShelfWindow() }
+            return accepted
+        })
+        let host = NSHostingView(rootView: view)
+        host.sizingOptions = []
+        strip.contentView = host
+        strip.setFrame(frame, display: true)
     }
 
     func dragDidEnd(source: ShelfVisibilityState.DragSource = .monitor) {
@@ -320,6 +353,8 @@ class WindowManager: NSObject {
     }
 
     private func dismissPointerShelf() {
+        actionPanel?.orderOut(nil)
+        actionPanel = nil
         pointerShelfPanel?.orderOut(nil)
         pointerShelfPanel = nil
         visibility.pointerPresentation = .hidden

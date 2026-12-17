@@ -1,6 +1,36 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "quick.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quick Actions"
+          }
+        }
+      }
+    },
+    "quick.show" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Quick Actions"
+          }
+        }
+      }
+    },
+    "quick.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold a dragged item over the lightning bolt, then drop it on an action. You can also right-click shelf items and choose Quick Actions."
+          }
+        }
+      }
+    },
     "profiles.add" : {
       "localizations" : {
         "en" : {

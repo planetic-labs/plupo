@@ -71,6 +71,31 @@ struct WindowRegressionTests {
         try await settle()
         expect(panel.alphaValue == 0, "An empty shelf should hide when the final drag ends")
 
+        expect(!preferences.showQuickActions, "Quick Actions must be opt-in")
+        preferences.showQuickActions = true
+        expect(PreferencesStore(defaults: defaults).showQuickActions, "Remember the Quick Actions preference")
+        let screen = CGRect(x: -800, y: 0, width: 800, height: 600)
+        for y in [0, 300, 516] {
+            let square = CGRect(x: -84, y: y, width: 84, height: 84)
+            for count in [0, 3, 21] {
+                let (frame, above) = QuickActionPanel.frame(anchor: square, screen: screen, count: count)
+                expect(screen.contains(frame) && !square.intersects(frame) && above == (y == 0),
+                       "Keep actions on-screen without moving the original target")
+            }
+        }
+        let direct = ShelfViewModel()
+        let input = NSItemProvider(object: "input" as NSString)
+        expect(direct.handleDroppedProviders([input]) { items in
+            expect(QuickAction.zip.accepts(items) && !QuickAction.pdf.accepts(items), "Check selection compatibility")
+            return [ShelfItem(content: .text("result"))]
+        }, "Accept a direct action drop")
+        try await waitForWindow { !direct.isLoadingDrop }
+        expect(direct.items.map(\.title) == ["result"], "Only the action output reaches the shelf")
+        expect(direct.handleDroppedProviders([input], originalCount: 2) { _ in fatalError("Never run a partial batch") },
+               "Start a partial action import")
+        try await waitForWindow { !direct.isLoadingDrop }
+        expect(direct.dropError != nil && direct.items.count == 1, "Report incomplete inputs without running actions")
+        preferences.showQuickActions = false
         let model = ShelfViewModel()
         let item = ShelfItem(content: .text("menu test"))
         // The native context menu uses one toggle action for both labels.
@@ -133,7 +158,14 @@ struct WindowRegressionTests {
         expect(manager.shelfViewModel.items.count == 2, "Both drops must reach the shelf")
         let sideFrame = panel.frame
         manager.dragDidBegin(source: .monitor)
+        preferences.showQuickActions = true
         manager.showDropShelfNearPointer()
+        let strip = NSApp.windows.compactMap { $0 as? NSPanel }.first {
+            $0.isVisible && $0.frame.size == NSSize(width: 84, height: 30)
+        }
+        expect(strip != nil, "Show a separate action strip when enabled")
+        expect(!QuickAction.pdf.mightAccept([.string]) && QuickAction.zip.mightAccept([.string]),
+               "Dim unsupported actions before importing")
         let nextSquare = NSApp.windows.compactMap { $0 as? NSPanel }.first {
             $0 !== panel && $0.isVisible && $0.frame.size == NSSize(width: 84, height: 84)
         }
@@ -141,6 +173,7 @@ struct WindowRegressionTests {
                "The cursor target must leave a populated side shelf visible at its original position")
         manager.dragDidEnd(source: .monitor)
         try await settle()
+        expect(strip?.isVisible == false, "Close the quick action strip with the square")
         expect(nextSquare?.isVisible == false && panel.isVisible && panel.alphaValue == 1,
                "Ending the drag must dismiss the cursor target while keeping the populated side shelf visible")
         manager.shelfViewModel.clearAll()

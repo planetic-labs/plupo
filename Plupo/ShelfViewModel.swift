@@ -625,7 +625,8 @@ class ShelfViewModel: ObservableObject {
     }
 
     @discardableResult
-    func handleDroppedProviders(_ providers: [NSItemProvider], originalCount: Int? = nil) -> Bool {
+    func handleDroppedProviders(_ providers: [NSItemProvider], originalCount: Int? = nil,
+                                action: (([ShelfItem]) async throws -> [ShelfItem])? = nil) -> Bool {
         let candidates = providers.prefix(PlupoTemporaryFiles.maximumImportItems)
             .compactMap { provider -> (provider: NSItemProvider, types: [UTType])? in
                 let types = ShelfImportPolicy.providerTypes(provider)
@@ -672,7 +673,16 @@ class ShelfViewModel: ObservableObject {
                 }
             }
             let imported = results.keys.sorted().compactMap { results[$0].map { ShelfItem(content: $0) } }
-            self.append(imported, grouping: .filesOnly)
+            if let action {
+                if imported.count == offered {
+                    do {
+                        let output = try await action(imported)
+                        if !output.isEmpty { self.append(output, grouping: .filesOnly) }
+                    } catch { dropError = error.localizedDescription }
+                }
+            } else {
+                self.append(imported, grouping: .filesOnly)
+            }
             pendingDrops -= 1
             if results.count < offered {
                 dropError = String(localized: "import.items.partialFailure", defaultValue: "Items that could not be imported: \(offered - results.count) of \(offered). Check the format, size, and loading time.")

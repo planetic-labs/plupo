@@ -119,6 +119,7 @@ class PreferencesStore: ObservableObject {
         static let showNearScreenEdge = "showNearScreenEdge"
         static let showOnDragStart = "showOnDragStart"
         static let showOnShake = "showOnShake"
+        static let showQuickActions = "showQuickActions"
         static let showPointerOnDragStart = "showPointerOnDragStart"
         static let showPointerOnShake = "showPointerOnShake"
         static let showSideShelfOnShake = "showSideShelfOnShake"
@@ -160,6 +161,9 @@ class PreferencesStore: ObservableObject {
         didSet { defaults.set(excludedDragApps, forKey: Key.excludedDragApps) }
     }
 
+    @Published var showQuickActions: Bool {
+        didSet { defaults.set(showQuickActions, forKey: Key.showQuickActions) }
+    }
     @Published var showPointerOnDragStart: Bool {
         didSet { defaults.set(showPointerOnDragStart, forKey: Key.showPointerOnDragStart) }
     }
@@ -229,6 +233,7 @@ class PreferencesStore: ObservableObject {
         self.copyNewScreenshots = defaults.bool(forKey: Key.copyNewScreenshots)
         self.shelfSortOrder = defaults.string(forKey: Key.shelfSortOrder)
             .flatMap(ShelfSortOrder.init(rawValue:)) ?? .oldestFirst
+        self.showQuickActions = defaults.bool(forKey: Key.showQuickActions)
         self.showPointerOnDragStart = defaults.bool(forKey: Key.showPointerOnDragStart)
         self.pointerShelfOffsetX = defaults.integer(forKey: Key.pointerShelfOffsetX)
         self.pointerShelfOffsetY = defaults.object(forKey: Key.pointerShelfOffsetY) as? Int

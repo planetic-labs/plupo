@@ -108,6 +108,10 @@ struct ShelfPreferencesTab: View {
                 Toggle("settings.shelf.shake", isOn: $prefs.showNearPointerOnShake)
                     .disabled(prefs.showBehavior != .dragStarts)
                 Toggle("settings.shelf.holdFn", isOn: $shelfShortcut.showPointerShelfWhileHoldingFn)
+                Toggle("quick.show", isOn: $prefs.showQuickActions)
+                if prefs.showQuickActions {
+                    Text("quick.help").font(.caption).foregroundStyle(.secondary)
+                }
                 if (prefs.showOnDragStart && prefs.showPointerOnDragStart)
                     || (prefs.showOnShake && prefs.showNearPointerOnShake)
                     || (shelfShortcut.showShelfWhileHoldingFn && shelfShortcut.showPointerShelfWhileHoldingFn) {

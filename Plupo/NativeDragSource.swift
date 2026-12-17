@@ -494,14 +494,22 @@ struct NativeDragSource: NSViewRepresentable {
         private func appendUserActions(to menu: NSMenu) {
             let selection = contextItems
             guard !selection.isEmpty else { return }
-            let submenu = NSMenu(title: String(localized: "actions.run.title", defaultValue: "Extensions"))
-            for action in ShelfExtension.catalog() where action.matches(selection) {
-                let entry = actionItem(action.name, #selector(runUserAction(_:)))
-                entry.toolTip = action.detail
-                entry.image = NSImage(systemSymbolName: action.settings.symbol, accessibilityDescription: nil)
-                entry.representedObject = action.id
-                let destination = action.settings.pinnedToMenu ? menu : submenu
-                destination.addItem(entry)
+            let quick = PreferencesStore.shared.showQuickActions
+            let title = quick ? String(localized: "quick.title", defaultValue: "Quick Actions")
+                              : String(localized: "actions.run.title", defaultValue: "Extensions")
+            let submenu = NSMenu(title: title)
+            for action in QuickAction.available() where action.accepts(selection) {
+                func add(to target: NSMenu) {
+                    let entry = actionItem(action.title, #selector(runUserAction(_:)))
+                    entry.image = NSImage(systemSymbolName: action.symbol, accessibilityDescription: nil)
+                    entry.representedObject = action.id
+                    if case .plugin(let plugin) = action { entry.toolTip = plugin.detail }
+                    target.addItem(entry)
+                }
+                if case .plugin(let plugin) = action {
+                    if plugin.settings.pinnedToMenu { add(to: menu) }
+                    if quick || !plugin.settings.pinnedToMenu { add(to: submenu) }
+                } else if quick { add(to: submenu) }
             }
             if !submenu.items.isEmpty { submenu.addItem(.separator()) }
             submenu.addItem(actionItem(String(localized: "actions.folder.open", defaultValue: "Open Scripts Folder…"), #selector(openUserActionsFolder)))
@@ -524,7 +532,7 @@ struct NativeDragSource: NSViewRepresentable {
 
         @objc private func runUserAction(_ sender: NSMenuItem) {
             guard let id = sender.representedObject as? String, let model = viewModel,
-                  let action = ShelfExtension.catalog().first(where: { $0.id == id }) else { return }
+                  let action = QuickAction.available().first(where: { $0.id == id }) else { return }
             let selection = contextItems
             let sources = selection.compactMap(\.exportSource)
             guard !sources.isEmpty, sources.count == selection.count else {
@@ -533,10 +541,10 @@ struct NativeDragSource: NSViewRepresentable {
             }
             Task {
                 do {
-                    let result = try await action.run(on: selection)
+                    let result = try await action.run(selection)
                     if !result.isEmpty { model.addItems(result) }
                 } catch {
-                    model.reportDropError(String(localized: "actions.run.error", defaultValue: "Could not run \(action.name). \(error.localizedDescription)"))
+                    model.reportDropError(String(localized: "actions.run.error", defaultValue: "Could not run \(action.title). \(error.localizedDescription)"))
                 }
             }
         }

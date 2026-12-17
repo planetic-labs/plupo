@@ -120,13 +120,19 @@ These integrations are optional. Install Plupo in Applications and launch it onc
 | Mail | Choose **Install Mail Attachments Quick Action…** in **Preferences → General → Integrations** and confirm installation. In Mail, select one or more messages and choose **Mail → Services → Add Mail Attachments to Plupo**. Automator saves the attachments to Downloads and passes those files to Plupo. |
 | Print | Choose **Add Plupo to the PDF Menu…** in **Preferences → General → Integrations** and confirm the **PDF Services** folder. If it is missing, create it inside **Library** when prompted. Reopen the Print dialog and choose **PDF → Add PDF to Plupo**. Use **Save As…** or drag the resulting temporary PDF to a folder to keep a permanent copy. To remove the menu entry, delete the link in `~/Library/PDF Services`. |
 
+### Quick Actions
+
+Enable **Show Quick Actions** in **Preferences → Shelf** and choose a trigger for the pointer shelf. While dragging, hover over the lightning bolt for a quarter of a second. Drop onto a tile to run it directly or onto the square to park the items. The strip opens above the square near the bottom edge. Right-click a card, stack or selection to use **Quick Actions** with items already on the shelf.
+
+Create a ZIP, copy file paths, make a PDF from images or run an enabled extension. Plupo checks the entire selection before running the action. If only some items load, the action does not run.
+
 ### Extensions
 
 Open **Preferences → Extensions → Browse** to explore the [official catalog](https://github.com/planetic-labs/plupo-extensions). Try **Copy File Names** to copy names to the clipboard or **Create Path List** to put paths on the shelf.
 
 1. Click **Install** and confirm the Application Scripts folder the first time. Plupo saves a local access bookmark after a successful installation and reuses it for installs, updates and removal. If access expires, confirm the folder again. If macOS blocks the copy, finish it in Finder. To install a local package, choose **Install Extension…** and select its entire `.plupoextension` folder.
 2. Enable the extension under **Installed**. Use the gear to change its name, icon, input filter or results. Extensions can also provide their own fields here. Plupo stores password fields in macOS Keychain. The script receives their values when it runs, so share API keys only with trusted extensions. Click the pin to move a command directly into the context menu.
-3. Right-click a card or stack and choose **Extensions**. Only actions matching the entire selection appear.
+3. Right-click a card or stack and choose **Extensions** (or **Quick Actions** when enabled). Only actions matching the entire selection appear.
 4. **Browse** offers newer versions. Updates replace local edits to the package. Updating or disabling an extension preserves its settings. The trash button under **Installed** moves the package to the Trash and clears its settings. Reinstalling starts with the defaults.
 
 Use **+** beside an installed extension to add a named profile. For example, configure two destinations for the same upload script. Each profile is a separate action with its own fields, secrets, icon, filter and result destination. Deleting a profile leaves the package and other profiles in place. Removing the package removes all its actions.
