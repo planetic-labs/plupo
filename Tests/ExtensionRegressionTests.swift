@@ -169,6 +169,23 @@ struct ExtensionRegressionTests {
             expect(restoredValues == values, "Confirm kept data")
             try store.remove(keepingData: false)
             expect(!store.hasData && tokens.isEmpty, "Forget removed settings and secrets")
+            var updates = [Double]()
+            let progress = ActionContext(id: UUID(), report: { value, _ in if let value { updates.append(value) } }, copied: {})
+            var stream = ExtensionAPI.ResponseStream()
+            let reply = "{\"status\":\"success\",\"items\":[]}\n"
+            let events = "{\"status\":\"progress\",\"progress\":0.25}\n{\"status\":\"progress\",\"progress\":0.75}\n"
+            for byte in (events + reply).utf8 { try stream.append(Data([byte]), context: progress) }
+            expect(updates == [0.25, 0.75] && stream.result == Data(reply.utf8), "Read final JSON after fragmented progress")
+            do {
+                var multiline = ExtensionAPI.ResponseStream()
+                try multiline.append(Data("{\n\"status\":\"success\"}\n".utf8), context: progress)
+                fatalError("Multiline events are invalid")
+            } catch ExtensionAPI.Failure.response {}
+            var malformed = ExtensionAPI.ResponseStream()
+            do {
+                try malformed.append(Data("{\"status\":\"progress\",\"progress\":2}\n".utf8), context: progress)
+                fatalError("Out-of-range progress")
+            } catch ExtensionAPI.Failure.response {}
             let examples = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
                 .appendingPathComponent("Tests/Fixtures/Extensions")
             for (name, expected) in [("Count", "1"), ("Names", installed.lastPathComponent), ("Paths", installed.path)] {
@@ -201,7 +218,8 @@ struct ExtensionRegressionTests {
                 let restored = reloadEntry()
                 expect(restored.settings.pinnedToMenu && restored.name == "Files only" && restored.matches([file]) &&
                     !restored.matches([file, ShelfItem(content: .file(folder))]), "Filter the entire selection")
-                let returned = try await ExtensionAPI.run(package, items: [file], sources: [file.exportSource!], dataRoot: dataRoot)
+                let returned = try await ExtensionAPI.run(package, items: [file], sources: [file.exportSource!], context: progress, dataRoot: dataRoot)
+                if name == "Names" { expect(updates.last == 0.64, "Read progress from a running script") }
                 if name == "Names" {
                     let data = try ExtensionAPI.dataDirectory(for: package.manifest.id, in: dataRoot)
                     let marker = data.appendingPathComponent("last")

@@ -170,7 +170,7 @@ enum PlupoTemporaryFiles {
         return folder
     }
 
-    nonisolated static func createZIP(from sources: [URL], in parent: URL = session.appendingPathComponent("archive")) throws -> URL {
+    nonisolated static func createZIP(from sources: [URL], in parent: URL = session.appendingPathComponent("archive"), context: ActionContext? = nil) throws -> URL {
         let files = FileManager.default
         for source in sources { try validateDestination(parent, for: source) }
         let folder = try makeOwnedDirectory(in: parent)
@@ -180,7 +180,9 @@ enum PlupoTemporaryFiles {
             try files.createDirectory(at: contents, withIntermediateDirectories: false)
             defer { try? files.removeItem(at: contents) }
             var usedNames = Set<String>()
-            for source in sources {
+            for (index, source) in sources.enumerated() {
+                try Task.checkCancellation()
+                context?.update(sources.count == 1 ? nil : Double(index) / Double(sources.count), String(localized: "operations.preparing", defaultValue: "Preparing files…"))
                 let accessing = source.startAccessingSecurityScopedResource()
                 defer { if accessing { source.stopAccessingSecurityScopedResource() } }
                 let original = source.lastPathComponent
@@ -197,11 +199,21 @@ enum PlupoTemporaryFiles {
                 }
                 try files.copyItem(at: source, to: contents.appendingPathComponent(name))
             }
+            try Task.checkCancellation()
+            context?.update(nil, String(localized: "operations.compressing", defaultValue: "Compressing…"))
             let zipper = Process()
             zipper.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
             zipper.arguments = ["-c", "-k", "--norsrc", contents.path, archive.path]
             zipper.standardError = FileHandle.nullDevice
             try zipper.run()
+            while zipper.isRunning {
+                if Task.isCancelled {
+                    zipper.terminate()
+                    zipper.waitUntilExit()
+                    throw CancellationError()
+                }
+                Thread.sleep(forTimeInterval: 0.05)
+            }
             zipper.waitUntilExit()
             guard zipper.terminationStatus == 0 else { throw CocoaError(.fileWriteUnknown) }
             try files.setAttributes([.posixPermissions: 0o600], ofItemAtPath: archive.path)

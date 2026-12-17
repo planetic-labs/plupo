@@ -38,20 +38,22 @@ nonisolated enum ShelfImageAction: Sendable {
         }
     }
 
-    func run(_ items: [ShelfItem]) throws -> (files: [URL], errors: [String]) {
+    func run(_ items: [ShelfItem], context: ActionContext? = nil) throws -> (files: [URL], errors: [String]) {
         guard !items.isEmpty, items.count <= PlupoTemporaryFiles.maximumImportItems else {
             throw Failure(String(localized: "images.selection.limit", defaultValue: "Select between 1 and \(PlupoTemporaryFiles.maximumImportItems) images."))
         }
         switch self {
         case .pdf:
-            return ([try makePDF(items)], [])
+            return ([try makePDF(items, context: context)], [])
         case .stitch(let horizontal):
             return ([try stitch(items, horizontal: horizontal)], [])
         default:
             var files: [URL] = []
             var errors: [String] = []
             var remainingBytes = PlupoTemporaryFiles.maximumBatchBytes
-            for item in items {
+            for (index, item) in items.enumerated() {
+                try Task.checkCancellation()
+                context?.update(Double(index) / Double(items.count))
                 do {
                     let result = try autoreleasepool { try process(item, remainingBytes: remainingBytes) }
                     files.append(result.url)
@@ -155,6 +157,7 @@ nonisolated enum ShelfImageAction: Sendable {
         var x = 0
         var y = height
         for image in images {
+            try Task.checkCancellation()
             if !horizontal { y -= image.height }
             canvas.draw(image, in: CGRect(x: x, y: horizontal ? height - image.height : y,
                                           width: image.width, height: image.height))
@@ -164,12 +167,14 @@ nonisolated enum ShelfImageAction: Sendable {
         return try save(encode(stitched, format: .png), name: "Combined Images.png")
     }
 
-    private func makePDF(_ items: [ShelfItem]) throws -> URL {
+    private func makePDF(_ items: [ShelfItem], context: ActionContext?) throws -> URL {
         let data = NSMutableData()
         guard let consumer = CGDataConsumer(data: data), let pdf = CGContext(consumer: consumer, mediaBox: nil, nil) else {
             throw Failure(String(localized: "images.error.pdf", defaultValue: "Could not create the PDF."))
         }
-        for item in items {
+        for (index, item) in items.enumerated() {
+            try Task.checkCancellation()
+            context?.update(Double(index) / Double(items.count))
             try autoreleasepool {
                 let (image, _) = try read(item, maximumSide: 2400)
                 let scale = min(1, 1200 / Double(max(image.width, image.height)))

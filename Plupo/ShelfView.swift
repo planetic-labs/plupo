@@ -47,6 +47,7 @@ struct ShelfView: View {
                         .padding(.bottom, 6)
                 
                 
+                    OperationList(queue: viewModel.operations)
                     // Content area
                     if viewModel.items.isEmpty {
                         placeholderView
@@ -296,5 +297,73 @@ struct ShelfView: View {
         .help("shelf.drop.prompt")
         .accessibilityLabel("shelf.drop.prompt")
         .opacity(isTargeted ? 0.4 : 1.0)
+    }
+}
+
+private struct OperationList: View {
+    @ObservedObject var queue: ShelfOperations
+
+    var body: some View {
+        if !queue.cards.isEmpty {
+            ScrollView {
+                VStack(spacing: 5) {
+                    ForEach(queue.cards) { card in
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack(spacing: 5) {
+                                Image(systemName: card.symbol).foregroundStyle(.secondary)
+                                Text(verbatim: card.title).font(.caption.bold()).lineLimit(1).truncationMode(.middle)
+                                Spacer(minLength: 0)
+                                switch card.phase {
+                                case .running where card.external:
+                                    Button { queue.dismiss(card.id) } label: { Image(systemName: "stop.circle") }
+                                        .help("operations.stop").accessibilityLabel("operations.stop")
+                                case .waiting, .running:
+                                    Button { queue.dismiss(card.id) } label: { Image(systemName: "xmark.circle") }
+                                        .help("operations.cancel").accessibilityLabel("operations.cancel")
+                                case .failed:
+                                    Button { queue.dismiss(card.id) } label: { Image(systemName: "xmark") }
+                                        .help("shelf.message.dismiss").accessibilityLabel("shelf.message.dismiss")
+                                default: EmptyView()
+                                }
+                            }
+                            switch card.phase {
+                            case .waiting: Text("operations.waiting").foregroundStyle(.secondary)
+                            case .stopping: Text("operations.stopping").foregroundStyle(.secondary)
+                            case .running:
+                                HStack(spacing: 5) {
+                                    if let fraction = card.fraction {
+                                        ProgressView(value: fraction).progressViewStyle(.linear)
+                                        Text(fraction, format: .percent.precision(.fractionLength(0))).monospacedDigit()
+                                    } else {
+                                        ProgressView().controlSize(.mini)
+                                        if card.message == nil { Text("operations.running") }
+                                    }
+                                }
+                                if let message = card.message {
+                                    Text(verbatim: message).lineLimit(1).help(Text(verbatim: message))
+                                }
+                            case .done(let text):
+                                HStack(spacing: 4) {
+                                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                                    Text(verbatim: text)
+                                }
+                            case .failed(let reason):
+                                Text(verbatim: reason).lineLimit(2).foregroundStyle(.red).help(Text(verbatim: reason))
+                                Button("operations.retry") { queue.retry(card.id) }.foregroundStyle(Color.accentColor)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .font(.caption2)
+                        .padding(8)
+                        .background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 9))
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                    }
+                }
+                .padding(.horizontal, 8)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(maxHeight: min(185, CGFloat(queue.cards.count) * 84))
+            .animation(.easeOut(duration: 0.18), value: queue.cards.map(\.id))
+        }
     }
 }

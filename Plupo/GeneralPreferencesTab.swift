@@ -33,6 +33,15 @@ struct GeneralPreferencesTab: View {
             .padding(.vertical, 8)
             .padding(.horizontal, 4)
         }
+        GroupBox("operations.performance") {
+            Stepper(value: $prefs.concurrentActions, in: 1...8) {
+                HStack {
+                    Text("operations.limit")
+                    Spacer()
+                    Text(verbatim: String(prefs.concurrentActions)).monospacedDigit()
+                }
+            }.padding(6)
+        }
         IntegrationSettings()
         GroupBox(label: Text("settings.updates.title").font(.system(size: 11, weight: .bold))) {
             VStack(alignment: .leading, spacing: 10) {

@@ -23,6 +23,61 @@ struct RegressionTests {
             return nil
         }
 
+        let concurrent = ShelfViewModel()
+        let queue = concurrent.operations
+        var started = [Int]()
+        var active = 0
+        var peak = 0
+        var release = false
+        func waitUntil(_ ready: () -> Bool) async throws {
+            let deadline = ContinuousClock.now.advanced(by: .seconds(4))
+            while !ready() {
+                guard ContinuousClock.now < deadline else { fatalError("Operation did not settle") }
+                try await Task.sleep(for: .milliseconds(5))
+            }
+        }
+        let ids = (0..<6).map { number in
+            queue.submit(.init(title: String(number), symbol: "doc") { context in
+                started.append(number)
+                active += 1
+                peak = max(active, peak)
+                defer { active -= 1 }
+                context.report(0.5, "running")
+                while !release { try await Task.sleep(for: .milliseconds(5)) }
+                return [ShelfItem(content: .text(String(number)))]
+            })
+        }
+        try await waitUntil { active == 3 }
+        expect(queue.cards.prefix(3).allSatisfy { $0.fraction == 0.5 } &&
+               queue.cards.suffix(3).allSatisfy { $0.phase == .waiting }, "Track three running jobs independently")
+        expect(concurrent.handleDroppedProviders([NSItemProvider(object: "normal" as NSString)]) &&
+               concurrent.handleDroppedProviders([NSItemProvider(object: "second" as NSString)]), "Keep accepting regular drops")
+        try await waitUntil { !concurrent.isLoadingDrop }
+        expect(concurrent.items.map(\.title) == ["normal", "second"], "Ordinary imports bypass the action limit")
+        queue.dismiss(ids[4])
+        queue.dismiss(ids[1])
+        try await waitUntil { started.contains(3) }
+        expect(peak == 3 && !started.contains(4) && !started.contains(5), "Cancel waiting and running jobs separately")
+        queue.limit = 4
+        try await waitUntil { active == 4 }
+        release = true
+        try await waitUntil { queue.cards.isEmpty }
+        expect(peak == 4 && concurrent.items.count == 6, "Increasing the limit drains the queue without cancelled results")
+        var attempts = [UUID]()
+        let failure = queue.submit(.init(title: "retry", symbol: "doc") { context in
+            attempts.append(context.id)
+            if attempts.count == 1 { throw CocoaError(.fileReadUnknown) }
+            return [ShelfItem(content: .text("retried"))]
+        })
+        try await waitUntil { queue.cards.contains { if case .failed = $0.phase { return true }; return false } }
+        queue.retry(failure)
+        try await waitUntil { queue.cards.isEmpty }
+        expect(Set(attempts).count == 2 && concurrent.items.contains { $0.title == "retried" }, "Retry with a new operation ID")
+        let copyJobID = queue.submit(.init(title: "copy", symbol: "doc") { context in context.copied(); return [] })
+        try await waitUntil { queue.cards.contains { if case .done = $0.phase { return true }; return false } }
+        expect(queue.cards.first?.id == copyJobID, "Show temporary completion for clipboard output")
+        try await waitUntil { queue.cards.isEmpty }
+
         var visibility = ShelfVisibilityState()
         expect(visibility.canAutoHide, "Empty idle shelf should auto-hide")
         visibility.apply(mode: .always)

@@ -72,18 +72,28 @@ enum QuickAction: Identifiable {
         }
     }
 
-    @MainActor func run(_ items: [ShelfItem]) async throws -> [ShelfItem] {
+    @MainActor func job(input: @escaping @MainActor () async throws -> [ShelfItem]) -> ShelfOperations.Job {
+        let external: Bool
+        if case .plugin = self { external = true } else { external = false }
+        return .init(title: title, symbol: symbol, external: external) { context in
+            let items = try await input()
+            try Task.checkCancellation()
+            return try await run(items, context: context)
+        }
+    }
+
+    @MainActor func run(_ items: [ShelfItem], context: ActionContext) async throws -> [ShelfItem] {
         guard accepts(items) else { throw CocoaError(.fileReadUnsupportedScheme) }
         switch self {
         case .plugin(let entry):
             guard let current = ShelfExtension.catalog().first(where: { $0.id == entry.id }),
                   current.package.manifest == entry.package.manifest else { throw ExtensionAPI.Failure.invalid }
-            return try await current.run(on: items)
+            return try await current.run(on: items, context: context)
         case .zip:
             let sources = items.compactMap(\.exportSource)
-            let url = try await Task.detached(priority: .userInitiated) {
-                try PlupoTemporaryFiles.createZIP(from: sources.map { try $0.prepare(forArchive: true) })
-            }.value
+            let url = try await context.worker {
+                try PlupoTemporaryFiles.createZIP(from: sources.map { try $0.prepare(forArchive: true) }, context: context)
+            }
             return [ShelfItem(content: .file(url))]
         case .paths:
             let paths = items.compactMap { item -> String? in
@@ -94,12 +104,26 @@ enum QuickAction: Identifiable {
             guard NSPasteboard.general.setString(paths.joined(separator: "\n"), forType: .string) else {
                 throw ExtensionAPI.Failure.clipboard
             }
+            context.copied()
             return []
         case .pdf:
-            let result = try await Task.detached(priority: .userInitiated) { try ShelfImageAction.pdf.run(items) }.value
+            let result = try await context.worker { try ShelfImageAction.pdf.run(items, context: context) }
             if let error = result.errors.first { throw ShelfImageAction.Failure(error) }
             return result.files.map { ShelfItem(content: .file($0)) }
         }
+    }
+}
+
+extension ShelfViewModel {
+    @discardableResult
+    func enqueueDrop(_ providers: [NSItemProvider], action: QuickAction) -> Bool {
+        guard let input = actionInput(providers) else {
+            reportDropError(String(localized: "operations.unsupported", defaultValue: "Could not load the complete selection."))
+            onDropFinished?()
+            return false
+        }
+        operations.submit(action.job { try await input() })
+        return true
     }
 }
 

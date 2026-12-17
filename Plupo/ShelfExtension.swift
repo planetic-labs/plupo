@@ -174,12 +174,15 @@ struct ShelfExtension: Identifiable {
         }.flatMap { [$0] + $0.profiles(in: defaults) }
     }
 
-    @MainActor func run(on items: [ShelfItem]) async throws -> [ShelfItem] {
+    @MainActor func run(on items: [ShelfItem], context: ActionContext) async throws -> [ShelfItem] {
         guard matches(items) else { throw CocoaError(.fileReadUnsupportedScheme) }
         let sources = items.compactMap(\.exportSource)
         guard items.count == sources.count else { throw CocoaError(.fileReadNoSuchFile) }
         guard ShelfUserAction.isInstalledAction(url) else { throw CocoaError(.fileReadNoPermission) }
-        let cards = try await ExtensionAPI.run(package, items: items, sources: sources, profile: profile)
-        return try settings.destination.deliver(cards)
+        let cards = try await ExtensionAPI.run(package, items: items, sources: sources, profile: profile, context: context)
+        try Task.checkCancellation()
+        let output = try settings.destination.deliver(cards)
+        if settings.destination == .clipboard && !cards.isEmpty { context.copied() }
+        return output
     }
 }

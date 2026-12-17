@@ -1,86 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "quick.title" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quick Actions"
-          }
-        }
-      }
-    },
-    "quick.show" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show Quick Actions"
-          }
-        }
-      }
-    },
-    "quick.help" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hold a dragged item over the lightning bolt, then drop it on an action. You can also right-click shelf items and choose Quick Actions."
-          }
-        }
-      }
-    },
-    "profiles.add" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add Profile"
-          }
-        }
-      }
-    },
-    "profiles.hint" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Give this action a name. Each profile has its own settings and secrets."
-          }
-        }
-      }
-    },
-    "profiles.remove" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete the profile “%@”?"
-          }
-        }
-      }
-    },
-    "profiles.detail" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This deletes only this profile’s settings, secrets and data. The extension and other profiles stay installed."
-          }
-        }
-      }
-    },
-    "profiles.delete" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete Profile"
-          }
-        }
-      }
-    },
     "actions.folder.instructions" : {
       "localizations" : {
         "en" : {
@@ -112,6 +32,7 @@
       }
     },
     "actions.run.error" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -152,6 +73,7 @@
       }
     },
     "archive.createError" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -771,6 +693,86 @@
         }
       }
     },
+    "extensions.fields.choose" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose…"
+          }
+        }
+      }
+    },
+    "extensions.fields.clear" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        }
+      }
+    },
+    "extensions.fields.invalid" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check “%@” in the extension’s settings."
+          }
+        }
+      }
+    },
+    "extensions.fields.keychain" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plupo could not access the extension’s secrets in Keychain."
+          }
+        }
+      }
+    },
+    "extensions.fields.none" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        }
+      }
+    },
+    "extensions.fields.notice" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The extension receives these values when it runs. An asterisk marks required fields."
+          }
+        }
+      }
+    },
+    "extensions.fields.review" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review and save the extension’s settings before sharing saved secrets again."
+          }
+        }
+      }
+    },
+    "extensions.fields.secret" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plupo stores hidden values in Keychain. The script can read and send them to other services. Only enter keys you trust this extension to use."
+          }
+        }
+      }
+    },
     "extensions.filter" : {
       "localizations" : {
         "en" : {
@@ -891,126 +893,6 @@
         }
       }
     },
-    "extensions.fields.choose" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose…"
-          }
-        }
-      }
-    },
-    "extensions.remove.data" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Also delete extension data"
-          }
-        }
-      }
-    },
-    "extensions.remove.detail" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This removes all profiles for this extension. Clear the checkbox to keep their settings, data and Keychain secrets for reinstall."
-          }
-        }
-      }
-    },
-    "extensions.remove.partial" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The extension was removed, but its saved data could not be moved to the Trash."
-          }
-        }
-      }
-    },
-    "extensions.remove.title" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move “%@” to the Trash?"
-          }
-        }
-      }
-    },
-    "extensions.fields.clear" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clear"
-          }
-        }
-      }
-    },
-    "extensions.fields.invalid" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Check “%@” in the extension’s settings."
-          }
-        }
-      }
-    },
-    "extensions.fields.keychain" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plupo could not access the extension’s secrets in Keychain."
-          }
-        }
-      }
-    },
-    "extensions.fields.none" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "None"
-          }
-        }
-      }
-    },
-    "extensions.fields.notice" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The extension receives these values when it runs. An asterisk marks required fields."
-          }
-        }
-      }
-    },
-    "extensions.fields.review" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Review and save the extension’s settings before sharing saved secrets again."
-          }
-        }
-      }
-    },
-    "extensions.fields.secret" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Plupo stores hidden values in Keychain. The script can read and send them to other services. Only enter keys you trust this extension to use."
-          }
-        }
-      }
-    },
     "extensions.output" : {
       "localizations" : {
         "en" : {
@@ -1071,16 +953,6 @@
         }
       }
     },
-    "extensions.refresh" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Refresh extensions"
-          }
-        }
-      }
-    },
     "extensions.pin" : {
       "localizations" : {
         "en" : {
@@ -1091,12 +963,62 @@
         }
       }
     },
+    "extensions.refresh" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refresh extensions"
+          }
+        }
+      }
+    },
     "extensions.rememberAccess" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plupo will remember this folder to install, update and remove extensions."
+          }
+        }
+      }
+    },
+    "extensions.remove.data" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Also delete extension data"
+          }
+        }
+      }
+    },
+    "extensions.remove.detail" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This removes all profiles for this extension. Clear the checkbox to keep their settings, data and Keychain secrets for reinstall."
+          }
+        }
+      }
+    },
+    "extensions.remove.partial" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The extension was removed, but its saved data could not be moved to the Trash."
+          }
+        }
+      }
+    },
+    "extensions.remove.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move “%@” to the Trash?"
           }
         }
       }
@@ -1725,6 +1647,7 @@
       }
     },
     "images.error.batch" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "variations" : {
@@ -1936,16 +1859,6 @@
         }
       }
     },
-    "import.busy" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wait for the current import to finish."
-          }
-        }
-      }
-    },
     "import.clipboard.description" : {
       "localizations" : {
         "en" : {
@@ -1997,6 +1910,7 @@
       }
     },
     "import.files.partialSuccess" : {
+      "comment" : "First number is the number of files added. Second number is the total selected.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2004,8 +1918,7 @@
             "value" : "Added %1$lld of %2$lld files to Plupo."
           }
         }
-      },
-      "comment" : "First number is the number of files added. Second number is the total selected."
+      }
     },
     "import.files.success" : {
       "localizations" : {
@@ -2621,6 +2534,136 @@
         }
       }
     },
+    "operations.cancel" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel Action"
+          }
+        }
+      }
+    },
+    "operations.compressing" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compressing…"
+          }
+        }
+      }
+    },
+    "operations.copied" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied to Clipboard"
+          }
+        }
+      }
+    },
+    "operations.done" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Completed"
+          }
+        }
+      }
+    },
+    "operations.limit" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maximum concurrent actions"
+          }
+        }
+      }
+    },
+    "operations.performance" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Performance"
+          }
+        }
+      }
+    },
+    "operations.preparing" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preparing files…"
+          }
+        }
+      }
+    },
+    "operations.retry" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retry"
+          }
+        }
+      }
+    },
+    "operations.running" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Running…"
+          }
+        }
+      }
+    },
+    "operations.stop" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop waiting. The external script may continue running."
+          }
+        }
+      }
+    },
+    "operations.stopping" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stopping…"
+          }
+        }
+      }
+    },
+    "operations.unsupported" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not load the complete selection."
+          }
+        }
+      }
+    },
+    "operations.waiting" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waiting…"
+          }
+        }
+      }
+    },
     "persistence.attention" : {
       "localizations" : {
         "en" : {
@@ -3027,6 +3070,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Restore Last Removed keeps the last removed batch in memory until another removal or quit."
+          }
+        }
+      }
+    },
+    "profiles.add" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Profile"
+          }
+        }
+      }
+    },
+    "profiles.delete" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete Profile"
+          }
+        }
+      }
+    },
+    "profiles.detail" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This deletes only this profile’s settings, secrets and data. The extension and other profiles stay installed."
+          }
+        }
+      }
+    },
+    "profiles.hint" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Give this action a name. Each profile has its own settings and secrets."
+          }
+        }
+      }
+    },
+    "profiles.remove" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete the profile “%@”?"
+          }
+        }
+      }
+    },
+    "quick.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold a dragged item over the lightning bolt, then drop it on an action. You can also right-click shelf items and choose Quick Actions."
+          }
+        }
+      }
+    },
+    "quick.show" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Quick Actions"
+          }
+        }
+      }
+    },
+    "quick.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quick Actions"
           }
         }
       }

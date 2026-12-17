@@ -92,6 +92,7 @@ Read one UTF-8 JSON object from standard input until EOF. No path arguments are 
 {
   "apiVersion": 1,
   "settings": {},
+  "operationId": "EE412BA2-E655-4C5F-AD96-29034BBA00D7",
   "profile": {"id":"default","name":"File Names","destination":"shelf"},
   "context": {
     "appVersion": "0.2.1",
@@ -131,7 +132,15 @@ The **id** identifies the shelf card. Two cards can refer to the same file. **na
 
 Each item has an absolute **path**. Files and folders refer to originals. Text, links and images are temporary exports (UTF-8 text, .webloc or text, and image bytes respectively). Do not rely on temporary paths remaining available after the invocation.
 
-Write exactly one UTF-8 JSON object to stdout and exit with code zero. Send no logs to stdout.
+Use UTF-8 newline-delimited JSON on stdout. Write each object on a single line. Send zero or more progress events followed by exactly one success or error result and exit with code zero. Send logs to stderr.
+
+Flush each progress line immediately. Both the fraction (0 to 1) and the message are optional. Omit the fraction for indeterminate work.
+
+```json
+{"status":"progress","progress":0.64,"message":"Uploading files…"}
+```
+
+Each request includes a unique UUID in `operationId`, including retries. Concurrent runs of the same profile share `dataPath`. Use the per-run `tempPath` for intermediate files and coordinate writes to shared data. Stopping a running extension stops waiting for its result. Retrying may repeat external changes.
 
 ```json
 {"status":"success","items":[{"type":"text","text":"hello world.txt"}]}
@@ -145,7 +154,7 @@ To report an expected error, return this instead and exit zero. A nonzero exit r
 {"status":"error","message":"Choose a readable PDF."}
 ```
 
-Each direction is limited to 100 items and 1 MiB of JSON. Plupo stops waiting after 30 seconds. This does not guarantee termination or undo file changes. There is no progress stream.
+Each direction is limited to 100 items and 1 MiB of JSON. Plupo stops waiting after 30 seconds. This does not guarantee termination or undo file changes. Progress events count toward the output limit and do not reset the timeout.
 
 ## Compatibility
 

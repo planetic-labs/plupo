@@ -48,6 +48,13 @@ class WindowManager: NSObject {
             self.updateShelfPosition()
             self.scheduleAutoHide()
         }
+        preferences.$concurrentActions.sink { [weak self] in self?.shelfViewModel.operations.limit = $0 }
+            .store(in: &subscriptions)
+        shelfViewModel.operations.reveal = { [weak self] in
+            guard let self else { return }
+            self.shelfViewModel.isCollapsed = false
+            self.showShelfWindow()
+        }
         shelfViewModel.onDropStarted = { [weak self] in self?.cancelAutoHide() }
         shelfViewModel.onDropFinished = { [weak self] in
             guard let self else { return }
@@ -88,7 +95,7 @@ class WindowManager: NSObject {
     private func refreshVisibilityInputs() {
         visibility.itemCount = shelfViewModel.items.count
         visibility.isLoadingDrop = shelfViewModel.isLoadingDrop
-        visibility.hasDropError = shelfViewModel.dropError != nil || shelfViewModel.persistenceMessage != nil
+        visibility.hasDropError = !shelfViewModel.operations.cards.isEmpty || shelfViewModel.dropError != nil || shelfViewModel.persistenceMessage != nil
     }
 
     private func cancelAutoHide() {
@@ -192,7 +199,7 @@ class WindowManager: NSObject {
 
     func showDropShelfNearPointer(whileHoldingFn: Bool = false) {
         guard pointerShelfPanel == nil else { return }
-        guard visibility.mode != .always, !shelfViewModel.isLoadingDrop else {
+        guard visibility.mode != .always else {
             if !whileHoldingFn { showShelfWindow() }
             return
         }
@@ -231,10 +238,8 @@ class WindowManager: NSObject {
             self.displayActions(anchor: anchor, screen: screen, expanded: true)
         }, drop: { [weak self] action, providers in
             guard let self else { return false }
-            let accepted = self.shelfViewModel.handleDroppedProviders(providers) { try await action.run($0) }
-            if accepted { self.dismissPointerShelf() }
-            else if self.shelfViewModel.dropError != nil { self.showShelfWindow() }
-            return accepted
+            self.dismissPointerShelf()
+            return self.shelfViewModel.enqueueDrop(providers, action: action)
         })
         let host = NSHostingView(rootView: view)
         host.sizingOptions = []

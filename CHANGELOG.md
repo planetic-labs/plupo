@@ -4,6 +4,7 @@
 
 ### Added
 
+- **Action queue.** Run up to three actions at once by default, track progress on the shelf, cancel queued work and retry failed actions. Adjust the limit in Preferences → General → Performance.
 - **Quick Actions.** Enable the lightning bolt near the pointer to drop files directly onto actions. Run the same actions from the shelf’s context menu.
 - **Extension profiles.** Set up multiple actions from one extension, each with its own settings, credentials and result destination.
 - **Extensions (experimental).** Browse the signed catalog in Preferences, install or update actions, and pin favorites to the shelf menu. Send results to the shelf or clipboard. Configure extensions with custom fields and store API keys in Keychain. [Build your own extension](https://github.com/planetic-labs/plupo-extensions/blob/main/docs/extensions.md) with API v1.

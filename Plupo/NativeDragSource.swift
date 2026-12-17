@@ -539,14 +539,7 @@ struct NativeDragSource: NSViewRepresentable {
                 model.reportIncompleteExport(selection.filter { $0.exportSource == nil }, total: selection.count)
                 return
             }
-            Task {
-                do {
-                    let result = try await action.run(selection)
-                    if !result.isEmpty { model.addItems(result) }
-                } catch {
-                    model.reportDropError(String(localized: "actions.run.error", defaultValue: "Could not run \(action.title). \(error.localizedDescription)"))
-                }
-            }
+            model.operations.submit(action.job { selection })
         }
 
         private enum ImageCommand: Int, CaseIterable {
@@ -631,18 +624,16 @@ struct NativeDragSource: NSViewRepresentable {
             let selection = contextItems
             guard let model = viewModel, !selection.isEmpty, selection.allSatisfy(ShelfImageAction.supports),
                   let command = ImageCommand(rawValue: sender.tag), let action = command.configuration() else { return }
-            Task {
-                do {
-                    let result = try await Task.detached(priority: .userInitiated) { try action.run(selection) }.value
-                    if !result.files.isEmpty { WindowManager.shared.addOpenedFiles(result.files) }
-                    if !result.errors.isEmpty {
-                        let details = result.errors.prefix(3).joined(separator: "\n")
-                        model.reportDropError(String(localized: "images.error.batch", defaultValue: "Could not process \(result.errors.count) images.\n\(details)"))
-                    }
-                } catch {
-                    model.reportDropError(error.localizedDescription)
+            model.operations.submit(.init(title: command.title, symbol: "photo") { [weak model] context in
+                let result = try await context.worker { try action.run(selection, context: context) }
+                try Task.checkCancellation()
+                let cards = result.files.map { ShelfItem(content: .file($0)) }
+                if !result.errors.isEmpty {
+                    if !cards.isEmpty { model?.addItems(cards) }
+                    throw ShelfImageAction.Failure(result.errors.prefix(3).joined(separator: "\n"))
                 }
-            }
+                return cards
+            })
         }
 
         private func appendZIPAction(to menu: NSMenu) {
@@ -654,24 +645,7 @@ struct NativeDragSource: NSViewRepresentable {
         @objc private func createZIP() {
             let items = contextItems
             guard !items.isEmpty else { return }
-            Task {
-                do {
-                    let sources = try items.map { item in
-                        guard let source = item.exportSource else { throw CocoaError(.fileReadNoSuchFile) }
-                        return source
-                    }
-                    let archive = try await Task.detached(priority: .userInitiated) {
-                        let files = try sources.map { try $0.prepare(forArchive: true) }
-                        return try PlupoTemporaryFiles.createZIP(from: files)
-                    }.value
-                    WindowManager.shared.addOpenedFiles([archive])
-                } catch {
-                    let alert = NSAlert()
-                    alert.messageText = String(localized: "archive.createError", defaultValue: "Could not create ZIP")
-                    alert.informativeText = error.localizedDescription
-                    alert.runModal()
-                }
-            }
+            viewModel?.operations.submit(QuickAction.zip.job { items })
         }
 
         @objc private func revealFiles() {

@@ -161,6 +161,9 @@ class PreferencesStore: ObservableObject {
         didSet { defaults.set(excludedDragApps, forKey: Key.excludedDragApps) }
     }
 
+    @Published var concurrentActions: Int {
+        didSet { defaults.set(concurrentActions, forKey: "concurrentActions") }
+    }
     @Published var showQuickActions: Bool {
         didSet { defaults.set(showQuickActions, forKey: Key.showQuickActions) }
     }
@@ -233,6 +236,7 @@ class PreferencesStore: ObservableObject {
         self.copyNewScreenshots = defaults.bool(forKey: Key.copyNewScreenshots)
         self.shelfSortOrder = defaults.string(forKey: Key.shelfSortOrder)
             .flatMap(ShelfSortOrder.init(rawValue:)) ?? .oldestFirst
+        self.concurrentActions = min(8, max(1, defaults.object(forKey: "concurrentActions") as? Int ?? 3))
         self.showQuickActions = defaults.bool(forKey: Key.showQuickActions)
         self.showPointerOnDragStart = defaults.bool(forKey: Key.showPointerOnDragStart)
         self.pointerShelfOffsetX = defaults.integer(forKey: Key.pointerShelfOffsetX)

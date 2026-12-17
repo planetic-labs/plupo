@@ -274,11 +274,15 @@ class ShelfViewModel: ObservableObject {
     @Published private(set) var dropError: String?
     @Published var fileTransferStatus: String?
     var fileTransferCancelled = false
+    let operations = ShelfOperations()
+    private var importTail: Task<Void, Never>?
     private var pendingDrops = 0
     private let importTimeout: TimeInterval
 
     init(importTimeout: TimeInterval = 2.5) {
         self.importTimeout = importTimeout
+        operations.deliver = { [weak self] in self?.addItems($0) }
+        operations.changed = { [weak self] in self?.onItemsChanged?() }
     }
     @Published var persistenceMessage: String? {
         didSet { if oldValue != persistenceMessage { onItemsChanged?() } }
@@ -624,68 +628,80 @@ class ShelfViewModel: ObservableObject {
         return await load(candidate.provider, types: candidate.types, deadline: deadline)
     }
 
-    @discardableResult
-    func handleDroppedProviders(_ providers: [NSItemProvider], originalCount: Int? = nil,
-                                action: (([ShelfItem]) async throws -> [ShelfItem])? = nil) -> Bool {
+    private func batch(for providers: [NSItemProvider]) -> ProviderBatch {
         let candidates = providers.prefix(PlupoTemporaryFiles.maximumImportItems)
             .compactMap { provider -> (provider: NSItemProvider, types: [UTType])? in
                 let types = ShelfImportPolicy.providerTypes(provider)
                 return types.isEmpty ? nil : (provider, types)
             }
-        let offered = originalCount ?? providers.count
-        guard !candidates.isEmpty else {
-            if offered > 0 { reportDropError(String(localized: "import.items.unsupported", defaultValue: "Could not import \(offered) items. No supported data was available.")) }
-            return false
+        return ProviderBatch(candidates)
+    }
+
+    private func readBatch(_ batch: ProviderBatch) async -> [ShelfItem] {
+        let candidateCount = batch.candidates.count
+        let deadline = ProcessInfo.processInfo.systemUptime + 12
+        var results: [Int: ShelfItem.Content] = [:]
+        var remainingBytes = PlupoTemporaryFiles.maximumBatchBytes
+        await withTaskGroup(of: (Int, Imported?).self) { group in
+            var next = 0
+            func enqueue() {
+                guard !Task.isCancelled, next < candidateCount else { return }
+                let index = next
+                next += 1
+                group.addTask { (index, await self.load(batch, at: index, deadline: deadline)) }
+            }
+            for _ in 0..<min(3, candidateCount) { enqueue() }
+            for await (index, result) in group {
+                if let result {
+                    if result.cost <= remainingBytes {
+                        results[index] = result.content
+                        remainingBytes -= result.cost
+                    } else {
+                        result.discardTemporaryFile()
+                    }
+                }
+                enqueue()
+            }
         }
-        let batch = ProviderBatch(candidates)
-        let candidateCount = candidates.count
-        guard !isLoadingDrop else {
-            dropError = String(localized: "import.busy", defaultValue: "Wait for the current import to finish.")
-            onItemsChanged?()
+        return results.keys.sorted().compactMap { results[$0].map { ShelfItem(content: $0) } }
+    }
+
+    func actionInput(_ providers: [NSItemProvider]) -> (@MainActor () async throws -> [ShelfItem])? {
+        let batch = batch(for: providers)
+        let count = providers.count
+        guard count > 0, batch.candidates.count == count else { return nil }
+        var cached: [ShelfItem]?
+        return { [weak self] in
+            if let cached { return cached }
+            guard let self else { throw CancellationError() }
+            let items = await self.readBatch(batch)
+            try Task.checkCancellation()
+            guard items.count == count else { throw CocoaError(.fileReadUnknown) }
+            cached = items
+            return items
+        }
+    }
+
+    @discardableResult
+    func handleDroppedProviders(_ providers: [NSItemProvider], originalCount: Int? = nil) -> Bool {
+        let batch = batch(for: providers)
+        let offered = originalCount ?? providers.count
+        guard !batch.candidates.isEmpty else {
+            if offered > 0 { reportDropError(String(localized: "import.items.unsupported", defaultValue: "Could not import \(offered) items. No supported data was available.")) }
             return false
         }
         dropError = nil
         pendingDrops += 1
         onDropStarted?()
-        let deadline = ProcessInfo.processInfo.systemUptime + 12
-        Task {
-            var results: [Int: ShelfItem.Content] = [:]
-            var remainingBytes = PlupoTemporaryFiles.maximumBatchBytes
-            await withTaskGroup(of: (Int, Imported?).self) { group in
-                var next = 0
-                func enqueue() {
-                    guard next < candidateCount else { return }
-                    let index = next
-                    next += 1
-                    group.addTask { (index, await self.load(batch, at: index, deadline: deadline)) }
-                }
-                for _ in 0..<min(3, candidateCount) { enqueue() }
-                for await (index, result) in group {
-                    if let result {
-                        if result.cost <= remainingBytes {
-                            results[index] = result.content
-                            remainingBytes -= result.cost
-                        } else {
-                            result.discardTemporaryFile()
-                        }
-                    }
-                    enqueue()
-                }
-            }
-            let imported = results.keys.sorted().compactMap { results[$0].map { ShelfItem(content: $0) } }
-            if let action {
-                if imported.count == offered {
-                    do {
-                        let output = try await action(imported)
-                        if !output.isEmpty { self.append(output, grouping: .filesOnly) }
-                    } catch { dropError = error.localizedDescription }
-                }
-            } else {
-                self.append(imported, grouping: .filesOnly)
-            }
+        let previous = importTail
+        importTail = Task {
+            await previous?.value
+            let imported = await readBatch(batch)
+            self.append(imported, grouping: .filesOnly)
             pendingDrops -= 1
-            if results.count < offered {
-                dropError = String(localized: "import.items.partialFailure", defaultValue: "Items that could not be imported: \(offered - results.count) of \(offered). Check the format, size, and loading time.")
+            if pendingDrops == 0 { importTail = nil }
+            if imported.count < offered {
+                dropError = String(localized: "import.items.partialFailure", defaultValue: "Items that could not be imported: \(offered - imported.count) of \(offered). Check the format, size, and loading time.")
             }
             onDropFinished?()
             onItemsChanged?()

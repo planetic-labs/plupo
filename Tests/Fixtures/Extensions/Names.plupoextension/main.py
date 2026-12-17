@@ -8,6 +8,8 @@ assert os.path.isabs(root) and os.path.samefile(root, os.path.dirname(__file__))
 with open(os.path.join(root, "manifest.json"), encoding="utf-8") as manifest:
     spec = json.load(manifest)
     assert spec["entrypoint"] == os.path.basename(__file__)
+uuid.UUID(request["operationId"])
+print(json.dumps({"status":"progress","progress":0.64,"message":"Reading names"}), flush=True)
 context = request["context"]
 assert context["architecture"] in ("x86_64", "arm64")
 assert context["locale"] and context["appVersion"]

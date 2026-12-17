@@ -142,6 +142,7 @@ enum ExtensionAPI {
 
     struct Input: Encodable {
         let profile: Profile
+        let operationId: UUID
         let context = Context()
         let settings: [String: ExtensionSettings.Value]
         let dataPath, tempPath: String
@@ -193,7 +194,7 @@ enum ExtensionAPI {
     }
 
     static func run(_ package: Package, items: [ShelfItem], sources: [ShelfItem.ExportSource],
-                    profile: Profile? = nil, dataRoot: URL = defaultDataRoot, defaults: UserDefaults = .standard) async throws -> [ShelfItem] {
+                    profile: Profile? = nil, context: ActionContext? = nil, dataRoot: URL = defaultDataRoot, defaults: UserDefaults = .standard) async throws -> [ShelfItem] {
         guard !items.isEmpty, items.count == sources.count, items.count <= 100,
               items.allSatisfy(package.manifest.accepts) else { throw Failure.invalid }
         let checked = try Package(package.executable.deletingLastPathComponent())
@@ -229,10 +230,11 @@ enum ExtensionAPI {
             return Input.Item(type: kind, path: url.path, id: item.id, name: url.lastPathComponent,
                               contentType: contentType.identifier, isTemporary: temporary)
         }
-        let input = Input(profile: profile, settings: settings, dataPath: data.path, tempPath: temp.path,
+        let input = Input(profile: profile, operationId: context?.id ?? UUID(), settings: settings, dataPath: data.path, tempPath: temp.path,
                           extensionPath: checked.executable.deletingLastPathComponent().path, items: inputs)
         let task = try NSUserUnixTask(url: checked.executable)
-        let result = try await exchange(task, input: JSONEncoder().encode(input))
+        try Task.checkCancellation()
+        let result = try await exchange(task, input: JSONEncoder().encode(input), context: context)
         let cards = try decode(result, output: checked.manifest.output)
         keepFiles = cards.contains { card in
             guard case .file(let url) = card.content else { return false }
@@ -241,13 +243,49 @@ enum ExtensionAPI {
         return cards
     }
 
+    struct ResponseStream {
+        private struct Event: Decodable {
+            let status: String
+            let progress: Double?
+            let message: String?
+        }
+        private(set) var result = Data()
+        private var received = 0
+        private var offset = 0
+        private var readingFinal = false
+
+        mutating func append(_ bytes: Data, context: ActionContext?) throws {
+            received += bytes.count
+            guard received <= ExtensionAPI.limit else { throw CocoaError(.fileReadTooLarge) }
+            result.append(bytes)
+            guard !readingFinal else { throw Failure.response }
+            while let end = result[offset...].firstIndex(of: 10) {
+                let line = result[..<end]
+                if !line.allSatisfy({ $0 == 32 || $0 == 13 || $0 == 9 }) {
+                    guard let event = try? JSONDecoder().decode(Event.self, from: line),
+                          ["progress", "success", "error"].contains(event.status) else { throw Failure.response }
+                    if event.status != "progress" {
+                        guard result.index(after: end) == result.endIndex else { throw Failure.response }
+                        readingFinal = true
+                        return
+                    }
+                    if let value = event.progress, !(0...1).contains(value) { throw Failure.response }
+                    context?.report(event.progress, event.message.map { String($0.prefix(160)) })
+                }
+                result.removeSubrange(...end)
+                offset = result.startIndex
+            }
+            offset = result.endIndex
+        }
+    }
+
     private final class Completion {
         var result: Result<Void, Error>?
     }
 
     // Anonymous input avoids blocking on scripts that never read stdin. Poll stdout
     // without blocking the main actor or retaining unbounded data from a script.
-    static func exchange(_ task: NSUserUnixTask, input: Data, timeout: Duration = .seconds(30)) async throws -> Data {
+    static func exchange(_ task: NSUserUnixTask, input: Data, context: ActionContext? = nil, timeout: Duration = .seconds(30)) async throws -> Data {
         guard input.count <= limit else { throw Failure.invalid }
         guard let file = tmpfile() else { throw CocoaError(.fileWriteUnknown) }
         defer { fclose(file) }
@@ -271,19 +309,18 @@ enum ExtensionAPI {
                 completion.result = .failure(error)
             }
         }
-        var result = Data()
+        var stream = ResponseStream()
         var bytes = [UInt8](repeating: 0, count: 65536)
         while ContinuousClock.now < deadline {
             try Task.checkCancellation()
             let count = read(fd, &bytes, bytes.count)
             if count > 0 {
-                guard result.count + count <= limit else { throw CocoaError(.fileReadTooLarge) }
-                result.append(contentsOf: bytes.prefix(count))
+                try stream.append(Data(bytes.prefix(count)), context: context)
             } else if count < 0 && errno != EAGAIN && errno != EINTR {
                 throw CocoaError(.fileReadUnknown)
             } else if let status = completion.result {
                 try status.get()
-                return result
+                return stream.result
             } else {
                 try await Task.sleep(for: .milliseconds(15))
             }

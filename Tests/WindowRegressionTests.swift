@@ -85,16 +85,14 @@ struct WindowRegressionTests {
         }
         let direct = ShelfViewModel()
         let input = NSItemProvider(object: "input" as NSString)
-        expect(direct.handleDroppedProviders([input]) { items in
-            expect(QuickAction.zip.accepts(items) && !QuickAction.pdf.accepts(items), "Check selection compatibility")
-            return [ShelfItem(content: .text("result"))]
-        }, "Accept a direct action drop")
-        try await waitForWindow { !direct.isLoadingDrop }
-        expect(direct.items.map(\.title) == ["result"], "Only the action output reaches the shelf")
-        expect(direct.handleDroppedProviders([input], originalCount: 2) { _ in fatalError("Never run a partial batch") },
-               "Start a partial action import")
-        try await waitForWindow { !direct.isLoadingDrop }
+        expect(direct.enqueueDrop([input], action: .zip), "Accept a direct action drop")
+        try await waitForWindow { direct.operations.cards.isEmpty }
+        expect(direct.items.map(\.title) == ["Archive.zip"], "Only the ZIP output reaches the shelf")
+        expect(!direct.enqueueDrop([input, NSItemProvider()], action: .zip), "Never run an incomplete action batch")
         expect(direct.dropError != nil && direct.items.count == 1, "Report incomplete inputs without running actions")
+        expect(direct.enqueueDrop([input], action: .pdf), "Report incompatible input on the operation card")
+        try await waitForWindow { direct.operations.cards.contains { if case .failed = $0.phase { return true }; return false } }
+        expect(direct.items.count == 1, "A failed action leaves previous results intact")
         preferences.showQuickActions = false
         let model = ShelfViewModel()
         let item = ShelfItem(content: .text("menu test"))

@@ -126,6 +126,10 @@ Enable **Show Quick Actions** in **Preferences → Shelf** and choose a trigger 
 
 Create a ZIP, copy file paths, make a PDF from images or run an enabled extension. Plupo checks the entire selection before running the action. If only some items load, the action does not run.
 
+The shelf shows a temporary card for each action. Up to three actions run at once by default. Change the limit (1–8) in **Preferences → General → Performance**. Additional actions wait in submission order. You can still add items to the shelf.
+
+Cards show progress when available. Cancel a queued action or retry a failed one from its card. For running extensions, stopping only stops Plupo from waiting. The script may continue, so check for changes before retrying.
+
 ### Extensions
 
 Open **Preferences → Extensions → Browse** to explore the [official catalog](https://github.com/planetic-labs/plupo-extensions). Try **Copy File Names** to copy names to the clipboard or **Create Path List** to put paths on the shelf.
