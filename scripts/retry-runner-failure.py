@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Retry only a release build that GitHub could not assign to a hosted runner."""
+"""Retry confirmed runner or Pages infrastructure failures in their original workflows."""
 import argparse
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
+import time
 
 MAX_ATTEMPTS = 4  # Initial attempt plus at most three retries.
 RUNNER_FAILURE = 'The job was not acquired by Runner of type hosted even after multiple attempts'
@@ -76,15 +77,55 @@ def retry(repo, run_id, dry_run=False, get=api, send=post):
     return f'Requested attempt {attempt + 1}/{MAX_ATTEMPTS} for release {run["head_branch"]}, run {run_id}.'
 
 
+MISSING_ARTIFACT = 'No artifacts named "github-pages" were found for this workflow run.'
+
+
+def retry_pages(repo, run_id, attempt, dry_run=False, get=api, send=post, wait=time.sleep):
+    base = f'repos/{repo}/actions/runs/{run_id}'
+
+    def eligible(run):
+        return (run.get('path', '').split('@')[0] == '.github/workflows/pages.yml'
+                and (run.get('head_repository') or {}).get('full_name') == repo
+                and run.get('head_branch') == 'main'
+                and run.get('event') in ('workflow_run', 'push', 'workflow_dispatch')
+                and run.get('status') == 'completed' and run.get('conclusion') == 'failure'
+                and run.get('run_attempt') == attempt and attempt in (1, 2))
+
+    if not eligible(get(base)):
+        return 'Skipped: not an eligible Pages attempt.'
+    jobs = pages(get, f'{base}/attempts/{attempt}/jobs', 'jobs')
+    if len(jobs) != 1 or jobs[0].get('name') != 'Publish GitHub Pages' or jobs[0].get('conclusion') != 'failure':
+        return 'Skipped: unexpected Pages jobs.'
+    steps = jobs[0].get('steps', [])
+    if (not any(s.get('name') == 'Upload website' and s.get('conclusion') == 'success' for s in steps)
+            or [s.get('name') for s in steps if s.get('conclusion') == 'failure'] != ['Deploy website']):
+        return 'Skipped: expected successful upload followed by failed deployment.'
+    annotations = pages(get, f'repos/{repo}/check-runs/{jobs[0]["id"]}/annotations')
+    if not any(a.get('annotation_level') == 'failure' and MISSING_ARTIFACT in a.get('message', '')
+               for a in annotations):
+        return 'Skipped: no missing Pages artifact error.'
+    if dry_run:
+        return f'Dry run: Pages attempt {attempt} is eligible. Nothing restarted.'
+    wait(30 * attempt)
+    if not eligible(get(base)):
+        return 'Skipped: Pages run changed while waiting.'
+    send(f'{base}/rerun-failed-jobs')
+    return f'Requested Pages attempt {attempt + 1}/3 for run {run_id}.'
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('run_id', type=int)
     parser.add_argument('--dry-run', action='store_true')
+    parser.add_argument('--pages-attempt', type=int)
     args = parser.parse_args()
     repo = os.environ['GITHUB_REPOSITORY']
     if not re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', repo) or args.run_id <= 0:
         parser.error('Invalid repository or run ID')
-    result = retry(repo, args.run_id, args.dry_run)
+    if args.pages_attempt is not None:
+        result = retry_pages(repo, args.run_id, args.pages_attempt, args.dry_run)
+    else:
+        result = retry(repo, args.run_id, args.dry_run)
     print(result)
     if os.environ.get('GITHUB_STEP_SUMMARY'):
         with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a') as summary:

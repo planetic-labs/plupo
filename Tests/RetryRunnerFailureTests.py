@@ -85,5 +85,60 @@ class RetryTests(unittest.TestCase):
         self.assertIn('changed', self.check())
         self.assertEqual(self.posts, [])
 
+
+class PagesRetryTests(unittest.TestCase):
+    def setUp(self):
+        self.repo = 'planetic-labs/plupo'
+        self.run = dict(head_repository={'full_name': self.repo}, event='workflow_run', head_branch='main',
+                        path='.github/workflows/pages.yml', status='completed', conclusion='failure', run_attempt=1)
+        self.job = dict(id=14, name='Publish GitHub Pages', conclusion='failure', steps=[
+            dict(name='Upload website', conclusion='success'), dict(name='Deploy website', conclusion='failure')])
+        self.message = 'Error: No artifacts named "github-pages" were found for this workflow run.'
+        self.posts = []
+        self.waits = []
+
+    def get(self, path):
+        if '/annotations?' in path:
+            return [dict(annotation_level='failure', message=self.message)]
+        if '/jobs?' in path:
+            return {'jobs': [self.job]}
+        return self.run.copy()
+
+    def check(self, attempt=1, dry=False, wait=None):
+        return retry_runner.retry_pages(self.repo, 42, attempt, dry, self.get, self.posts.append,
+                                        wait or self.waits.append)
+
+    def test_only_pages_with_bounded_delays(self):
+        for attempt in (1, 2, 3):
+            self.run['run_attempt'] = attempt
+            self.check(attempt)
+        self.assertEqual(self.waits, [30, 60])
+        self.assertEqual(self.posts, ['repos/planetic-labs/plupo/actions/runs/42/rerun-failed-jobs'] * 2)
+
+    def test_other_runs_are_ignored(self):
+        for change in (dict(path='.github/workflows/build.yml'), dict(head_branch='other'),
+                       dict(head_repository=None), dict(conclusion='cancelled'), dict(status='queued'),
+                       dict(event='pull_request'), dict(run_attempt=2), dict(conclusion='success')):
+            original = self.run
+            self.run = dict(original, **change)
+            self.check()
+            self.run = original
+        self.assertEqual(self.posts, [])
+
+    def test_wrong_failure_is_ignored(self):
+        self.check(dry=True)
+        self.job['steps'][0]['conclusion'] = 'failure'
+        self.check()
+        self.job['steps'][0]['conclusion'] = 'success'
+        self.message = 'Permission denied'
+        self.check()
+        self.assertEqual(self.waits, [])
+        self.assertEqual(self.posts, [])
+
+    def test_manual_restart_during_delay(self):
+        self.check(wait=lambda _: self.run.update(run_attempt=2))
+        self.assertEqual(self.posts, [])
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)
