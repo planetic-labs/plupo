@@ -27,6 +27,8 @@ enum ExtensionAPI {
         let accepts: [Kind]
         let output: String
         let minimumAppVersion: String?
+        let settings: [ExtensionSettings.Field]?
+        var fields: [ExtensionSettings.Field] { settings ?? [] }
 
         func accepts(_ item: ShelfItem) -> Bool {
             switch item.content {
@@ -54,6 +56,7 @@ enum ExtensionAPI {
             let json = root.appendingPathComponent("manifest.json")
             guard Self.regular(json), let data = PlupoTemporaryFiles.readImportData(json, limit: 65536),
                   let spec = try? JSONDecoder().decode(Manifest.self, from: data) else { throw Failure.invalid }
+            try ExtensionSettings.Field.validate(spec.fields)
             try validateMinimum(spec.minimumAppVersion)
             guard spec.apiVersion == 1 else { throw Failure.version }
             guard spec.id.range(of: #"^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$"#, options: .regularExpression) != nil,
@@ -135,6 +138,7 @@ enum ExtensionAPI {
 
     struct Input: Encodable {
         let context = Context()
+        let settings: [String: ExtensionSettings.Value]
         let dataPath, tempPath: String
         let apiVersion = 1
         let extensionPath: String
@@ -184,12 +188,13 @@ enum ExtensionAPI {
     }
 
     static func run(_ package: Package, items: [ShelfItem], sources: [ShelfItem.ExportSource],
-                    dataRoot: URL = defaultDataRoot) async throws -> [ShelfItem] {
+                    dataRoot: URL = defaultDataRoot, defaults: UserDefaults = .standard) async throws -> [ShelfItem] {
         guard !items.isEmpty, items.count == sources.count, items.count <= 100,
               items.allSatisfy(package.manifest.accepts) else { throw Failure.invalid }
         let checked = try Package(package.executable.deletingLastPathComponent())
-        guard checked.executable == package.executable, checked.manifest.id == package.manifest.id else { throw Failure.invalid }
+        guard checked.executable == package.executable, checked.manifest == package.manifest else { throw Failure.invalid }
         if let error = requirement(checked.manifest.minimumAppVersion) { throw error }
+        let settings = try ExtensionSettings.Store(id: checked.manifest.id, defaults: defaults).input(checked.manifest.fields)
         let urls = try await Task.detached { try sources.map { try $0.prepare(forArchive: true) } }.value
         let access = ScopedFileAccess(urls)
         defer { withExtendedLifetime(access) {} }
@@ -215,7 +220,7 @@ enum ExtensionAPI {
             return Input.Item(type: kind, path: url.path, id: item.id, name: url.lastPathComponent,
                               contentType: contentType.identifier, isTemporary: temporary)
         }
-        let input = Input(dataPath: data.path, tempPath: temp.path,
+        let input = Input(settings: settings, dataPath: data.path, tempPath: temp.path,
                           extensionPath: checked.executable.deletingLastPathComponent().path, items: inputs)
         let task = try NSUserUnixTask(url: checked.executable)
         let result = try await exchange(task, input: JSONEncoder().encode(input))

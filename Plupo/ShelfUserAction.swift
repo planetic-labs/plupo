@@ -102,15 +102,16 @@ struct ExtensionInstallAccess {
             return info.isDirectory == true && info.isSymbolicLink != true
         }
         let files = FileManager.default
+        let store = ExtensionSettings.Store(id: entry.package.manifest.id, defaults: defaults)
         var choice = RemovalChoice.keepData
-        var empty = false
+        var empty = true
         if files.fileExists(atPath: data.path) {
             guard try isDirectory(dataRoot), try isDirectory(data) else { throw ExtensionAPI.Failure.invalid }
             empty = try files.contentsOfDirectory(atPath: data.path).isEmpty
-            if !empty {
-                choice = confirm()
-                guard choice != .cancel else { return false }
-            }
+        }
+        if !empty || store.hasData {
+            choice = confirm()
+            guard choice != .cancel else { return false }
         }
         let removed = try perform(choose: choose) { folder in
             let target = folder.appendingPathComponent(entry.url.lastPathComponent)
@@ -122,7 +123,8 @@ struct ExtensionInstallAccess {
         }
         guard removed else { return false }
         // Never retry package removal if moving its separate data folder fails.
-        if choice == .trashData {
+        try store.remove(keepingData: choice == .keepData)
+        if choice == .trashData && !empty {
             guard try isDirectory(dataRoot), try isDirectory(data) else { throw ExtensionAPI.Failure.invalid }
             try trash(data)
         } else if empty, (try? isDirectory(dataRoot)) == true {

@@ -125,7 +125,7 @@ These integrations are optional. Install Plupo in Applications and launch it onc
 Open **Preferences → Extensions → Browse** to explore the [official catalog](https://github.com/planetic-labs/plupo-extensions). Try **Copy File Names** to copy names to the clipboard or **Create Path List** to put paths on the shelf.
 
 1. Click **Install** and confirm the Application Scripts folder the first time. Plupo saves a local access bookmark after a successful installation and reuses it for installs, updates and removal. If access expires, confirm the folder again. If macOS blocks the copy, finish it in Finder. To install a local package, choose **Install Extension…** and select its entire `.plupoextension` folder.
-2. Enable the extension under **Installed**. Use the gear to change its name, icon, input filter or results. Click the pin to move a command directly into the context menu.
+2. Enable the extension under **Installed**. Use the gear to change its name, icon, input filter or results. Extensions can also provide their own fields here. Plupo stores password fields in macOS Keychain. The script receives their values when it runs, so share API keys only with trusted extensions. Click the pin to move a command directly into the context menu.
 3. Right-click a card or stack and choose **Extensions**. Only actions matching the entire selection appear.
 4. **Browse** offers newer versions. Updates replace local edits to the package. Updating or disabling an extension preserves its settings. The trash button under **Installed** moves the package to the Trash and clears its settings. Reinstalling starts with the defaults.
 

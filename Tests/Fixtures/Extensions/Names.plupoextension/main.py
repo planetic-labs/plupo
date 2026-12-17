@@ -17,6 +17,7 @@ uuid.UUID(item["id"])
 assert item["name"] == os.path.basename(item["path"])
 assert item["contentType"]
 if spec["output"] == "files":
+    assert request["settings"] == {"scale": 1.5}
     assert item["type"] == "text" and item["isTemporary"]
     result = Path(request["tempPath"]) / "output.txt"
     result.write_text(Path(item["path"]).read_text())

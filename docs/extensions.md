@@ -51,6 +51,33 @@ Expect a text result containing `hello world.txt`. A script with spaces or quote
 - **accepts** contains one or more of `file`, `folder`, `text`, `link`, `image`, `pdf`. Every card must match at least one choice. `file` accepts all non-directory file cards. `pdf` and `image` also match by file type. A PDF or image on disk is still sent as a file. `text` means a text card.
 - **output** is `none`, `text`, `files` or `items` (mixed text and files). This is a result contract, not a permission boundary.
 
+## Extension settings
+
+Declare up to 32 fields in the optional `settings` array in `manifest.json`. This example shows a fragment of a manifest.
+
+```json
+{
+  "settings": [
+    {"key":"apiKey","type":"password","label":"API Key","required":true},
+    {"key":"language","type":"select","label":"Language","options":["English","German"],"default":"English"},
+    {"key":"format","type":"boolean","label":"Keep formatting","default":true},
+    {"key":"scale","type":"number","label":"Scale","default":1.5},
+    {"key":"name","type":"string","label":"Name"},
+    {"key":"notes","type":"multiline","label":"Notes"},
+    {"key":"template","type":"file","label":"Template"},
+    {"key":"destination","type":"directory","label":"Destination"}
+  ]
+}
+```
+
+Open the gear under **Preferences → Extensions → Installed**. Fields marked with an asterisk must be filled before saving or running the extension. Keep keys stable across updates. Each key must be unique, start with an ASCII letter and contain only ASCII letters, digits and underscores (64 characters maximum). Labels are limited to 128 characters.
+
+Defaults must match the field type. Passwords and paths cannot have defaults. A select field needs 1–100 distinct nonempty string options of at most 256 characters each. Use a period for decimal input. File and directory pickers send absolute paths. Check the paths at runtime because files may move and access may change.
+
+Read `request.get("settings", {})` in Python. Earlier builds including 0.2.1 Beta 1 omit this object. Handle missing required values before calling a service. Plupo omits blank optional fields, sends booleans (false by default) and numbers as JSON primitives, and sends other values as strings.
+
+Plupo stores password fields in macOS Keychain and passes them in plain text to the script via standard input. Never log the full request, echo secrets in results or save them in the package. Ordinary fields use Plupo preferences. Removing saved data deletes both kinds of settings. After reinstalling with retained secrets, review and save the fields before running the extension.
+
 ## One invocation
 
 Read one UTF-8 JSON object from standard input until EOF. No path arguments are supplied.
@@ -58,6 +85,7 @@ Read one UTF-8 JSON object from standard input until EOF. No path arguments are 
 ```json
 {
   "apiVersion": 1,
+  "settings": {},
   "context": {
     "appVersion": "0.2.1",
     "locale": "en_US",

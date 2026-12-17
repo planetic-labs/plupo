@@ -4,7 +4,7 @@
 
 ### Added
 
-- **Extensions (experimental).** Browse the signed catalog in Preferences, install or update actions, and pin favorites to the shelf menu. Send results to the shelf or clipboard. [Build your own extension](https://github.com/planetic-labs/plupo-extensions/blob/main/docs/extensions.md) with API v1.
+- **Extensions (experimental).** Browse the signed catalog in Preferences, install or update actions, and pin favorites to the shelf menu. Send results to the shelf or clipboard. Configure extensions with custom fields and store API keys in Keychain. [Build your own extension](https://github.com/planetic-labs/plupo-extensions/blob/main/docs/extensions.md) with API v1.
 - **Choose when to check for updates.** Daily and weekly checks also run at launch. Choose **Only at launch** or **Manually** for fewer checks. Previously disabled checks stay off.
 - **Install future updates automatically.** Opt in from the update window or choose **Remind Me Later** when scheduled checks are enabled.
 

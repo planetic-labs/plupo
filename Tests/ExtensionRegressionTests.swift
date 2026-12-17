@@ -115,6 +115,60 @@ struct ExtensionRegressionTests {
                 catch ExtensionAPI.Failure.invalid {}
             }
             let dataRoot = root.appendingPathComponent("Extension Data")
+            typealias Field = ExtensionSettings.Field
+            let schema = Data("""
+            [
+              {"type":"string","label":"Name","key":"name"},
+              {"type":"password","label":"Token","key":"token","required":true},
+              {"type":"boolean","label":"Enabled","key":"active","default":true},
+              {"type":"number","label":"Scale","key":"scale","default":1.5},
+              {"type":"select","label":"Color","key":"color","options":["blue","red"],"default":"red"},
+              {"type":"file","label":"Input","key":"input"},
+              {"type":"directory","label":"Destination","key":"output"},
+              {"type":"multiline","label":"Notes","key":"notes"}
+            ]
+            """.utf8)
+            let fields = try JSONDecoder().decode([Field].self, from: schema)
+            try Field.validate(fields)
+            do { try Field.validate(fields + fields); fatalError("Duplicate keys") }
+            catch ExtensionAPI.Failure.invalid {}
+            for invalid in [#"{"type":"password","key":"key","label":"Key","default":"bad"}"#,
+                            #"{"type":"select","key":"key","label":"Test","options":["a","a"]}"#,
+                            #"{"type":"number","key":"key","label":"Test","default":"1"}"#] {
+                let field = try JSONDecoder().decode(Field.self, from: Data(invalid.utf8))
+                do { try Field.validate([field]); fatalError("Invalid preset") }
+                catch ExtensionAPI.Failure.invalid {}
+            }
+            var tokens = [String:String]()
+            let vault = ExtensionSettings.Vault(read: { _ in tokens }, write: { _, value in tokens = value })
+            let store = ExtensionSettings.Store(id: "test.fields", defaults: defaults, vault: vault)
+            do { _ = try store.input(fields); fatalError("Missing required field") }
+            catch ExtensionSettings.Failure.field("Token") {}
+            let draft = ["token":"fake-token", "active":"false", "notes":"a\nb", "input":installed.path, "output":folder.path]
+            try store.save(fields, edits: draft)
+            let values = try store.input(fields)
+            let encoded = try JSONEncoder().encode(values)
+            let output = try JSONSerialization.jsonObject(with: encoded) as! [String:Any]
+            expect(output["scale"] as? Double == 1.5 && output["active"] as? Bool == false, "Send typed values")
+            expect(output["color"] as? String == "red" && output["name"] == nil, "Apply defaults and omit empty fields")
+            expect(output["notes"] as? String == "a\nb" && output["input"] as? String == installed.path &&
+                   output["output"] as? String == folder.path, "Send multiline strings and paths")
+            expect(output["token"] as? String == "fake-token" &&
+                   !String(describing: defaults.persistentDomain(forName: suite)).contains("fake-token"), "Keep secrets out of defaults")
+            var failing = store
+            failing.vault.write = { _, _ in throw ExtensionSettings.Failure.keychain }
+            do { try failing.save(fields, edits: ["token":"other", "name":"lost"]); fatalError("Write failure") }
+            catch ExtensionSettings.Failure.keychain {}
+            let unchanged = try store.input(fields)
+            expect(unchanged == values, "Do not partially save changes")
+            try store.remove(keepingData: true)
+            do { _ = try store.input(fields); fatalError("Reinstall requires consent") }
+            catch ExtensionSettings.Failure.review {}
+            try store.save(fields, edits: store.draft(fields))
+            let restoredValues = try store.input(fields)
+            expect(restoredValues == values, "Confirm kept data")
+            try store.remove(keepingData: false)
+            expect(!store.hasData && tokens.isEmpty, "Forget removed settings and secrets")
             let examples = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
                 .appendingPathComponent("Tests/Fixtures/Extensions")
             for (name, expected) in [("Count", "1"), ("Names", installed.lastPathComponent), ("Paths", installed.path)] {
@@ -163,6 +217,7 @@ struct ExtensionRegressionTests {
                     var spec = try JSONSerialization.jsonObject(with: Data(contentsOf: json)) as! [String: Any]
                     spec["accepts"] = ["text"]
                     spec["output"] = "files"
+                    spec["settings"] = [["type":"number", "key":"scale", "label":"Scale", "default":1.5] as [String:Any]]
                     try JSONSerialization.data(withJSONObject: spec).write(to: json)
                     let exported = try await ExtensionAPI.run(ExtensionAPI.Package(future), items: [text],
                                                               sources: [text.exportSource!], dataRoot: dataRoot)

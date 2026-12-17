@@ -197,7 +197,7 @@ struct ExtensionPreferencesTab: View {
     private func confirmRemoval(_ entry: ShelfExtension) -> ExtensionInstallAccess.RemovalChoice {
         let alert = NSAlert()
         alert.messageText = String(localized: "extensions.remove.title", defaultValue: "Move “\(entry.name)” to the Trash?")
-        alert.informativeText = String(localized: "extensions.remove.detail", defaultValue: "Clear the checkbox to keep saved data for a future reinstall. Plupo will reset the extension’s menu settings either way.")
+        alert.informativeText = String(localized: "extensions.remove.detail", defaultValue: "This also deletes saved extension settings and Keychain secrets. Clear the checkbox to keep them for reinstall. Menu settings always reset.")
         let checkbox = NSButton(checkboxWithTitle: String(localized: "extensions.remove.data", defaultValue: "Also delete extension data"), target: nil, action: nil)
         checkbox.state = .on
         checkbox.sizeToFit()
@@ -296,38 +296,114 @@ private struct ExtensionEditor: View {
         return options + [icon]
     }
 
+    @State private var edits = [String: String]()
+    @State private var failure: String?
+    @State private var loaded = false
+    private var fields: [ExtensionSettings.Field] { entry.package.manifest.fields }
+    private var store: ExtensionSettings.Store { .init(id: entry.package.manifest.id) }
+
+    @ViewBuilder private func control(_ field: ExtensionSettings.Field) -> some View {
+        let value = Binding(get: { edits[field.key] ?? field.initial }, set: { edits[field.key] = $0 })
+        let label = Text(verbatim: field.label + (field.required == true ? " *" : ""))
+        switch field.type {
+        case .string, .number:
+            TextField(text: value) { label }
+        case .password:
+            SecureField(text: value) { label }
+        case .boolean:
+            Toggle(isOn: Binding(get: { value.wrappedValue == "true" },
+                                 set: { value.wrappedValue = String($0) })) { label }
+        case .select:
+            Picker(selection: value) {
+                Text("extensions.fields.none").tag("")
+                ForEach(field.options ?? [], id: \.self) { Text(verbatim: $0).tag($0) }
+            } label: { label }
+        case .multiline:
+            LabeledContent {
+                TextEditor(text: value).frame(height: 76).border(.secondary.opacity(0.3))
+                    .accessibilityLabel(label)
+            } label: { label }
+        case .directory, .file:
+            LabeledContent {
+                HStack {
+                    Text(verbatim: value.wrappedValue).lineLimit(1).truncationMode(.middle)
+                        .help(Text(verbatim: value.wrappedValue))
+                    Button("extensions.fields.choose") {
+                        let panel = NSOpenPanel()
+                        panel.canChooseDirectories = field.type == .directory
+                        panel.canChooseFiles = field.type == .file
+                        if panel.runModal() == .OK, let url = panel.url { value.wrappedValue = url.path }
+                    }
+                    if !value.wrappedValue.isEmpty {
+                        Button("extensions.fields.clear") { value.wrappedValue = "" }
+                    }
+                }
+            } label: { label }
+        }
+    }
+
+    private var form: some View {
+        Form {
+            TextField("extensions.name", text: $entry.settings.name, prompt: Text(verbatim: entry.title))
+            TextField("extensions.description", text: $entry.settings.detail)
+            Picker("extensions.icon", selection: $entry.settings.symbol) {
+                ForEach(icons, id: \.self) {
+                    Image(systemName: $0).tag($0)
+                }
+            }.pickerStyle(.segmented)
+            Picker("extensions.filter", selection: $entry.settings.filter) {
+                ForEach(ShelfExtension.Filter.allCases, id: \.self) { Text($0.label).tag($0) }
+            }
+            if entry.package.manifest.output != "none" {
+                Picker("extensions.output", selection: $entry.settings.destination) {
+                    Text("extensions.output.shelf").tag(ShelfExtension.Destination.shelf)
+                    Text("extensions.output.clipboard").tag(ShelfExtension.Destination.clipboard)
+                    Text("extensions.output.discard").tag(ShelfExtension.Destination.discard)
+                }
+            }
+            Text("extensions.api.filter").font(.caption).foregroundStyle(.secondary)
+            if !fields.isEmpty {
+                Divider()
+                Text("extensions.fields.notice").font(.caption).foregroundStyle(.secondary)
+                if fields.contains(where: { $0.type == .password }) {
+                    Text("extensions.fields.secret").font(.caption)
+                }
+                ForEach(fields) { field in control(field) }
+            }
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(verbatim: entry.description).font(.headline).lineLimit(1)
-            Form {
-                TextField("extensions.name", text: $entry.settings.name, prompt: Text(verbatim: entry.title))
-                TextField("extensions.description", text: $entry.settings.detail)
-                Picker("extensions.icon", selection: $entry.settings.symbol) {
-                    ForEach(icons, id: \.self) {
-                        Image(systemName: $0).tag($0)
-                    }
-                }.pickerStyle(.segmented)
-                Picker("extensions.filter", selection: $entry.settings.filter) {
-                    ForEach(ShelfExtension.Filter.allCases, id: \.self) { Text($0.label).tag($0) }
-                }
-                if entry.package.manifest.output != "none" {
-                    Picker("extensions.output", selection: $entry.settings.destination) {
-                        Text("extensions.output.shelf").tag(ShelfExtension.Destination.shelf)
-                        Text("extensions.output.clipboard").tag(ShelfExtension.Destination.clipboard)
-                        Text("extensions.output.discard").tag(ShelfExtension.Destination.discard)
-                    }
-                }
-                Text("extensions.api.filter").font(.caption).foregroundStyle(.secondary)
+            if fields.isEmpty {
+                form
+            } else {
+                ScrollView { form.padding(5) }.frame(height: 340)
             }
+            if let failure { Text(verbatim: failure).font(.caption).foregroundStyle(.red) }
             HStack {
                 Spacer()
                 Button("extensions.cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("extensions.save") {
                     entry.settings.name = entry.settings.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                    do {
+                        if !fields.isEmpty { try store.save(fields, edits: edits) }
+                    } catch {
+                        failure = error.localizedDescription
+                        return
+                    }
                     save(entry)
                     dismiss()
-                }.keyboardShortcut(.defaultAction)
+                }.keyboardShortcut(.defaultAction).disabled(!loaded)
             }
-        }.padding(20).frame(width: 450)
+        }.padding(20).frame(width: fields.isEmpty ? 450 : 520)
+        .onAppear {
+            guard !loaded else { return }
+            do {
+                edits = try store.draft(fields)
+                loaded = true
+            } catch { failure = error.localizedDescription }
+        }
     }
 }

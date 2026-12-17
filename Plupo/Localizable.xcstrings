@@ -811,12 +811,12 @@
         }
       }
     },
-    "extensions.output" : {
+    "extensions.fields.choose" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Results"
+            "value" : "Choose…"
           }
         }
       }
@@ -836,7 +836,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clear the checkbox to keep saved data for a future reinstall. Plupo will reset the extension’s menu settings either way."
+            "value" : "This also deletes saved extension settings and Keychain secrets. Clear the checkbox to keep them for reinstall. Menu settings always reset."
           }
         }
       }
@@ -857,6 +857,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Move “%@” to the Trash?"
+          }
+        }
+      }
+    },
+    "extensions.fields.clear" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear"
+          }
+        }
+      }
+    },
+    "extensions.fields.invalid" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check “%@” in the extension’s settings."
+          }
+        }
+      }
+    },
+    "extensions.fields.keychain" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plupo could not access the extension’s secrets in Keychain."
+          }
+        }
+      }
+    },
+    "extensions.fields.none" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        }
+      }
+    },
+    "extensions.fields.notice" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The extension receives these values when it runs. An asterisk marks required fields."
+          }
+        }
+      }
+    },
+    "extensions.fields.review" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Review and save the extension’s settings before sharing saved secrets again."
+          }
+        }
+      }
+    },
+    "extensions.fields.secret" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plupo stores hidden values in Keychain. The script can read and send them to other services. Only enter keys you trust this extension to use."
+          }
+        }
+      }
+    },
+    "extensions.output" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Results"
           }
         }
       }

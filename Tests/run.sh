@@ -18,7 +18,7 @@ if [ "$mode" != --window ]; then
     Plupo/UpdateChecker.swift Tests/UpdateRegressionTests.swift -o "$output_dir/update-tests"
   "$output_dir/update-tests"
   xcrun swiftc -DPLUPO_STANDALONE_TESTS -parse-as-library -swift-version 5 -default-isolation MainActor \
-    Plupo/ShelfItem.swift Plupo/PlupoTemporaryFiles.swift Plupo/ShelfExtension.swift Plupo/ExtensionAPI.swift \
+    Plupo/ShelfItem.swift Plupo/PlupoTemporaryFiles.swift Plupo/ShelfExtension.swift Plupo/ExtensionAPI.swift Plupo/ExtensionSettings.swift \
     Plupo/ExtensionCatalog.swift Plupo/ShelfUserAction.swift Tests/ExtensionRegressionTests.swift -o "$output_dir/extension-tests"
   "$output_dir/extension-tests"
 fi
