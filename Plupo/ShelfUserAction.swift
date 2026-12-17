@@ -96,23 +96,19 @@ struct ExtensionInstallAccess {
     func remove(_ entry: ShelfExtension, dataRoot: URL = ExtensionAPI.defaultDataRoot,
                 confirm: () -> RemovalChoice, choose: () -> URL?,
                 trash: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }) throws -> Bool {
-        let data = ExtensionAPI.dataURL(for: entry.package.manifest.id, in: dataRoot)
-        func isDirectory(_ url: URL) throws -> Bool {
-            let info = try url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
-            return info.isDirectory == true && info.isSymbolicLink != true
-        }
+        guard entry.profileID == nil else { throw ExtensionAPI.Failure.invalid }
+        let profiles = entry.profiles(in: defaults)
+        let data = ExtensionAPI.dataURL(for: entry.storageID, in: dataRoot)
         let files = FileManager.default
-        let store = ExtensionSettings.Store(id: entry.package.manifest.id, defaults: defaults)
-        var choice = RemovalChoice.keepData
+        let store = ExtensionSettings.Store(id: entry.storageID, defaults: defaults)
         var empty = true
         if files.fileExists(atPath: data.path) {
-            guard try isDirectory(dataRoot), try isDirectory(data) else { throw ExtensionAPI.Failure.invalid }
+            guard try dataRoot.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink == false,
+                  try data.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink == false else { throw ExtensionAPI.Failure.invalid }
             empty = try files.contentsOfDirectory(atPath: data.path).isEmpty
         }
-        if !empty || store.hasData {
-            choice = confirm()
-            guard choice != .cancel else { return false }
-        }
+        let choice: RemovalChoice = !empty || store.hasData || !profiles.isEmpty ? confirm() : .keepData
+        guard choice != .cancel else { return false }
         let removed = try perform(choose: choose) { folder in
             let target = folder.appendingPathComponent(entry.url.lastPathComponent)
             guard try ExtensionAPI.Package(target).manifest.id == entry.package.manifest.id else {
@@ -123,11 +119,21 @@ struct ExtensionInstallAccess {
         }
         guard removed else { return false }
         // Never retry package removal if moving its separate data folder fails.
+        for var profile in profiles {
+            if choice == .trashData {
+                try profile.deleteProfile(in: defaults, dataRoot: dataRoot, trash: trash)
+            } else {
+                profile.settings.enabled = false
+                profile.settings.pinnedToMenu = false
+                profile.save(to: defaults)
+                try ExtensionSettings.Store(id: profile.storageID, defaults: defaults).remove(keepingData: true)
+            }
+        }
         try store.remove(keepingData: choice == .keepData)
         if choice == .trashData && !empty {
-            guard try isDirectory(dataRoot), try isDirectory(data) else { throw ExtensionAPI.Failure.invalid }
+            guard try dataRoot.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink == false, try data.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink == false else { throw ExtensionAPI.Failure.invalid }
             try trash(data)
-        } else if empty, (try? isDirectory(dataRoot)) == true {
+        } else if empty, (try? dataRoot.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) == false {
             // rmdir cannot remove files created while the permission panel was open.
             _ = rmdir(data.path)
         }

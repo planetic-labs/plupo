@@ -129,6 +129,8 @@ Open **Preferences → Extensions → Browse** to explore the [official catalog]
 3. Right-click a card or stack and choose **Extensions**. Only actions matching the entire selection appear.
 4. **Browse** offers newer versions. Updates replace local edits to the package. Updating or disabling an extension preserves its settings. The trash button under **Installed** moves the package to the Trash and clears its settings. Reinstalling starts with the defaults.
 
+Use **+** beside an installed extension to add a named profile. For example, configure two destinations for the same upload script. Each profile is a separate action with its own fields, secrets, icon, filter and result destination. Deleting a profile leaves the package and other profiles in place. Removing the package removes all its actions.
+
 **Only install extensions you trust.** Plupo checks the catalog signature and package checksum. This verifies origin and integrity, not script behavior. Extensions run outside the app sandbox and can modify originals. Returned cards follow your usual privacy settings. Python or Ruby actions require the corresponding interpreter. Standalone scripts and Automator workflows are no longer listed. Existing files stay on disk.
 
 If an extension needs a newer Plupo version, Preferences shows the requirement. If the extension has saved data, removal also moves it to the Trash by default. Uncheck **Also delete extension data** to keep it for a future reinstall.

@@ -78,6 +78,12 @@ Read `request.get("settings", {})` in Python. Earlier builds including 0.2.1 Bet
 
 Plupo stores password fields in macOS Keychain and passes them in plain text to the script via standard input. Never log the full request, echo secrets in results or save them in the package. Ordinary fields use Plupo preferences. Removing saved data deletes both kinds of settings. After reinstalling with retained secrets, review and save the fields before running the extension.
 
+## Action profiles
+
+Starting in 0.2.1 Beta 2, one package can expose multiple named actions. Add a profile with **+** under **Preferences → Extensions → Installed**. The same action runs from the shelf menu and the pointer’s Quick Actions grid. The grid passes the dropped items directly. The menu passes the selected cards.
+
+Plupo supplies the active profile’s settings, secrets and data directory on each invocation. Scripts can continue to read `settings` without managing profiles. New profiles start with manifest defaults and no copied secrets. The optional `profile` object provides a stable `id` (the string `default` or a UUID), a user-editable `name`, and the selected `destination` (`shelf`, `clipboard` or `discard`). Return the usual JSON response. Plupo routes it. Shared package files remain common to every profile. Separate storage does not sandbox scripts from one another.
+
 ## One invocation
 
 Read one UTF-8 JSON object from standard input until EOF. No path arguments are supplied.
@@ -86,6 +92,7 @@ Read one UTF-8 JSON object from standard input until EOF. No path arguments are 
 {
   "apiVersion": 1,
   "settings": {},
+  "profile": {"id":"default","name":"File Names","destination":"shelf"},
   "context": {
     "appVersion": "0.2.1",
     "locale": "en_US",
@@ -108,7 +115,7 @@ Read one UTF-8 JSON object from standard input until EOF. No path arguments are 
 
 **context** reports the base Plupo version, current locale identifier, Plupo process architecture (`arm64` or `x86_64`) and macOS version.
 
-**dataPath** is a writable Application Support directory per manifest ID. It survives updates. When removing a package with saved data, users can uncheck **Also delete extension data** to keep that directory. Otherwise it moves to the Trash. Reusing the ID reuses the data. Treat it as shared between concurrent invocations. Avoid storing secrets here.
+**dataPath** is a writable Application Support directory per manifest ID and profile. It survives updates. When removing a package with saved data, users can uncheck **Also delete extension data** to keep that directory. Otherwise it moves to the Trash. The default profile retains its original path. Treat it as shared between concurrent invocations. Avoid storing secrets here.
 
 **tempPath** is a fresh writable directory for each call. Plupo removes it when the call ends, including errors and timeouts. Returning a file inside it keeps that directory under the temporary import retention policy. Save important files elsewhere.
 

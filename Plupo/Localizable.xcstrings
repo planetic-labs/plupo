@@ -1,6 +1,56 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "profiles.add" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Profile"
+          }
+        }
+      }
+    },
+    "profiles.hint" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Give this action a name. Each profile has its own settings and secrets."
+          }
+        }
+      }
+    },
+    "profiles.remove" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete the profile “%@”?"
+          }
+        }
+      }
+    },
+    "profiles.detail" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This deletes only this profile’s settings, secrets and data. The extension and other profiles stay installed."
+          }
+        }
+      }
+    },
+    "profiles.delete" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete Profile"
+          }
+        }
+      }
+    },
     "actions.folder.instructions" : {
       "localizations" : {
         "en" : {
@@ -836,7 +886,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This also deletes saved extension settings and Keychain secrets. Clear the checkbox to keep them for reinstall. Menu settings always reset."
+            "value" : "This removes all profiles for this extension. Clear the checkbox to keep their settings, data and Keychain secrets for reinstall."
           }
         }
       }

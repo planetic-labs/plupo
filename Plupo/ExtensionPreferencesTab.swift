@@ -85,10 +85,15 @@ struct ExtensionPreferencesTab: View {
                     if let requirement = ExtensionAPI.requirement(entry.package.manifest.minimumAppVersion) {
                         Text(verbatim: requirement.localizedDescription).font(.caption).foregroundStyle(.secondary)
                     }
+                    if entry.profileID != nil { Label { Text(verbatim: entry.title) } icon: { Image(systemName: "arrow.turn.down.right") }.font(.caption).foregroundStyle(.secondary) }
                     Text(verbatim: entry.detail).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                 }
                 Spacer()
                 Group {
+                    if entry.profileID == nil {
+                        Button { editing = entry.newProfile() } label: { Image(systemName: "plus") }
+                            .help("profiles.add").accessibilityLabel("profiles.add")
+                    }
                     Button { NSWorkspace.shared.activateFileViewerSelecting([entry.url]) } label: {
                         Image(systemName: "folder")
                     }.help("extensions.reveal").accessibilityLabel("extensions.reveal")
@@ -197,7 +202,7 @@ struct ExtensionPreferencesTab: View {
     private func confirmRemoval(_ entry: ShelfExtension) -> ExtensionInstallAccess.RemovalChoice {
         let alert = NSAlert()
         alert.messageText = String(localized: "extensions.remove.title", defaultValue: "Move “\(entry.name)” to the Trash?")
-        alert.informativeText = String(localized: "extensions.remove.detail", defaultValue: "This also deletes saved extension settings and Keychain secrets. Clear the checkbox to keep them for reinstall. Menu settings always reset.")
+        alert.informativeText = String(localized: "extensions.remove.detail", defaultValue: "This removes all profiles for this extension. Clear the checkbox to keep their settings, data and Keychain secrets for reinstall.")
         let checkbox = NSButton(checkboxWithTitle: String(localized: "extensions.remove.data", defaultValue: "Also delete extension data"), target: nil, action: nil)
         checkbox.state = .on
         checkbox.sizeToFit()
@@ -209,6 +214,16 @@ struct ExtensionPreferencesTab: View {
     }
 
     private func remove(_ entry: ShelfExtension) {
+        if entry.profileID != nil {
+            let alert = NSAlert()
+            alert.messageText = String(localized: "profiles.remove", defaultValue: "Delete the profile “\(entry.name)”?")
+            alert.informativeText = String(localized: "profiles.detail", defaultValue: "This deletes only this profile’s settings, secrets and data. The extension and other profiles stay installed.")
+            alert.addButton(withTitle: String(localized: "profiles.delete", defaultValue: "Delete Profile")).hasDestructiveAction = true
+            alert.addButton(withTitle: String(localized: "extensions.cancel", defaultValue: "Cancel"))
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+            do { try entry.deleteProfile(); reload() } catch { self.error = error.localizedDescription }
+            return
+        }
         let prompt = String(localized: "catalog.trash", defaultValue: "Move \(entry.url.lastPathComponent) to the Trash? Select the Application Scripts folder to confirm.")
         error = nil
         do {
@@ -300,7 +315,7 @@ private struct ExtensionEditor: View {
     @State private var failure: String?
     @State private var loaded = false
     private var fields: [ExtensionSettings.Field] { entry.package.manifest.fields }
-    private var store: ExtensionSettings.Store { .init(id: entry.package.manifest.id) }
+    private var store: ExtensionSettings.Store { .init(id: entry.storageID) }
 
     @ViewBuilder private func control(_ field: ExtensionSettings.Field) -> some View {
         let value = Binding(get: { edits[field.key] ?? field.initial }, set: { edits[field.key] = $0 })
@@ -344,6 +359,7 @@ private struct ExtensionEditor: View {
 
     private var form: some View {
         Form {
+            if entry.profileID != nil { Text("profiles.hint").font(.caption).foregroundStyle(.secondary) }
             TextField("extensions.name", text: $entry.settings.name, prompt: Text(verbatim: entry.title))
             TextField("extensions.description", text: $entry.settings.detail)
             Picker("extensions.icon", selection: $entry.settings.symbol) {
@@ -395,7 +411,7 @@ private struct ExtensionEditor: View {
                     }
                     save(entry)
                     dismiss()
-                }.keyboardShortcut(.defaultAction).disabled(!loaded)
+                }.keyboardShortcut(.defaultAction).disabled(!loaded || (entry.profileID != nil && entry.settings.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
             }
         }.padding(20).frame(width: fields.isEmpty ? 450 : 520)
         .onAppear {

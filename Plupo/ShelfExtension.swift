@@ -79,7 +79,49 @@ struct ShelfExtension: Identifiable {
         }
     }
 
-    let id: String
+    var profileID: UUID?
+    var storageID: String { package.manifest.id + (profileID.map { ":" + $0.uuidString } ?? "") }
+    var id: String { "package." + storageID }
+    private var profilesKey: String { "extensionProfiles.v1." + package.manifest.id }
+    var profile: ExtensionAPI.Profile {
+        .init(id: profileID?.uuidString ?? "default", name: name,
+              destination: package.manifest.output == "none" ? "discard" : settings.destination.rawValue)
+    }
+
+    func newProfile() -> Self {
+        var action = self
+        action.profileID = UUID()
+        action.settings = Settings(enabled: true, symbol: settings.symbol, returnOutput: package.manifest.output != "none")
+        return action
+    }
+
+    func profiles(in defaults: UserDefaults) -> [Self] {
+        let ids = defaults.stringArray(forKey: profilesKey) ?? []
+        var seen = Set<UUID>()
+        return ids.compactMap { raw in
+            guard let uuid = UUID(uuidString: raw), seen.insert(uuid).inserted else { return nil }
+            var action = self
+            action.profileID = uuid
+            guard let data = defaults.data(forKey: action.key),
+                  let saved = try? JSONDecoder().decode(Settings.self, from: data) else { return nil }
+            action.settings = saved
+            return action
+        }
+    }
+
+    func deleteProfile(in defaults: UserDefaults = .standard, dataRoot: URL = ExtensionAPI.defaultDataRoot,
+                       trash: (URL) throws -> Void = { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) }) throws {
+        guard let profileID else { throw ExtensionAPI.Failure.invalid }
+        let folder = ExtensionAPI.dataURL(for: storageID, in: dataRoot)
+        if FileManager.default.fileExists(atPath: folder.path) {
+            guard try dataRoot.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink == false else { throw ExtensionAPI.Failure.invalid }
+            try trash(folder)
+        }
+        try ExtensionSettings.Store(id: storageID, defaults: defaults).remove(keepingData: false)
+        clearSettings(from: defaults)
+        defaults.set((defaults.stringArray(forKey: profilesKey) ?? []).filter { $0 != profileID.uuidString }, forKey: profilesKey)
+    }
+
     let package: ExtensionAPI.Package
     let title: String
     let description: String
@@ -98,6 +140,13 @@ struct ShelfExtension: Identifiable {
 
     func save(to defaults: UserDefaults = .standard) {
         defaults.set(try? JSONEncoder().encode(settings), forKey: key)
+        if let profileID {
+            var ids = defaults.stringArray(forKey: profilesKey) ?? []
+            if !ids.contains(profileID.uuidString) {
+                ids.append(profileID.uuidString)
+                defaults.set(ids, forKey: profilesKey)
+            }
+        }
     }
 
     func clearSettings(from defaults: UserDefaults) {
@@ -111,7 +160,7 @@ struct ShelfExtension: Identifiable {
             let spec = package.manifest
             let info = [spec.description, spec.author, spec.version].compactMap { $0 }.joined(separator: " · ")
             let symbol = spec.icon.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) == nil ? nil : $0 }
-            return Self(id: "package." + spec.id, package: package, title: spec.name, description: info,
+            return Self(package: package, title: spec.name, description: info,
                         settings: Settings(enabled: false, symbol: symbol ?? "terminal", returnOutput: spec.output != "none"))
         }
         let counts = Dictionary(grouping: local, by: \.id)
@@ -122,7 +171,7 @@ struct ShelfExtension: Identifiable {
                 result.settings = saved
             }
             return result
-        }
+        }.flatMap { [$0] + $0.profiles(in: defaults) }
     }
 
     @MainActor func run(on items: [ShelfItem]) async throws -> [ShelfItem] {
@@ -130,7 +179,7 @@ struct ShelfExtension: Identifiable {
         let sources = items.compactMap(\.exportSource)
         guard items.count == sources.count else { throw CocoaError(.fileReadNoSuchFile) }
         guard ShelfUserAction.isInstalledAction(url) else { throw CocoaError(.fileReadNoPermission) }
-        let cards = try await ExtensionAPI.run(package, items: items, sources: sources)
+        let cards = try await ExtensionAPI.run(package, items: items, sources: sources, profile: profile)
         return try settings.destination.deliver(cards)
     }
 }

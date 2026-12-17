@@ -136,7 +136,12 @@ enum ExtensionAPI {
         return folder
     }
 
+    struct Profile: Encodable {
+        let id, name, destination: String
+    }
+
     struct Input: Encodable {
+        let profile: Profile
         let context = Context()
         let settings: [String: ExtensionSettings.Value]
         let dataPath, tempPath: String
@@ -188,17 +193,21 @@ enum ExtensionAPI {
     }
 
     static func run(_ package: Package, items: [ShelfItem], sources: [ShelfItem.ExportSource],
-                    dataRoot: URL = defaultDataRoot, defaults: UserDefaults = .standard) async throws -> [ShelfItem] {
+                    profile: Profile? = nil, dataRoot: URL = defaultDataRoot, defaults: UserDefaults = .standard) async throws -> [ShelfItem] {
         guard !items.isEmpty, items.count == sources.count, items.count <= 100,
               items.allSatisfy(package.manifest.accepts) else { throw Failure.invalid }
         let checked = try Package(package.executable.deletingLastPathComponent())
         guard checked.executable == package.executable, checked.manifest == package.manifest else { throw Failure.invalid }
         if let error = requirement(checked.manifest.minimumAppVersion) { throw error }
-        let settings = try ExtensionSettings.Store(id: checked.manifest.id, defaults: defaults).input(checked.manifest.fields)
+        let profile = profile ?? Profile(id: "default", name: checked.manifest.name,
+                                         destination: checked.manifest.output == "none" ? "discard" : "shelf")
+        guard profile.id == "default" || UUID(uuidString: profile.id) != nil else { throw Failure.invalid }
+        let storageID = checked.manifest.id + (profile.id == "default" ? "" : ":" + profile.id)
+        let settings = try ExtensionSettings.Store(id: storageID, defaults: defaults).input(checked.manifest.fields)
         let urls = try await Task.detached { try sources.map { try $0.prepare(forArchive: true) } }.value
         let access = ScopedFileAccess(urls)
         defer { withExtendedLifetime(access) {} }
-        let data = try dataDirectory(for: checked.manifest.id, in: dataRoot)
+        let data = try dataDirectory(for: storageID, in: dataRoot)
         let temp = try PlupoTemporaryFiles.makeOwnedDirectory(in: PlupoTemporaryFiles.session.appendingPathComponent("imported"))
         var keepFiles = false
         defer { if !keepFiles { try? FileManager.default.removeItem(at: temp) } }
@@ -220,7 +229,7 @@ enum ExtensionAPI {
             return Input.Item(type: kind, path: url.path, id: item.id, name: url.lastPathComponent,
                               contentType: contentType.identifier, isTemporary: temporary)
         }
-        let input = Input(settings: settings, dataPath: data.path, tempPath: temp.path,
+        let input = Input(profile: profile, settings: settings, dataPath: data.path, tempPath: temp.path,
                           extensionPath: checked.executable.deletingLastPathComponent().path, items: inputs)
         let task = try NSUserUnixTask(url: checked.executable)
         let result = try await exchange(task, input: JSONEncoder().encode(input))

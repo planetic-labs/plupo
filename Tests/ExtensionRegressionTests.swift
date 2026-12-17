@@ -224,6 +224,36 @@ struct ExtensionRegressionTests {
                     guard case .file(let resultURL) = exported.first?.content,
                           PlupoTemporaryFiles.isInside(resultURL, root: PlupoTemporaryFiles.session)
                     else { fatalError("Expected temporary result") }
+                    var first = entry.newProfile()
+                    first.settings.name = "Server 1"
+                    first.settings.destination = .clipboard
+                    first.save(to: defaults)
+                    var second = entry.newProfile()
+                    second.settings.name = "Server 2"
+                    second.save(to: defaults)
+                    let profiles = ShelfExtension.catalog(scripts: [copy], defaults: defaults)
+                    expect(profiles.map(\.id) == [entry.id, first.id, second.id], "One package provides independent actions")
+                    expect(profiles[1].profile.destination == "clipboard" && profiles[2].profile.destination == "shelf",
+                           "Keep profile output choices separate")
+                    let secondStore = ExtensionSettings.Store(id: second.storageID, defaults: defaults)
+                    let firstStore = ExtensionSettings.Store(id: first.storageID, defaults: defaults)
+                    let testPackage = try ExtensionAPI.Package(future)
+                    try firstStore.save(testPackage.manifest.fields, edits: ["scale": "3"])
+                    try secondStore.save(testPackage.manifest.fields, edits: ["scale": "4"])
+                    for action in [first, second] {
+                        let results = try await ExtensionAPI.run(testPackage, items: [text], sources: [text.exportSource!],
+                                                                profile: action.profile, dataRoot: dataRoot, defaults: defaults)
+                        guard case .file(let url) = results.first?.content else { fatalError("Missing profile output") }
+                        let folder = ExtensionAPI.dataURL(for: action.storageID, in: dataRoot)
+                        let marker = try String(contentsOf: folder.appendingPathComponent("profile"), encoding: .utf8)
+                        expect(marker == action.name, "Each profile gets its own data directory")
+                        try files.removeItem(at: url.deletingLastPathComponent())
+                    }
+                    func mockTrash(_ url: URL) throws { try files.moveItem(at: url, to: root.appendingPathComponent(UUID().uuidString)) }
+                    try first.deleteProfile(in: defaults, dataRoot: dataRoot, trash: mockTrash)
+                    expect(!firstStore.hasData && secondStore.hasData && reloadEntry().profiles(in: defaults).map(\.id) == [second.id],
+                           "Deleting a profile preserves its siblings and package")
+                    try second.deleteProfile(in: defaults, dataRoot: dataRoot, trash: mockTrash)
                     let contents = try String(contentsOf: resultURL, encoding: .utf8)
                     expect(contents == "hello" && PlupoTemporaryFiles.kind(of: resultURL) == .imported,
                            "A returned temporary file remains readable after the script exits")
