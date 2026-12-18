@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.1
+
 ### Added
 
 - **Menu bar.** Bring recent files, images and stacks back to the shelf with one click. Browse thumbnails in All Files and clear the session history independently of the shelf. When disk space runs low, open temporary file management directly from the warning.
