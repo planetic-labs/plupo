@@ -6,8 +6,8 @@ enum QuickAction: Identifiable {
 
     static func available() -> [Self] {
         [.zip, .paths, .pdf] + ShelfExtension.catalog().filter {
-            $0.settings.enabled && ExtensionAPI.requirement($0.package.manifest.minimumAppVersion) == nil
-        }.map(Self.plugin)
+            $0.settings.enabled && $0.available
+        }.flatMap(\.commands).map(Self.plugin)
     }
 
     var id: String {
@@ -24,7 +24,7 @@ enum QuickAction: Identifiable {
         case .zip: String(localized: "archive.create", defaultValue: "Create ZIP")
         case .paths: String(localized: "files.copyPath", defaultValue: "Copy Path")
         case .pdf: String(localized: "images.pdf.create", defaultValue: "Create PDF")
-        case .plugin(let entry): entry.name
+        case .plugin(let entry): entry.actionTitle
         }
     }
 
@@ -33,7 +33,7 @@ enum QuickAction: Identifiable {
         case .zip: "archivebox"
         case .paths: "doc.on.doc"
         case .pdf: "doc.richtext"
-        case .plugin(let entry): entry.settings.symbol
+        case .plugin(let entry): entry.command?.icon ?? entry.settings.symbol
         }
     }
 
@@ -61,7 +61,7 @@ enum QuickAction: Identifiable {
         case .paths: return file
         case .pdf: return file || image
         case .plugin(let entry):
-            let allowed = entry.package.manifest.accepts
+            let allowed = entry.selection.types
             let filter = entry.settings.filter
             if file {
                 return allowed.contains(.file) || allowed.contains(.folder) || allowed.contains(.pdf) || allowed.contains(.image)
@@ -72,23 +72,28 @@ enum QuickAction: Identifiable {
         }
     }
 
-    @MainActor func job(input: @escaping @MainActor () async throws -> [ShelfItem]) -> ShelfOperations.Job {
+    @MainActor func job(holding selection: [ShelfItem] = [], source: ExtensionAPI.Source = .shelf, input: @escaping @MainActor () async throws -> [ShelfItem]) -> ShelfOperations.Job {
         let external: Bool
         if case .plugin = self { external = true } else { external = false }
-        return .init(title: title, symbol: symbol, external: external) { context in
+        let inputs = ShelfOperations.Inputs(selection)
+        return .init(inputs: inputs, title: title, symbol: symbol, external: external) { context in
             let items = try await input()
+            inputs.items = items
             try Task.checkCancellation()
-            return try await run(items, context: context)
+            return try await run(items, source: source, context: context)
         }
     }
 
-    @MainActor func run(_ items: [ShelfItem], context: ActionContext) async throws -> [ShelfItem] {
+    @MainActor func run(_ items: [ShelfItem], source: ExtensionAPI.Source = .shelf, context: ActionContext) async throws -> [ShelfItem] {
         guard accepts(items) else { throw CocoaError(.fileReadUnsupportedScheme) }
         switch self {
         case .plugin(let entry):
-            guard let current = ShelfExtension.catalog().first(where: { $0.id == entry.id }),
-                  current.package.manifest == entry.package.manifest else { throw ExtensionAPI.Failure.invalid }
-            return try await current.run(on: items, context: context)
+            let fields = entry.command?.parameters ?? entry.package.manifest.commands().first?.parameters ?? []
+            let parameters = try await ExtensionParameterPrompt.request(title: entry.actionTitle, fields: fields)
+            try Task.checkCancellation()
+            guard let current = ShelfExtension.catalog().flatMap(\.commands).first(where: { $0.id == entry.id }),
+                  current.owner == entry.owner, current.package.manifest == entry.package.manifest else { throw ExtensionAPI.Failure.invalid }
+            return try await current.run(on: items, source: source, parameters: parameters, context: context)
         case .zip:
             let sources = items.compactMap(\.exportSource)
             let url = try await context.worker {
@@ -103,6 +108,9 @@ enum QuickAction: Identifiable {
             NSPasteboard.general.clearContents()
             guard NSPasteboard.general.setString(paths.joined(separator: "\n"), forType: .string) else {
                 throw ExtensionAPI.Failure.clipboard
+            }
+            for item in items {
+                if case .file(let url) = item.content { PlupoTemporaryFiles.handedOff(url) }
             }
             context.copied()
             return []
@@ -122,7 +130,7 @@ extension ShelfViewModel {
             onDropFinished?()
             return false
         }
-        operations.submit(action.job { try await input() })
+        operations.submit(action.job(source: .quickAction) { try await input() })
         return true
     }
 }

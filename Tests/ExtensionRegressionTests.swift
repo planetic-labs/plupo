@@ -3,6 +3,48 @@ import AppKit
 
 @main
 struct ExtensionRegressionTests {
+    @MainActor static func verifyStop(package: URL, root: URL, item: ShelfItem) async throws {
+        for cancel in [true, false] {
+            let folder = root.appendingPathComponent(UUID().uuidString + ".plupoextension")
+            try FileManager.default.copyItem(at: package, to: folder)
+            let script = try ExtensionAPI.Package(folder).executable
+            let manifest = folder.appendingPathComponent("manifest.json")
+            var spec = try JSONSerialization.jsonObject(with: Data(contentsOf: manifest)) as! [String: Any]
+            spec["execution"] = ["entrypoint": script.lastPathComponent, "timeout": cancel ? 8 : 1] as [String: Any]
+            try JSONSerialization.data(withJSONObject: spec).write(to: manifest)
+            try Data("""
+            #!/usr/bin/env python3
+            import json, sys, time, pathlib
+            paths = json.load(sys.stdin)["paths"]
+            root = pathlib.Path(paths["extension"])
+            flag = pathlib.Path(paths["running"])
+            assert flag.exists()
+            (root / "started").touch()
+            for _ in range(500):
+                if not flag.exists():
+                    (root / "stopped").touch()
+                    break
+                time.sleep(0.01)
+            """.utf8).write(to: script)
+            func waitFor(_ name: String) async throws {
+                for _ in 0..<300 {
+                    if FileManager.default.fileExists(atPath: folder.appendingPathComponent(name).path) { return }
+                    try await Task.sleep(for: .milliseconds(10))
+                }
+                fatalError("Extension never \(name)")
+            }
+            let run = Task { @MainActor in
+                try await ExtensionAPI.run(ExtensionAPI.Package(folder), items: [item], dataRoot: root)
+            }
+            try await waitFor("started")
+            if cancel { run.cancel() }
+            do { _ = try await run.value; fatalError("Unexpected success") }
+            catch is CancellationError where cancel {}
+            catch ExtensionAPI.Failure.timeout where !cancel {}
+            try await waitFor("stopped")
+        }
+    }
+
     @MainActor static func main() async throws {
         let suite = "Plupo.ExtensionRegression.\(UUID())"
         let defaults = UserDefaults(suiteName: suite)!
@@ -46,6 +88,20 @@ struct ExtensionRegressionTests {
             defaults.set(Data([0]), forKey: keyName)
             _ = try reopened.perform(choose: { nil }) { _ in fatalError("Revoked access") }
             expect(defaults.data(forKey: keyName) == nil, "Discard invalid grants")
+            let probe = root.appendingPathComponent("probe.sh")
+            for header in ["#!/bin/sh", "#! /usr/bin/env sh", "#!/usr/bin/env -S python3 -I"] {
+                try Data((header + "\nexit 1\n").utf8).write(to: probe)
+                try ExtensionAPI.checkInterpreter(probe, path: "/bin")
+            }
+            for header in ["#!/usr/bin/env plupo-no-runtime", "#!/bin/plupo-no-runtime"] {
+                try Data((header + "\n").utf8).write(to: probe)
+                do {
+                    try ExtensionAPI.checkInterpreter(probe, path: "/bin:/usr/bin")
+                    fatalError("Missing runtime accepted")
+                } catch ExtensionAPI.Failure.interpreter(let name) {
+                    expect(name.hasSuffix("plupo-no-runtime"), "Identify missing runtime")
+                }
+            }
             let script = root.appendingPathComponent("Test Action.sh")
             try Data("#!/bin/sh\nprintf %s \"$1\"\n".utf8).write(to: script)
             expect(!ShelfUserAction.isAction(script, in: root), "Non-executable scripts must be rejected")
@@ -62,18 +118,21 @@ struct ExtensionRegressionTests {
             }
             let key = Curve25519.Signing.PrivateKey()
             let data = Data("""
-            {"catalogVersion":1,"extensions":[{"apiVersion":1,"id":"org.plupo.names","version":"1.10.0",
+            {"catalogVersion":2,"extensions":[{"id":"org.plupo.names","version":"1.10.0",
             "downloadURL":"https://planetic-labs.github.io/plupo-extensions/org.plupo.names-1.10.0.zip",
-            "name":"File Names","description":"Test","author":"Test","icon":"doc","entrypoint":"main.py","sha256":"bad"}]}
+            "name":"File Names","description":"Test","author":"Test","icon":"doc","entrypoint":"main.py","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}]}
             """.utf8)
             let signed = try key.signature(for: data) + data
             let publicKey = key.publicKey.rawRepresentation
+            let obsolete = Data(String(decoding: data, as: UTF8.self).replacingOccurrences(of: "Version\":2", with: "Version\":1").utf8)
+            let oldIndex = try key.signature(for: obsolete) + obsolete
+            expect((try? ExtensionCatalog.verify(oldIndex, publicKey: publicKey)) == nil, "Reject obsolete signed indexes")
             let index = try ExtensionCatalog.verify(signed, publicKey: publicKey)
             expect(index.count == 1 && index[0].newer(than: "1.9.9") && !index[0].newer(than: "2.0.0"), "Compare numeric versions")
             let latest = index[0]
             let previous = ExtensionCatalog.Entry(id: latest.id, name: latest.name, description: latest.description,
                 author: latest.author, version: "1.9.9", icon: latest.icon, entrypoint: latest.entrypoint,
-                sha256: "old", apiVersion: 1, downloadURL: root.appendingPathComponent("old.zip"))
+                sha256: "old", downloadURL: root.appendingPathComponent("old.zip"))
             var attemptsByVersion: [String] = []
             var refreshCount = 0
             let (resolved, _) = try await ExtensionCatalog.downloadCurrent(previous, load: { item in
@@ -121,7 +180,7 @@ struct ExtensionRegressionTests {
               {"type":"string","label":"Name","key":"name"},
               {"type":"password","label":"Token","key":"token","required":true},
               {"type":"boolean","label":"Enabled","key":"active","default":true},
-              {"type":"number","label":"Scale","key":"scale","default":1.5},
+              {"type":"number","label":"Scale","key":"scale","default":1.5,"min":1,"max":5,"placeholder":"1–5","description":"Scale factor"},
               {"type":"select","label":"Color","key":"color","options":["blue","red"],"default":"red"},
               {"type":"file","label":"Input","key":"input"},
               {"type":"directory","label":"Destination","key":"output"},
@@ -130,9 +189,12 @@ struct ExtensionRegressionTests {
             """.utf8)
             let fields = try JSONDecoder().decode([Field].self, from: schema)
             try Field.validate(fields)
+            expect((try? fields[3].parse("6")) == nil && (try? fields[3].parse("1")) != nil, "Enforce inclusive numeric bounds")
             do { try Field.validate(fields + fields); fatalError("Duplicate keys") }
             catch ExtensionAPI.Failure.invalid {}
-            for invalid in [#"{"type":"password","key":"key","label":"Key","default":"bad"}"#,
+            for invalid in [#"{"type":"number","key":"key","label":"Test","min":1,"default":0}"#,
+                            #"{"type":"number","key":"key","label":"Test","min":3,"max":2}"#,
+                            #"{"type":"password","key":"key","label":"Key","default":"bad"}"#,
                             #"{"type":"select","key":"key","label":"Test","options":["a","a"]}"#,
                             #"{"type":"number","key":"key","label":"Test","default":"1"}"#] {
                 let field = try JSONDecoder().decode(Field.self, from: Data(invalid.utf8))
@@ -175,31 +237,95 @@ struct ExtensionRegressionTests {
             let reply = "{\"status\":\"success\",\"items\":[]}\n"
             let events = "{\"status\":\"progress\",\"progress\":0.25}\n{\"status\":\"progress\",\"progress\":0.75}\n"
             for byte in (events + reply).utf8 { try stream.append(Data([byte]), context: progress) }
-            expect(updates == [0.25, 0.75] && stream.result == Data(reply.utf8), "Read final JSON after fragmented progress")
+            let terminal = try stream.finish()
+            expect(updates == [0.25, 0.75] && terminal.status == .success && terminal.items?.isEmpty == true, "Read final JSON after fragmented progress")
             do {
                 var multiline = ExtensionAPI.ResponseStream()
                 try multiline.append(Data("{\n\"status\":\"success\"}\n".utf8), context: progress)
                 fatalError("Multiline events are invalid")
-            } catch ExtensionAPI.Failure.response {}
+            } catch ExtensionAPI.Failure.result {}
             var malformed = ExtensionAPI.ResponseStream()
             do {
                 try malformed.append(Data("{\"status\":\"progress\",\"progress\":2}\n".utf8), context: progress)
                 fatalError("Out-of-range progress")
-            } catch ExtensionAPI.Failure.response {}
+            } catch ExtensionAPI.Failure.result {}
+            for badStream in [events, reply + reply, reply + events, ""] {
+                var decoder = ExtensionAPI.ResponseStream()
+                do {
+                    try decoder.append(Data(badStream.utf8))
+                    _ = try decoder.finish()
+                    fatalError("Require one final result")
+                } catch ExtensionAPI.Failure.response { expect(true, "Require one terminal event") }
+            }
+            var unterminated = ExtensionAPI.ResponseStream()
+            try unterminated.append(Data((events + reply.dropLast()).utf8))
+            let resultAtEOF = try unterminated.finish()
+            expect(resultAtEOF.status == .success, "Accept the last event at end of stdout")
             let examples = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
                 .appendingPathComponent("Tests/Fixtures/Extensions")
             for (name, expected) in [("Count", "1"), ("Names", installed.lastPathComponent), ("Paths", installed.path)] {
                 let packageURL = examples.appendingPathComponent(name + ".plupoextension")
-                try ShelfUserAction.install(packageURL, in: folder)
+                try ShelfUserAction.install(packageURL, in: folder, defaults: defaults)
                 let copy = folder.appendingPathComponent(packageURL.lastPathComponent)
                 let entry = ShelfExtension.catalog(scripts: [copy], defaults: defaults)[0]
                 let package = entry.package
+                expect(entry.owner == .managed(.manual), "Record manual ownership")
+                if name == "Count" {
+                    try await verifyStop(package: packageURL, root: root, item: file)
+                    expect(!ExtensionAPI.Failure.timeout.allowsRetry, "Avoid duplicate work after timeout")
+                    do {
+                        try ShelfUserAction.install(packageURL, in: folder, replacing: copy, source: .catalog, defaults: defaults)
+                        fatalError("Catalog took over a manual installation")
+                    } catch ExtensionAPI.Failure.invalid {}
+                    let catalogFolder = root.appendingPathComponent("catalog")
+                    try files.createDirectory(at: catalogFolder, withIntermediateDirectories: true)
+                    let catalogDefaults = UserDefaults(suiteName: suite + ".catalog")!
+                    defer { catalogDefaults.removePersistentDomain(forName: suite + ".catalog") }
+                    let catalogCopy = catalogFolder.appendingPathComponent(packageURL.lastPathComponent)
+                    try ShelfUserAction.install(packageURL, in: catalogFolder, source: .catalog, defaults: catalogDefaults)
+                    try ShelfUserAction.install(packageURL, in: catalogFolder, replacing: catalogCopy, source: .catalog, defaults: catalogDefaults)
+                    expect(ShelfExtension.catalog(scripts: [catalogCopy], defaults: catalogDefaults)[0].available, "Allow verified catalog updates")
+                    try Data().write(to: catalogCopy.appendingPathComponent("helper.py"))
+                    expect(!ShelfExtension.catalog(scripts: [catalogCopy], defaults: catalogDefaults)[0].available, "Reject unexpected catalog modules")
+                    let registry = ExtensionInstallations(defaults: defaults)
+                    expect(registry.owner(of: package.manifest.id) == .managed(.manual), "Retain manual ownership")
+                    let externalDefaults = UserDefaults(suiteName: suite + ".external")!
+                    defer { externalDefaults.removePersistentDomain(forName: suite + ".external") }
+                    let external = ExtensionInstallations(defaults: externalDefaults)
+                    expect(ShelfExtension.catalog(scripts: [copy], defaults: externalDefaults).isEmpty,
+                           "An unregistered package cannot inherit an old installation")
+                    let tool = root.appendingPathComponent("external-tool")
+                    try files.copyItem(at: package.executable, to: tool)
+                    try external.registerExternal(package, provider: "test", packageID: "tools/count", executable: tool)
+                    func status() -> ExtensionInstallations.Status {
+                        ShelfExtension.catalog(scripts: [copy], defaults: externalDefaults)[0].installationStatus
+                    }
+                    expect(status() == .ready, "Registered adapter is available")
+                    do {
+                        try ShelfUserAction.install(packageURL, in: folder, replacing: copy, source: .catalog, defaults: externalDefaults)
+                        fatalError("Replaced external adapter")
+                    } catch ExtensionAPI.Failure.invalid {}
+                    do {
+                        _ = try ExtensionInstallAccess(directory: folder, defaults: externalDefaults).remove(entry,
+                            confirm: { fatalError("Unexpected prompt") }, choose: { fatalError("Unexpected picker") },
+                            trash: { _ in fatalError("Trashed external adapter") })
+                        fatalError("Removed external adapter")
+                    } catch ExtensionAPI.Failure.invalid {}
+                    let original = try Data(contentsOf: package.executable)
+                    try (original + Data("\n".utf8)).write(to: package.executable)
+                    expect(ShelfExtension.catalog(scripts: [copy], defaults: defaults)[0].installationStatus == .needsRegistration, "Invalidate a changed script")
+                    expect(status() == .needsRegistration, "Adapter changes require resync")
+                    try original.write(to: package.executable)
+                    try files.removeItem(at: tool)
+                    expect(status() == .unavailable, "External tool disappeared")
+                    expect(files.fileExists(atPath: copy.path), "Keep registration separate from tool")
+                }
                 expect(!entry.settings.enabled && !package.manifest.accepts(text), "Respect opt-in and accepted types")
                 do {
-                    try ShelfUserAction.install(packageURL, in: folder)
+                    try ShelfUserAction.install(packageURL, in: folder, defaults: defaults)
                     fatalError("Existing packages must not be overwritten")
                 } catch {}
-                try ShelfUserAction.install(packageURL, in: folder, replacing: copy)
+                try ShelfUserAction.install(packageURL, in: folder, replacing: copy, defaults: defaults)
                 expect(ShelfUserAction.isAction(copy, in: folder), "Explicit replacement keeps a usable package")
                 var custom = entry
                 expect(!entry.settings.pinnedToMenu, "Packages default to Extensions")
@@ -214,31 +340,152 @@ struct ExtensionRegressionTests {
                 expect(!reloadEntry().settings.enabled && reloadEntry().name == "Files only", "Disabling preserves customization")
                 custom.settings.enabled = true
                 custom.save(to: defaults)
-                try ShelfUserAction.install(packageURL, in: folder, replacing: copy)
+                try ShelfUserAction.install(packageURL, in: folder, replacing: copy, defaults: defaults)
                 let restored = reloadEntry()
                 expect(restored.settings.pinnedToMenu && restored.name == "Files only" && restored.matches([file]) &&
                     !restored.matches([file, ShelfItem(content: .file(folder))]), "Filter the entire selection")
-                let returned = try await ExtensionAPI.run(package, items: [file], sources: [file.exportSource!], context: progress, dataRoot: dataRoot)
+                let returned = try await ExtensionAPI.run(package, items: [file], context: progress, dataRoot: dataRoot)
                 if name == "Names" { expect(updates.last == 0.64, "Read progress from a running script") }
                 if name == "Names" {
-                    let data = try ExtensionAPI.dataDirectory(for: package.manifest.id, in: dataRoot)
+                    let data = try ExtensionAPI.dataDirectory(for: entry.storageID, in: dataRoot)
                     let marker = data.appendingPathComponent("last")
                     let previous = try String(contentsOf: marker, encoding: .utf8)
                     expect(!files.fileExists(atPath: previous), "Clean scratch files after successful delivery")
-                    try ShelfUserAction.install(packageURL, in: folder, replacing: copy)
-                    _ = try await ExtensionAPI.run(package, items: [file], sources: [file.exportSource!], dataRoot: dataRoot)
+                    try ShelfUserAction.install(packageURL, in: folder, replacing: copy, defaults: defaults)
+                    _ = try await ExtensionAPI.run(package, items: [file], dataRoot: dataRoot)
                     let next = try String(contentsOf: marker, encoding: .utf8)
                     expect(previous != next && !files.fileExists(atPath: next), "Keep data across updates and renew scratch path")
                     let future = root.appendingPathComponent("Future.plupoextension")
                     try files.copyItem(at: packageURL, to: future)
                     let json = future.appendingPathComponent("manifest.json")
                     var spec = try JSONSerialization.jsonObject(with: Data(contentsOf: json)) as! [String: Any]
-                    spec["accepts"] = ["text"]
-                    spec["output"] = "files"
+                    var inherited = spec
+                    inherited["input"] = ["types":["file"], "minItems":2, "maxItems":8]
+                    inherited["execution"] = ["entrypoint":"main.py", "timeout":120]
+                    inherited["homepage"] = "https://example.org"
+                    inherited["repository"] = "https://example.org/repo"
+                    inherited["license"] = "MIT"
+                    inherited["actions"] = [
+                        ["id":"join", "name":"Join", "input":["maxItems":3], "output":["destination":"clipboard"], "timeout":600],
+                        ["id":"log", "name":"Log", "output":["types":[]]]
+                    ] as [[String:Any]]
+                    try JSONSerialization.data(withJSONObject: inherited).write(to: json)
+                    let base = try ExtensionAPI.Package(future).manifest
+                    let joined = base.rules(for: base.commands()[0])
+                    expect(joined.input.types == [.file] && joined.input.minItems == 2 && joined.input.maxItems == 3,
+                           "Merge selection fields independently")
+                    expect(joined.output.types == [.text] && joined.destination() == .clipboard &&
+                           joined.destination(preference: .shelf) == .shelf, "User choice wins over command default")
+                    expect(joined.timeout == 600 && base.rules(for: base.commands()[1]).timeout == 120,
+                           "Per-action timeout and package default")
+                    expect(base.rules(for: base.commands()[1]).destination(preference: .clipboard) == .discard,
+                           "No results cannot change the clipboard")
+                    inherited["output"] = ["types":[], "destination":"discard"]
+                    inherited["actions"] = [["id":"count", "name":"Count", "output":["types":["text"]]]]
+                    try JSONSerialization.data(withJSONObject: inherited).write(to: json)
+                    expect(custom.settings.resultDestination == nil && restored.settings.resultDestination == nil,
+                           "An inherited destination stays unset across updates")
+                    let count = ShelfExtension.catalog(scripts: [future], defaults: defaults)[0].commands[0]
+                    expect(count.profile.destination == .shelf, "Do not discard output added by a command")
+                    var multi = spec
+                    let width: [String: Any] = ["key":"width", "type":"number", "label":"Width", "min":1, "default":20]
+                    let resize: [String: Any] = ["id":"resize", "name":"Resize", "parameters":[width]]
+                    let inspect: [String: Any] = ["id":"inspect", "name":"Inspect", "input":["types":["text"]]]
+                    multi["actions"] = [resize, inspect]
+                    multi["localizations"] = ["fr":["actions":["resize":["name":"Redimensionner"]]]]
+                    try JSONSerialization.data(withJSONObject: multi).write(to: json)
+                    let tools = try ExtensionAPI.Package(future)
+                    expect(tools.manifest.commands(for: "fr")[0].name == "Redimensionner", "Translate action titles")
+                    var available = ShelfExtension.catalog(scripts: [future], defaults: defaults)[0]
+                    expect(!available.available && !available.settings.enabled && available.settings.name.isEmpty, "Do not grant settings to another package with the same ID")
+                    available = ShelfExtension(package: tools, owner: entry.owner, installationStatus: .ready,
+                                               title: entry.title, description: entry.description, settings: custom.settings)
+                    available.settings.filter = .all
+                    available.settings.actionPins["inspect"] = false
+                    let commands = available.commands
+                    expect(commands.count == 2 && commands[0].id != commands[1].id &&
+                           commands[0].storageID == commands[1].storageID, "Distinct commands share profile settings")
+                    expect(commands[0].matches([file]) && !commands[1].matches([file]) && commands[1].matches([text]),
+                           "Per-action input filters")
+                    expect(commands[0].isPinned && !commands[1].isPinned, "Independent action pins")
+                    available.settings.actionEnabled["resize"] = false
+                    expect(available.commands.count == 1, "Hide individual actions")
+                    let resized = try await ExtensionAPI.run(tools, items: [file], actionID: "resize",
+                                                            parameters: ["width":"42"], dataRoot: dataRoot)
+                    let again = try await ExtensionAPI.run(tools, items: [file], actionID: "resize", dataRoot: dataRoot)
+                    let inspected = try await ExtensionAPI.run(tools, items: [text], actionID: "inspect", dataRoot: dataRoot)
+                    expect(resized.first?.title == "resize:42" && again.first?.title == "resize:20" &&
+                           inspected.first?.title == "inspect:0", "Typed parameters are scoped to one invocation")
+                    do {
+                        _ = try await ExtensionAPI.run(tools, items: [file], actionID: "resize",
+                                                       parameters: ["width":"0"], dataRoot: dataRoot)
+                        fatalError("Invalid parameter accepted")
+                    } catch ExtensionSettings.Failure.field {}
+                    var single = spec
+                    single["parameters"] = [width]
+                    try JSONSerialization.data(withJSONObject: single).write(to: json)
+                    let once = try await ExtensionAPI.run(ExtensionAPI.Package(future), items: [file], dataRoot: dataRoot)
+                    expect(once.first?.title == "default:20", "Single-action parameters")
+                    var translated = spec
+                    translated["settings"] = [["key":"format", "type":"select", "label":"Format", "options":["raw", "html"]] as [String:Any]]
+                    translated["localizations"] = [
+                        "fr": ["name":"Noms", "settings":["format":["label":"Type", "options":["raw":"Brut"]]]] as [String:Any],
+                        "fr-CA": ["settings":["format":["description":"Choisir le format"]]]
+                    ]
+                    try JSONSerialization.data(withJSONObject: translated).write(to: json)
+                    let localized = try ExtensionAPI.Package(future).manifest
+                    let field = localized.localizedFields(for: "fr_CA")[0]
+                    expect(field.label == "Type" && field.description == "Choisir le format", "Merge regional translations")
+                    expect(field.optionLabels["raw"] == "Brut" && (try? field.parse("raw")) == .text("raw"), "Keep option values stable")
+                    expect(localized.localizedFields(for: "de")[0].label == "Format", "Fall back to base text")
+                    let invalidFields: [(String, Any, String)] = [
+                        ("localizations", ["fr":["settings":["unknown":["label":"Test"]]]], "localizations.fr.settings.unknown"),
+                        ("localizations", ["fr":["nme":"Test"]], "localizations.fr.nme"),
+                        ("actions", [["id":"go", "name":"Go", "timeout":0]], "actions.0.timeout"),
+                        ("actions", [["id":"go", "name":"Go", "timeout":3601]], "actions.0.timeout"),
+                        ("homepage", "file:///tmp", "homepage"),
+                        ("repository", "https://user@example.com", "repository"),
+                        ("license", " ", "license"),
+                        ("actions", [resize, resize], "actions"),
+                        ("actions", [String](), "actions"),
+                        ("parameters", [width, width], "parameters"),
+                        ("apiVersion", 2, "apiVersion"),
+                        ("apiVersion", "1", "apiVersion"),
+                        ("input", ["types": ["file", "file"]], "input.types"),
+                        ("input", ["types": ["text"], "minItems": 4, "maxItems": 2], "input.maxItems"),
+                        ("output", ["types": [], "destination": "clipboard"], "output.destination"),
+                        ("output", ["types": ["text", "text"]], "output.types"),
+                        ("execution", ["entrypoint": "main.py", "timeout": 3601], "execution.timeout"),
+                        ("execution", ["entrypoint": "main.py", "timout": 1], "execution.timout"),
+                        ("version", "1.01.0", "version")
+                    ]
+                    for (field, invalid, expectedKey) in invalidFields {
+                        var bad = spec
+                        bad[field] = invalid
+                        try JSONSerialization.data(withJSONObject: bad).write(to: json)
+                        do { _ = try ExtensionAPI.Package(future); fatalError("Bad manifest accepted") }
+                        catch ExtensionAPI.Failure.manifest(let key) { expect(key == expectedKey, "Report the exact manifest field") }
+                    }
+                    spec["input"] = ["types": ["link"], "maxItems": 1]
+                    spec["output"] = ["types": ["link"], "destination": "clipboard"]
+                    try JSONSerialization.data(withJSONObject: spec).write(to: json)
+                    let link = URL(string: "https://example.org/a?b=c")!
+                    let linkPackage = try ExtensionAPI.Package(future)
+                    expect(linkPackage.manifest.destination == .clipboard, "Respect default destination")
+                    expect(!linkPackage.manifest.input.allows(2), "Enforce selection limit")
+                    let links = try await ExtensionAPI.run(linkPackage, items: [ShelfItem(content: .link(link, title: nil))],
+                                                           source: .quickAction, dataRoot: dataRoot)
+                    guard case .link(let target, let title) = links.first?.content else { fatalError("Missing web link") }
+                    expect(target == link && title == "Example", "Return a link card without parsing a webloc")
+                    let linkBoard = NSPasteboard.withUniqueName()
+                    defer { linkBoard.releaseGlobally() }
+                    _ = try ShelfExtension.Destination.clipboard.deliver(links, to: linkBoard)
+                    expect(linkBoard.string(forType: .URL) == link.absoluteString, "Copy a clickable link")
+                    spec["input"] = ["types": ["text"]]
+                    spec["output"] = ["types": ["file"]]
                     spec["settings"] = [["type":"number", "key":"scale", "label":"Scale", "default":1.5] as [String:Any]]
                     try JSONSerialization.data(withJSONObject: spec).write(to: json)
-                    let exported = try await ExtensionAPI.run(ExtensionAPI.Package(future), items: [text],
-                                                              sources: [text.exportSource!], dataRoot: dataRoot)
+                    let exported = try await ExtensionAPI.run(ExtensionAPI.Package(future), items: [text], dataRoot: dataRoot)
                     guard case .file(let resultURL) = exported.first?.content,
                           PlupoTemporaryFiles.isInside(resultURL, root: PlupoTemporaryFiles.session)
                     else { fatalError("Expected temporary result") }
@@ -251,7 +498,7 @@ struct ExtensionRegressionTests {
                     second.save(to: defaults)
                     let profiles = ShelfExtension.catalog(scripts: [copy], defaults: defaults)
                     expect(profiles.map(\.id) == [entry.id, first.id, second.id], "One package provides independent actions")
-                    expect(profiles[1].profile.destination == "clipboard" && profiles[2].profile.destination == "shelf",
+                    expect(profiles[1].profile.destination == .clipboard && profiles[2].profile.destination == .shelf,
                            "Keep profile output choices separate")
                     let secondStore = ExtensionSettings.Store(id: second.storageID, defaults: defaults)
                     let firstStore = ExtensionSettings.Store(id: first.storageID, defaults: defaults)
@@ -259,7 +506,7 @@ struct ExtensionRegressionTests {
                     try firstStore.save(testPackage.manifest.fields, edits: ["scale": "3"])
                     try secondStore.save(testPackage.manifest.fields, edits: ["scale": "4"])
                     for action in [first, second] {
-                        let results = try await ExtensionAPI.run(testPackage, items: [text], sources: [text.exportSource!],
+                        let results = try await ExtensionAPI.run(testPackage, items: [text],
                                                                 profile: action.profile, dataRoot: dataRoot, defaults: defaults)
                         guard case .file(let url) = results.first?.content else { fatalError("Missing profile output") }
                         let folder = ExtensionAPI.dataURL(for: action.storageID, in: dataRoot)
@@ -276,7 +523,7 @@ struct ExtensionRegressionTests {
                     expect(contents == "hello" && PlupoTemporaryFiles.kind(of: resultURL) == .imported,
                            "A returned temporary file remains readable after the script exits")
                     try files.removeItem(at: resultURL.deletingLastPathComponent())
-                    spec["minimumAppVersion"] = "9999.0.0"
+                    spec["requires"] = ["plupo": "9999.0.0"]
                     try JSONSerialization.data(withJSONObject: spec).write(to: json)
                     do { try ShelfUserAction.install(future, in: folder, replacing: copy); fatalError("Incompatible update") }
                     catch ExtensionAPI.Failure.upgrade(let version) { expect(version == "9999.0.0", "Show required version") }
@@ -306,8 +553,8 @@ struct ExtensionRegressionTests {
                 try files.setAttributes([.posixPermissions: 0o700], ofItemAtPath: package.executable.path)
                 expect(ShelfUserAction.isAction(copy, in: folder), "Accept private executable scripts")
                 defaults.removeObject(forKey: keyName)
-                let savedData = ExtensionAPI.dataURL(for: package.manifest.id, in: dataRoot)
-                if name == "Paths" { _ = try ExtensionAPI.dataDirectory(for: package.manifest.id, in: dataRoot) }
+                let savedData = ExtensionAPI.dataURL(for: entry.storageID, in: dataRoot)
+                if name == "Paths" { _ = try ExtensionAPI.dataDirectory(for: entry.storageID, in: dataRoot) }
                 if name == "Names" {
                     let cancelled = try reopened.remove(entry, dataRoot: dataRoot, confirm: { .cancel },
                                                         choose: { fatalError("Unexpected permission request") })
@@ -334,18 +581,31 @@ struct ExtensionRegressionTests {
                 })
                 expect(removed && prompts == previousPrompts && trashed == expectedPath,
                        "Remove only the selected extension without asking for the folder again")
-                try ShelfUserAction.install(packageURL, in: folder)
+                try ShelfUserAction.install(packageURL, in: folder, defaults: defaults)
                 expect(confirmations == (name == "Names" ? 1 : 0), "Only prompt for nonempty data")
                 if name == "Names" {
                     expect(files.fileExists(atPath: savedData.appendingPathComponent("last").path), "Preserve data on reinstall")
                     let expectedData = savedData.resolvingSymlinksInPath().path
                     var moved: [String] = []
-                    _ = try reopened.remove(reloadEntry(), dataRoot: dataRoot, confirm: { .trashData }, choose: choose, trash: {
+                    do {
+                        _ = try reopened.remove(reloadEntry(), dataRoot: dataRoot, confirm: { .trashData }, choose: choose, trash: {
+                            guard $0.resolvingSymlinksInPath().path == expectedPath else { throw CocoaError(.fileWriteUnknown) }
+                            moved.append(expectedPath)
+                            try files.moveItem(at: $0, to: root.appendingPathComponent(UUID().uuidString))
+                        })
+                        fatalError("Missing cleanup failure")
+                    } catch let error as CocoaError where error.code == .fileWriteUnknown {}
+                    expect(ExtensionInstallAccess.pending(defaults) == [package.manifest.id], "Record interrupted cleanup")
+                    do {
+                        try ShelfUserAction.install(packageURL, in: folder, defaults: defaults)
+                        fatalError("Installed over pending cleanup")
+                    } catch ExtensionAPI.Failure.invalid {}
+                    try reopened.finishCleanup(id: package.manifest.id, dataRoot: dataRoot, trash: {
                         moved.append($0.resolvingSymlinksInPath().path)
                         try files.moveItem(at: $0, to: root.appendingPathComponent(UUID().uuidString))
                     })
                     expect(moved == [expectedPath, expectedData], "Trash package then data \(moved)")
-                    try ShelfUserAction.install(packageURL, in: folder)
+                    try ShelfUserAction.install(packageURL, in: folder, defaults: defaults)
                 }
                 expect(!files.fileExists(atPath: savedData.path), "Leave no unused data folder")
                 let fresh = reloadEntry()
@@ -354,16 +614,39 @@ struct ExtensionRegressionTests {
                 let json = copy.appendingPathComponent("manifest.json")
                 let original = try String(contentsOf: json, encoding: .utf8)
                 for invalid in [original.replacingOccurrences(of: "main.", with: "../main."),
-                                original.replacingOccurrences(of: "apiVersion\": 1", with: "apiVersion\": 2")] {
+                                original.replacingOccurrences(of: "execution", with: "unknown")] {
                     try invalid.write(to: json, atomically: true, encoding: .utf8)
-                    expect(!ShelfUserAction.isAction(copy, in: folder), "Reject traversal and unknown API versions")
+                    expect(!ShelfUserAction.isAction(copy, in: folder), "Reject traversal and missing execution")
                 }
             }
+            func decode(_ data: Data, output: [ExtensionAPI.Reply.Item.Kind]) throws -> [ShelfItem] {
+                var stream = ExtensionAPI.ResponseStream()
+                try stream.append(data)
+                return try ExtensionAPI.cards(from: stream.finish(), output: .init(types: output, destination: nil))
+            }
+            let empty = Data(#"{"status":"success"}"#.utf8)
+            let denied = Data(#"{"status":"error","message":"Denied","code":"AUTH","retryable":false}"#.utf8)
+            do { _ = try decode(denied, output: []); fatalError("Expected failure") }
+            catch let failure as ExtensionAPI.Failure {
+                expect(!failure.allowsRetry && failure.localizedDescription == "[AUTH] Denied", "Preserve error policy")
+            }
+            let nothing = try decode(empty, output: [])
+            expect(nothing.isEmpty, "A no-output action can omit items")
+            expect((try? decode(empty, output: [.file, .text, .link])) == nil, "Require items when results are declared")
+            for bad in ["file:///tmp/test", "custom:run", "https:///empty", "abc"] {
+                let response = Data(#"{"status":"success","items":[{"type":"link","url":"\#(bad)"}]}"#.utf8)
+                do { _ = try decode(response, output: [.file, .text, .link]); fatalError("Invalid link accepted") }
+                catch ExtensionAPI.Failure.result(let field) { expect(field == "items[0].url", "Identify invalid URL field") }
+            }
             let future = Data(#"{"status":"success","items":[{"type":"text","text":"ok","extra":42}],"other":true}"#.utf8)
-            let accepted = try ExtensionAPI.decode(future, output: "text")
-            expect(accepted.count == 1, "Ignore optional response fields")
-            expect((try? ExtensionAPI.decode(future, output: "files")) == nil, "Enforce output contract")
-            expect((try? ExtensionAPI.decode(Data(count: ExtensionAPI.limit + 1), output: "text")) == nil,
+            expect((try? decode(future, output: [.text])) == nil, "Reject unknown response fields")
+            for bad in [#"{"status":"success","items":[{"type":"text","text":"ok","path":"x"}]}"#,
+                        #"{"status":"success","progress":1}"#, #"{"status":"success","items":null}"#] {
+                expect((try? decode(Data(bad.utf8), output: [.text])) == nil, "Reject mismatched event fields")
+            }
+            let validText = Data(#"{"status":"success","items":[{"type":"text","text":"ok"}]}"#.utf8)
+            expect((try? decode(validText, output: [.file])) == nil, "Enforce output contract")
+            expect((try? decode(Data(count: ExtensionAPI.limit + 1), output: [.text])) == nil,
                    "Reject oversized output")
         }
         print("Passed \(checks) extension checks")

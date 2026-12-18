@@ -6,10 +6,18 @@
   "version": "1.0.0",
   "description": "Example extension",
   "icon": "doc",
-  "entrypoint": "main.sh",
-  "accepts": [
-    "file",
-    "folder"
-  ],
-  "output": "text"
+  "execution": {
+    "entrypoint": "main.sh"
+  },
+  "input": {
+    "types": [
+      "file",
+      "folder"
+    ]
+  },
+  "output": {
+    "types": [
+      "text"
+    ]
+  }
 }

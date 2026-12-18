@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ExtensionPreferencesTab: View {
+    @State private var pendingCleanup: [String] = []
     @State private var browsing = false
     @State private var catalog = ExtensionCatalog.cached()
     @State private var busy = false
@@ -42,7 +43,7 @@ struct ExtensionPreferencesTab: View {
                             Text("extensions.api.help").font(.headline)
                             Text("extensions.api.package")
                             Text("extensions.api.input")
-                            Text(verbatim: #"{"apiVersion":1,"items":[{"type":"file","path":"/tmp/a"}]}"#)
+                            Text(verbatim: #"{"items":[{"type":"file","path":"/tmp/a"}]}"#)
                                 .font(.system(.caption, design: .monospaced))
                             Text("extensions.api.output")
                             Text(verbatim: #"{"status":"success","items":[{"type":"text","text":"Hello"}]}"#)
@@ -55,6 +56,18 @@ struct ExtensionPreferencesTab: View {
                     .accessibilityLabel("extensions.refresh")
             }
             .disabled(busy)
+            ForEach(pendingCleanup, id: \.self) { id in
+                Button {
+                    guard let directory = ShelfUserAction.directory else { return }
+                    do {
+                        try ExtensionInstallAccess(directory: directory).finishCleanup(id: id)
+                        error = nil
+                        reload()
+                    } catch { self.error = error.localizedDescription }
+                } label: {
+                    Text(String(localized: "extensions.cleanup.retry", defaultValue: "Retry deleting data for \(id)"))
+                }.disabled(busy)
+            }
             Text("extensions.trust").font(.caption).foregroundStyle(.secondary)
             if let error { Text(error).font(.caption).foregroundStyle(.red).textSelection(.enabled) }
             if browsing {
@@ -81,6 +94,9 @@ struct ExtensionPreferencesTab: View {
             HStack(spacing: 10) {
                 Image(systemName: entry.settings.symbol).font(.title2).frame(width: 26).foregroundStyle(.secondary)
                 VStack(alignment: .leading, spacing: 2) {
+                    if entry.installationStatus == .needsRegistration {
+                        Text("extensions.changed").font(.caption).foregroundStyle(.secondary)
+                    }
                     Text(verbatim: entry.name).fontWeight(.medium).lineLimit(1)
                     if let requirement = ExtensionAPI.requirement(entry.package.manifest.minimumAppVersion) {
                         Text(verbatim: requirement.localizedDescription).font(.caption).foregroundStyle(.secondary)
@@ -90,7 +106,7 @@ struct ExtensionPreferencesTab: View {
                 }
                 Spacer()
                 Group {
-                    if entry.profileID == nil {
+                    if entry.profileID == nil && entry.available {
                         Button { editing = entry.newProfile() } label: { Image(systemName: "plus") }
                             .help("profiles.add").accessibilityLabel("profiles.add")
                     }
@@ -99,18 +115,22 @@ struct ExtensionPreferencesTab: View {
                     }.help("extensions.reveal").accessibilityLabel("extensions.reveal")
                     Button { remove(entry) } label: { Image(systemName: "trash") }
                         .help("catalog.remove").accessibilityLabel("catalog.remove")
+                        .disabled(entry.profileID == nil && !entry.owner.isManaged)
                     Button { editing = entry } label: { Image(systemName: "gearshape") }
+                        .disabled(!entry.available)
                         .help("extensions.edit").accessibilityLabel("extensions.edit")
                 }
                 Toggle(isOn: Binding(get: { entry.settings.pinnedToMenu }, set: { pinned in
                     var updated = entry
                     updated.settings.pinnedToMenu = pinned
+                    updated.settings.actionPins.removeAll()
                     updated.save()
                     reload()
                 })) {
                     Image(systemName: entry.settings.pinnedToMenu ? "pin.fill" : "pin")
                 }
                 .toggleStyle(.button)
+                .disabled(!entry.available)
                 .help("extensions.pin")
                 .accessibilityLabel("extensions.pin")
                 Toggle(isOn: Binding(get: { entry.settings.enabled }, set: { enabled in
@@ -119,7 +139,7 @@ struct ExtensionPreferencesTab: View {
                     updated.save()
                     reload()
                 })) { Text(verbatim: entry.name) }.labelsHidden().toggleStyle(.switch).controlSize(.small)
-                    .disabled(ExtensionAPI.requirement(entry.package.manifest.minimumAppVersion) != nil)
+                    .disabled(!entry.available)
             }.padding(6)
         }
     }
@@ -130,15 +150,15 @@ struct ExtensionPreferencesTab: View {
             HStack(spacing: 10) {
                 Image(systemName: item.icon).font(.title2).frame(width: 26).foregroundStyle(.secondary)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: item.name).fontWeight(.medium)
-                    Text(verbatim: item.description).font(.callout)
+                    Text(verbatim: item.displayName).fontWeight(.medium)
+                    Text(verbatim: item.displayDescription).font(.callout)
                     Text(verbatim: [item.author, item.version, item.entrypoint].joined(separator: " · "))
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
                 if let requirement = ExtensionAPI.requirement(item.minimumAppVersion) {
                     Text(verbatim: requirement.localizedDescription).font(.caption).foregroundStyle(.secondary)
-                } else if let existing, !item.newer(than: existing.package.manifest.version) {
+                } else if let existing, existing.owner != .managed(.catalog) || !existing.available || existing.package.manifest.author != item.author || !item.newer(than: existing.package.manifest.version) {
                     Text("extensions.local").font(.caption).foregroundStyle(.secondary)
                 } else {
                     Button(existing == nil ? LocalizedStringKey("extensions.confirm") : LocalizedStringKey("catalog.update")) {
@@ -170,25 +190,28 @@ struct ExtensionPreferencesTab: View {
         Task {
             defer { busy = false }
             do {
+                let installations = ExtensionInstallations(defaults: .standard)
+                try installations.requireInstallable(requested.id)
                 let (item, source) = try await ExtensionCatalog.downloadCurrent(requested) { catalog = $0 }
                 defer { try? FileManager.default.removeItem(at: source.deletingLastPathComponent()) }
-                let message = String(localized: "catalog.consent", defaultValue: "Install \(item.name) \(item.version) by \(item.author)? Extensions can modify original files. Updating replaces the installed package and its local edits. Confirm the Application Scripts folder.")
+                let message = String(localized: "catalog.consent", defaultValue: "Install \(item.displayName) \(item.version) by \(item.author)? Extensions can modify original files. Updating replaces the installed package and its local edits. Confirm the Application Scripts folder.")
                 guard let folder = ShelfUserAction.directory else { throw CocoaError(.fileNoSuchFile) }
                 do {
                     let installed = try ExtensionInstallAccess(directory: folder).perform(choose: { authorize(message) }) {
-                        try ShelfUserAction.install(source, in: $0, replacing: old?.url)
+                        try ShelfUserAction.install(source, in: $0, replacing: old?.url, source: .catalog)
                     }
                     guard installed else { return }
                 } catch {
                     // Finder can finish an installation if the sandbox refuses the copy.
                     guard ExtensionInstallAccess.denied(error) else { throw error }
+                    try installations.requireInstallable(item.id)
                     let parent = URL.cachesDirectory.appendingPathComponent(UUID().uuidString)
                     try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
                     let target = parent.appendingPathComponent(old?.url.lastPathComponent ?? source.lastPathComponent)
                     try FileManager.default.copyItem(at: source, to: target)
                     NSWorkspace.shared.activateFileViewerSelecting([target])
                     NSWorkspace.shared.open(folder)
-                    self.error = String(localized: "catalog.finder", defaultValue: "Copy the verified package into the Application Scripts folder in Finder to finish installation.")
+                    self.error = String(localized: "catalog.finder", defaultValue: "Copy the verified package into Application Scripts, then select that copy with Install Extension.")
                     return
                 }
                 reload()
@@ -243,7 +266,10 @@ struct ExtensionPreferencesTab: View {
         }
     }
 
-    private func reload() { entries = ShelfExtension.catalog() }
+    private func reload() {
+        entries = ShelfExtension.catalog()
+        pendingCleanup = ExtensionInstallAccess.pending(.standard)
+    }
 
     private func authorize(_ message: String, removing: Bool = false) -> URL? {
         guard let directory = ShelfUserAction.directory else {
@@ -294,7 +320,7 @@ struct ExtensionPreferencesTab: View {
             }
             if installed { reload() }
         } catch {
-            self.error = error.localizedDescription + " " + String(localized: "extensions.fallback", defaultValue: "You can also copy the action into the scripts folder in Finder.")
+            self.error = error.localizedDescription + " " + String(localized: "extensions.fallback", defaultValue: "You can also copy the package into Application Scripts and select that copy with Install Extension.")
         }
     }
 }
@@ -317,26 +343,128 @@ private struct ExtensionEditor: View {
     private var fields: [ExtensionSettings.Field] { entry.package.manifest.fields }
     private var store: ExtensionSettings.Store { .init(id: entry.storageID) }
 
-    @ViewBuilder private func control(_ field: ExtensionSettings.Field) -> some View {
+    private func destination(selection: Binding<ExtensionAPI.Destination>) -> some View {
+        Picker("extensions.output", selection: selection) {
+            Text("extensions.output.shelf").tag(ShelfExtension.Destination.shelf)
+            Text("extensions.output.clipboard").tag(ShelfExtension.Destination.clipboard)
+            Text("extensions.output.discard").tag(ShelfExtension.Destination.discard)
+        }
+    }
+
+    private var form: some View {
+        Form {
+            if entry.profileID != nil { Text("profiles.hint").font(.caption).foregroundStyle(.secondary) }
+            TextField("extensions.name", text: $entry.settings.name, prompt: Text(verbatim: entry.title))
+            TextField("extensions.description", text: $entry.settings.detail)
+            Picker("extensions.icon", selection: $entry.settings.symbol) {
+                ForEach(icons, id: \.self) {
+                    Image(systemName: $0).tag($0)
+                }
+            }.pickerStyle(.segmented)
+            Picker("extensions.filter", selection: $entry.settings.filter) {
+                ForEach(ShelfExtension.Filter.allCases, id: \.self) { Text($0.label).tag($0) }
+            }
+            if entry.package.manifest.actions != nil {
+                ForEach(entry.package.manifest.commands()) { action in
+                    Divider()
+                    HStack {
+                        Toggle(isOn: Binding(get: { entry.settings.actionEnabled[action.id] ?? true },
+                                             set: { entry.settings.actionEnabled[action.id] = $0 })) {
+                            Text(verbatim: action.name)
+                        }
+                        Spacer()
+                        Toggle(isOn: Binding(get: { entry.settings.actionPins[action.id] ?? entry.settings.pinnedToMenu },
+                                             set: { entry.settings.actionPins[action.id] = $0 })) {
+                            Image(systemName: "pin")
+                        }.toggleStyle(.button).accessibilityLabel("extensions.pin")
+                    }
+                    if !entry.package.manifest.rules(for: action).output.types.isEmpty {
+                        destination(selection: Binding(get: { entry.destination(for: action) },
+                                                       set: { entry.settings.actionDestinations[action.id] = $0 }))
+                    }
+                }
+            } else if !entry.package.manifest.output.types.isEmpty {
+                destination(selection: Binding(get: { entry.destination(for: nil) }, set: { entry.settings.destination = $0 }))
+            }
+            Text("extensions.api.filter").font(.caption).foregroundStyle(.secondary)
+            if !fields.isEmpty {
+                Divider()
+                Text("extensions.fields.notice").font(.caption).foregroundStyle(.secondary)
+                if fields.contains(where: { $0.type == .password }) {
+                    Text("extensions.fields.secret").font(.caption)
+                }
+                ForEach(fields) { field in ExtensionFieldControl(field: field, edits: $edits) }
+            }
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(verbatim: entry.description).font(.headline).lineLimit(1)
+            if fields.isEmpty && entry.package.manifest.actions == nil {
+                form
+            } else {
+                ScrollView { form.padding(5) }.frame(height: 340)
+            }
+            if let failure { Text(verbatim: failure).font(.caption).foregroundStyle(.red) }
+            HStack {
+                Spacer()
+                Button("extensions.cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("extensions.save") {
+                    entry.settings.name = entry.settings.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                    do {
+                        try entry.validateInstallation()
+                        if !fields.isEmpty { try store.save(fields, edits: edits) }
+                    } catch {
+                        failure = error.localizedDescription
+                        return
+                    }
+                    save(entry)
+                    dismiss()
+                }.keyboardShortcut(.defaultAction).disabled(!loaded || (entry.profileID != nil && entry.settings.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
+            }
+        }.padding(20).frame(width: fields.isEmpty && entry.package.manifest.actions == nil ? 450 : 520)
+        .onAppear {
+            guard !loaded else { return }
+            do {
+                try entry.validateInstallation()
+                edits = try store.draft(fields)
+                loaded = true
+            } catch { failure = error.localizedDescription }
+        }
+    }
+}
+
+private struct ExtensionFieldControl: View {
+    let field: ExtensionSettings.Field
+    @Binding var edits: [String: String]
+
+    @ViewBuilder var body: some View {
         let value = Binding(get: { edits[field.key] ?? field.initial }, set: { edits[field.key] = $0 })
         let label = Text(verbatim: field.label + (field.required == true ? " *" : ""))
+        let prompt = field.placeholder.map { Text(verbatim: $0) }
         switch field.type {
         case .string, .number:
-            TextField(text: value) { label }
+            TextField(text: value, prompt: prompt) { label }
         case .password:
-            SecureField(text: value) { label }
+            SecureField(text: value, prompt: prompt) { label }
         case .boolean:
             Toggle(isOn: Binding(get: { value.wrappedValue == "true" },
                                  set: { value.wrappedValue = String($0) })) { label }
         case .select:
             Picker(selection: value) {
                 Text("extensions.fields.none").tag("")
-                ForEach(field.options ?? [], id: \.self) { Text(verbatim: $0).tag($0) }
+                ForEach(field.options ?? [], id: \.self) { Text(verbatim: field.optionLabels[$0] ?? $0).tag($0) }
             } label: { label }
         case .multiline:
             LabeledContent {
                 TextEditor(text: value).frame(height: 76).border(.secondary.opacity(0.3))
                     .accessibilityLabel(label)
+                    .overlay(alignment: .topLeading) {
+                        if value.wrappedValue.isEmpty {
+                            prompt?.foregroundStyle(.secondary).padding(5).allowsHitTesting(false)
+                        }
+                    }
             } label: { label }
         case .directory, .file:
             LabeledContent {
@@ -355,71 +483,78 @@ private struct ExtensionEditor: View {
                 }
             } label: { label }
         }
-    }
-
-    private var form: some View {
-        Form {
-            if entry.profileID != nil { Text("profiles.hint").font(.caption).foregroundStyle(.secondary) }
-            TextField("extensions.name", text: $entry.settings.name, prompt: Text(verbatim: entry.title))
-            TextField("extensions.description", text: $entry.settings.detail)
-            Picker("extensions.icon", selection: $entry.settings.symbol) {
-                ForEach(icons, id: \.self) {
-                    Image(systemName: $0).tag($0)
-                }
-            }.pickerStyle(.segmented)
-            Picker("extensions.filter", selection: $entry.settings.filter) {
-                ForEach(ShelfExtension.Filter.allCases, id: \.self) { Text($0.label).tag($0) }
-            }
-            if entry.package.manifest.output != "none" {
-                Picker("extensions.output", selection: $entry.settings.destination) {
-                    Text("extensions.output.shelf").tag(ShelfExtension.Destination.shelf)
-                    Text("extensions.output.clipboard").tag(ShelfExtension.Destination.clipboard)
-                    Text("extensions.output.discard").tag(ShelfExtension.Destination.discard)
-                }
-            }
-            Text("extensions.api.filter").font(.caption).foregroundStyle(.secondary)
-            if !fields.isEmpty {
-                Divider()
-                Text("extensions.fields.notice").font(.caption).foregroundStyle(.secondary)
-                if fields.contains(where: { $0.type == .password }) {
-                    Text("extensions.fields.secret").font(.caption)
-                }
-                ForEach(fields) { field in control(field) }
-            }
+        if let hint = field.description {
+            Text(verbatim: hint).font(.caption).foregroundStyle(.secondary)
         }
     }
+}
+
+private struct ParameterForm: View {
+    let fields: [ExtensionSettings.Field]
+    let finish: ([String: String]?) -> Void
+    @State private var edits = [String: String]()
+    @State private var failure: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text(verbatim: entry.description).font(.headline).lineLimit(1)
-            if fields.isEmpty {
-                form
-            } else {
-                ScrollView { form.padding(5) }.frame(height: 340)
+        VStack(alignment: .leading, spacing: 14) {
+            ScrollView {
+                Form {
+                    ForEach(fields) { ExtensionFieldControl(field: $0, edits: $edits) }
+                }.padding(6)
             }
-            if let failure { Text(verbatim: failure).font(.caption).foregroundStyle(.red) }
+            if let failure { Text(verbatim: failure).foregroundStyle(.red).font(.caption) }
             HStack {
                 Spacer()
-                Button("extensions.cancel") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("extensions.save") {
-                    entry.settings.name = entry.settings.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                Button("extensions.cancel") { finish(nil) }.keyboardShortcut(.cancelAction)
+                Button("extensions.run") {
                     do {
-                        if !fields.isEmpty { try store.save(fields, edits: edits) }
-                    } catch {
-                        failure = error.localizedDescription
-                        return
-                    }
-                    save(entry)
-                    dismiss()
-                }.keyboardShortcut(.defaultAction).disabled(!loaded || (entry.profileID != nil && entry.settings.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
+                        _ = try ExtensionSettings.Field.values(fields, edits: edits)
+                        finish(edits)
+                    } catch { failure = error.localizedDescription }
+                }.keyboardShortcut(.defaultAction)
             }
-        }.padding(20).frame(width: fields.isEmpty ? 450 : 520)
-        .onAppear {
-            guard !loaded else { return }
-            do {
-                edits = try store.draft(fields)
-                loaded = true
-            } catch { failure = error.localizedDescription }
+        }.padding(20).frame(width: 480, height: min(460, 162 + CGFloat(fields.count) * 70))
+    }
+}
+
+// One nonmodal panel per operation. Cancellation and closing the panel both resume the waiter.
+@MainActor final class ExtensionParameterPrompt: NSObject, NSWindowDelegate {
+    private var continuation: CheckedContinuation<[String: String], Error>?
+    private var panel: NSPanel?
+
+    static func request(title: String, fields: [ExtensionSettings.Field]) async throws -> [String: String] {
+        guard !fields.isEmpty else { return [:] }
+        let prompt = ExtensionParameterPrompt()
+        return try await withTaskCancellationHandler {
+            try Task.checkCancellation()
+            return try await withCheckedThrowingContinuation { continuation in
+                prompt.continuation = continuation
+                let form = ParameterForm(fields: fields) { edits in prompt.finish(edits) }
+                let panel = NSPanel(contentViewController: NSHostingController(rootView: form))
+                prompt.panel = panel
+                panel.styleMask = [.titled, .closable]
+                panel.title = title
+                panel.delegate = prompt
+                panel.hidesOnDeactivate = false
+                panel.isReleasedWhenClosed = false
+                panel.center()
+                NSApp.activate(ignoringOtherApps: true)
+                panel.makeKeyAndOrderFront(nil)
+            }
+        } onCancel: {
+            Task { @MainActor in prompt.finish(nil) }
         }
+    }
+
+    func windowWillClose(_ notification: Notification) { finish(nil, closing: true) }
+
+    private func finish(_ edits: [String: String]?, closing: Bool = false) {
+        guard let continuation else { return }
+        self.continuation = nil
+        panel?.delegate = nil
+        if !closing { panel?.close() }
+        panel = nil
+        if let edits { continuation.resume(returning: edits) }
+        else { continuation.resume(throwing: CancellationError()) }
     }
 }

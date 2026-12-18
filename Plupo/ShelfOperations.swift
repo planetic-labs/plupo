@@ -1,6 +1,8 @@
 import Foundation
 import Combine
 
+protocol ActionRetryPolicy: Error { var allowsRetry: Bool { get } }
+
 struct ActionContext: Sendable {
     let id: UUID
     let report: @MainActor @Sendable (Double?, String?) -> Void
@@ -31,12 +33,22 @@ struct ActionContext: Sendable {
         let title, symbol: String
         let external: Bool
         var phase = Phase.waiting
+        var allowsRetry = true
         var fraction: Double?
         var message: String?
     }
 
     typealias Work = @MainActor (ActionContext) async throws -> [ShelfItem]
+    final class Inputs {
+        var items: [ShelfItem]
+        init(_ items: [ShelfItem] = []) { self.items = items }
+    }
+
+    var retainedInputs: [ShelfItem] { jobs.values.flatMap { $0.inputs.items } }
+    var running: Bool { !tasks.isEmpty }
+
     struct Job {
+        var inputs = Inputs()
         let title, symbol: String
         var external = false
         var copied = false
@@ -92,6 +104,7 @@ struct ActionContext: Sendable {
         if cards[i].phase == .stopping || error is CancellationError {
             dismiss(id)
         } else if let error {
+            cards[i].allowsRetry = (error as? ActionRetryPolicy)?.allowsRetry ?? true
             cards[i].phase = .failed(error.localizedDescription)
         } else if !output.isEmpty {
             deliver?(output)
@@ -122,7 +135,7 @@ struct ActionContext: Sendable {
 
     func retry(_ id: UUID) {
         guard let job = jobs[id], let card = cards.first(where: { $0.id == id }),
-              case .failed = card.phase else { return }
+              card.allowsRetry, case .failed = card.phase else { return }
         dismiss(id)
         submit(job)
     }

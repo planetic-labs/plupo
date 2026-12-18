@@ -6,10 +6,18 @@
   "version": "1.0.0",
   "description": "Example extension",
   "icon": "doc",
-  "entrypoint": "main.py",
-  "accepts": [
-    "file",
-    "folder"
-  ],
-  "output": "text"
+  "execution": {
+    "entrypoint": "main.py"
+  },
+  "input": {
+    "types": [
+      "file",
+      "folder"
+    ]
+  },
+  "output": {
+    "types": [
+      "text"
+    ]
+  }
 }

@@ -37,26 +37,7 @@ struct ShelfExtension: Identifiable {
         }
     }
 
-    enum Destination: String, Codable {
-        case shelf, clipboard, discard
-
-        @MainActor func deliver(_ cards: [ShelfItem], to board: NSPasteboard = .general) throws -> [ShelfItem] {
-            guard self == .clipboard, !cards.isEmpty else { return self == .shelf ? cards : [] }
-            let writers: [NSPasteboardWriting] = try cards.map { card in
-                switch card.content {
-                case .text(let text):
-                    let item = NSPasteboardItem()
-                    guard item.setString(text, forType: .string) else { throw ExtensionAPI.Failure.clipboard }
-                    return item
-                case .file(let url): return url as NSURL
-                default: throw ExtensionAPI.Failure.response
-                }
-            }
-            board.clearContents()
-            guard board.writeObjects(writers) else { throw ExtensionAPI.Failure.clipboard }
-            return []
-        }
-    }
+    typealias Destination = ExtensionAPI.Destination
 
     struct Settings: Codable {
         var enabled = true
@@ -64,34 +45,62 @@ struct ShelfExtension: Identifiable {
         var detail = ""
         var symbol = "terminal"
         var filter = Filter.all
-        // Preserve the previous shelf/discard choice until the user picks a destination.
-        var returnOutput = false
-        private(set) var resultDestination: Destination?
+        var resultDestination: Destination?
+        var pinned: Bool?
+        var actionPins: [String: Bool] = [:]
+        var actionEnabled: [String: Bool] = [:]
+        var actionDestinations: [String: Destination] = [:]
         var destination: Destination {
-            get { resultDestination ?? (returnOutput ? .shelf : .discard) }
+            get { resultDestination ?? .shelf }
             set { resultDestination = newValue }
         }
-        // Settings saved before menu pinning have no value for this key.
-        var pinned: Bool?
         var pinnedToMenu: Bool {
             get { pinned ?? false }
             set { pinned = newValue }
         }
+
+        static func load(_ data: Data) -> Self? {
+            try? JSONDecoder().decode(Self.self, from: data)
+        }
+    }
+
+    var command: ExtensionAPI.Action?
+    var commands: [Self] {
+        guard package.manifest.actions != nil else { return [self] }
+        return package.manifest.commands().compactMap { action in
+            guard settings.actionEnabled[action.id] != false else { return nil }
+            var copy = self
+            copy.command = action
+            return copy
+        }
+    }
+    var selection: ExtensionAPI.Selection { package.manifest.rules(for: command).input }
+    var actionTitle: String {
+        guard let command else { return name }
+        return settings.name.isEmpty ? command.name : command.name + " · " + name
+    }
+    var isPinned: Bool {
+        guard let command else { return settings.pinnedToMenu }
+        return settings.actionPins[command.id] ?? settings.pinnedToMenu
+    }
+    func destination(for command: ExtensionAPI.Action?) -> Destination {
+        let preference = if let command { settings.actionDestinations[command.id] } else { settings.resultDestination }
+        return package.manifest.rules(for: command).destination(preference: preference)
     }
 
     var profileID: UUID?
-    var storageID: String { package.manifest.id + (profileID.map { ":" + $0.uuidString } ?? "") }
-    var id: String { "package." + storageID }
-    private var profilesKey: String { "extensionProfiles.v1." + package.manifest.id }
+    var storageID: String { profile.storageID(for: package.manifest.id) }
+    var id: String { "package." + storageID + (command.map { ":" + $0.id } ?? "") }
+    private var profilesKey: String { "extensions.profiles." + package.manifest.id }
     var profile: ExtensionAPI.Profile {
         .init(id: profileID?.uuidString ?? "default", name: name,
-              destination: package.manifest.output == "none" ? "discard" : settings.destination.rawValue)
+              destination: destination(for: command))
     }
 
     func newProfile() -> Self {
         var action = self
         action.profileID = UUID()
-        action.settings = Settings(enabled: true, symbol: settings.symbol, returnOutput: package.manifest.output != "none")
+        action.settings = Settings(enabled: true, symbol: settings.symbol)
         return action
     }
 
@@ -103,7 +112,7 @@ struct ShelfExtension: Identifiable {
             var action = self
             action.profileID = uuid
             guard let data = defaults.data(forKey: action.key),
-                  let saved = try? JSONDecoder().decode(Settings.self, from: data) else { return nil }
+                  let saved = Settings.load(data) else { return nil }
             action.settings = saved
             return action
         }
@@ -123,17 +132,22 @@ struct ShelfExtension: Identifiable {
     }
 
     let package: ExtensionAPI.Package
+    let owner: ExtensionInstallations.Owner
+    let installationStatus: ExtensionInstallations.Status
+    var available: Bool {
+        installationStatus == .ready && ExtensionAPI.requirement(package.manifest.minimumAppVersion) == nil
+    }
     let title: String
     let description: String
     var settings: Settings
 
     var name: String { settings.name.isEmpty ? title : settings.name }
-    var detail: String { settings.detail.isEmpty ? description : settings.detail }
+    var detail: String { command?.description ?? (settings.detail.isEmpty ? description : settings.detail) }
     var url: URL { package.executable.deletingLastPathComponent() }
 
     func matches(_ items: [ShelfItem]) -> Bool {
-        settings.enabled && ExtensionAPI.requirement(package.manifest.minimumAppVersion) == nil && !items.isEmpty && items.count <= 100 &&
-            items.allSatisfy { package.manifest.accepts($0) && settings.filter.accepts($0) }
+        settings.enabled && available && selection.allows(items.count) &&
+            items.allSatisfy { package.manifest.accepts($0, selection: selection) && settings.filter.accepts($0) }
     }
 
     private var key: String { "shelfExtension.v1." + id }
@@ -155,34 +169,70 @@ struct ShelfExtension: Identifiable {
 
     static func catalog(scripts: [URL] = ShelfUserAction.installedActions(),
                         defaults: UserDefaults = .standard) -> [Self] {
+        let installations = ExtensionInstallations(defaults: defaults)
         let local = scripts.compactMap { url -> Self? in
             guard let package = try? ExtensionAPI.Package(url) else { return nil }
             let spec = package.manifest
-            let info = [spec.description, spec.author, spec.version].compactMap { $0 }.joined(separator: " · ")
+            let info = [spec.displayDescription, spec.author, spec.version].compactMap { $0 }.joined(separator: " · ")
             let symbol = spec.icon.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) == nil ? nil : $0 }
-            return Self(package: package, title: spec.name, description: info,
-                        settings: Settings(enabled: false, symbol: symbol ?? "terminal", returnOutput: spec.output != "none"))
+            let owner = installations.owner(of: spec.id)
+            guard owner != .unregistered else { return nil }
+            return Self(package: package, owner: owner,
+                        installationStatus: installations.status(owner, adapter: package), title: spec.displayName, description: info,
+                        settings: Settings(enabled: false, symbol: symbol ?? "terminal"))
         }
         let counts = Dictionary(grouping: local, by: \.id)
         return local.filter { counts[$0.id, default: []].count <= 1 }.map { entry in
+            guard entry.installationStatus == .ready else { return entry }
             var result = entry
             if let data = defaults.data(forKey: entry.key),
-               let saved = try? JSONDecoder().decode(Settings.self, from: data) {
+               let saved = Settings.load(data) {
                 result.settings = saved
             }
             return result
-        }.flatMap { [$0] + $0.profiles(in: defaults) }
+        }.flatMap { [$0] + ($0.installationStatus == .ready ? $0.profiles(in: defaults) : []) }
     }
 
-    @MainActor func run(on items: [ShelfItem], context: ActionContext) async throws -> [ShelfItem] {
+    func validateInstallation() throws {
+        let current = try ExtensionAPI.Package(url)
+        guard current.fingerprint == package.fingerprint,
+              ExtensionInstallations(defaults: .standard).status(owner, adapter: current) == .ready
+        else { throw CocoaError(.fileReadNoPermission) }
+    }
+
+    @MainActor func run(on items: [ShelfItem], source: ExtensionAPI.Source = .shelf, parameters: [String: String] = [:], context: ActionContext) async throws -> [ShelfItem] {
         guard matches(items) else { throw CocoaError(.fileReadUnsupportedScheme) }
-        let sources = items.compactMap(\.exportSource)
-        guard items.count == sources.count else { throw CocoaError(.fileReadNoSuchFile) }
-        guard ShelfUserAction.isInstalledAction(url) else { throw CocoaError(.fileReadNoPermission) }
-        let cards = try await ExtensionAPI.run(package, items: items, sources: sources, profile: profile, context: context)
+        guard ExtensionInstallations(defaults: .standard).owner(of: package.manifest.id) == owner,
+              installationStatus == .ready,
+              ShelfUserAction.isInstalledAction(url) else { throw CocoaError(.fileReadNoPermission) }
+        let cards = try await ExtensionAPI.run(package, items: items, actionID: command?.id ?? "default",
+                                               parameters: parameters, source: source, profile: profile, context: context, validateInstallation: validateInstallation)
         try Task.checkCancellation()
-        let output = try settings.destination.deliver(cards)
-        if settings.destination == .clipboard && !cards.isEmpty { context.copied() }
+        let output = try profile.destination.deliver(cards)
+        if profile.destination == .clipboard && !cards.isEmpty { context.copied() }
         return output
+    }
+}
+
+extension ExtensionAPI.Destination {
+    @MainActor func deliver(_ cards: [ShelfItem], to board: NSPasteboard = .general) throws -> [ShelfItem] {
+        guard self == .clipboard, !cards.isEmpty else { return self == .shelf ? cards : [] }
+        let writers: [NSPasteboardWriting] = try cards.map { card in
+            switch card.content {
+            case .text(let text):
+                let item = NSPasteboardItem()
+                guard item.setString(text, forType: .string) else { throw ExtensionAPI.Failure.clipboard }
+                return item
+            case .file(let url): return url as NSURL
+            case .link(let url, _): return url as NSURL
+            default: throw ExtensionAPI.Failure.response
+            }
+        }
+        board.clearContents()
+        guard board.writeObjects(writers) else { throw ExtensionAPI.Failure.clipboard }
+        for card in cards {
+            if case .file(let url) = card.content { PlupoTemporaryFiles.handedOff(url) }
+        }
+        return []
     }
 }

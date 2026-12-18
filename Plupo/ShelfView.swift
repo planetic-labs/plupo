@@ -349,7 +349,9 @@ private struct OperationList: View {
                                 }
                             case .failed(let reason):
                                 Text(verbatim: reason).lineLimit(2).foregroundStyle(.red).help(Text(verbatim: reason))
-                                Button("operations.retry") { queue.retry(card.id) }.foregroundStyle(Color.accentColor)
+                                if card.allowsRetry {
+                                    Button("operations.retry") { queue.retry(card.id) }.foregroundStyle(Color.accentColor)
+                                }
                             }
                         }
                         .buttonStyle(.plain)

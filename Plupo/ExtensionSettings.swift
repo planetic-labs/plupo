@@ -49,12 +49,16 @@ enum ExtensionSettings {
     }
 
     struct Field: Decodable, Equatable, Identifiable {
-        let key, label: String
+        let key: String
+        var label: String
+        var optionLabels: [String: String] = [:]
         let type: Kind
         let required: Bool?
+        var description, placeholder: String?
+        let min, max: Double?
         let options: [String]?
         let preset: Value?
-        enum CodingKeys: String, CodingKey { case key, label, type, required, options, preset = "default" }
+        enum CodingKeys: String, CodingKey { case key, label, type, required, options, description, placeholder, min, max, preset = "default" }
         var id: String { key }
         var storageKey: String { type.rawValue + "." + key }
         var initial: String { preset?.raw ?? (type == .boolean ? "false" : "") }
@@ -65,6 +69,11 @@ enum ExtensionSettings {
                 guard field.key.range(of: #"\A[A-Za-z][A-Za-z0-9_]{0,63}\z"#, options: .regularExpression) != nil,
                       !field.label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                       field.label.count <= 128 else { throw ExtensionAPI.Failure.invalid }
+                guard (field.description?.count ?? 0) <= 512, (field.placeholder?.count ?? 0) <= 128,
+                      field.placeholder == nil || [.string, .number, .password, .multiline].contains(field.type),
+                      field.type == .number || (field.min == nil && field.max == nil),
+                      (field.min ?? -.infinity) <= (field.max ?? .infinity) else { throw ExtensionAPI.Failure.invalid }
+                if case .number(let n) = field.preset, !field.contains(n) { throw ExtensionAPI.Failure.invalid }
                 if field.type == .select {
                     guard let options = field.options, (1...100).contains(options.count),
                           Set(options).count == options.count,
@@ -81,6 +90,17 @@ enum ExtensionSettings {
             }
         }
 
+        private func contains(_ n: Double) -> Bool {
+            n.isFinite && n >= (min ?? -.infinity) && n <= (max ?? .infinity)
+        }
+
+        static func values(_ fields: [Field], edits: [String: String]) throws -> [String: Value] {
+            guard Set(edits.keys).isSubset(of: Set(fields.map(\.key))) else { throw ExtensionAPI.Failure.invalid }
+            var values = [String: Value]()
+            for field in fields { values[field.key] = try field.parse(edits[field.key] ?? field.initial) }
+            return values
+        }
+
         func parse(_ raw: String) throws -> Value? {
             if raw.isEmpty {
                 if required == true || type == .boolean { throw Failure.field(label) }
@@ -88,7 +108,7 @@ enum ExtensionSettings {
             }
             switch type {
             case .number:
-                guard let n = Double(raw), n.isFinite else { throw Failure.field(label) }
+                guard let n = Double(raw), contains(n) else { throw Failure.field(label) }
                 return .number(n)
             case .boolean:
                 guard let b = Bool(raw) else { throw Failure.field(label) }
@@ -166,9 +186,7 @@ enum ExtensionSettings {
                 throw Failure.review
             }
             let edits = try draft(fields)
-            var result = [String: Value]()
-            for field in fields { result[field.key] = try field.parse(edits[field.key] ?? field.initial) }
-            return result
+            return try Field.values(fields, edits: edits)
         }
 
         func save(_ fields: [Field], edits: [String: String]) throws {

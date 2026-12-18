@@ -4,13 +4,22 @@ import CryptoKit
 enum ExtensionCatalog {
     private static let base = URL(string: "https://planetic-labs.github.io/plupo-extensions/")!
     private static let key = Data(base64Encoded: "5X2vPM7c41/dqmWzNsDULdOLHem17rmyyvISY6rrHhk=")!
-    private static let cache = URL.cachesDirectory.appendingPathComponent("PlupoCatalog-v1.signed")
+    private static let cache = URL.cachesDirectory.appendingPathComponent("PlupoCatalog-2.signed")
 
     struct Entry: Decodable, Identifiable {
         let id, name, description, author, version, icon, entrypoint, sha256: String
-        let apiVersion: Int
         let downloadURL: URL
         var minimumAppVersion: String? = nil
+        var homepage: String? = nil
+        var repository: String? = nil
+        var license: String? = nil
+        var localizations: [String: ExtensionAPI.Translation]? = nil
+        var displayName: String {
+            ExtensionAPI.translations(localizations, language: ExtensionAPI.language).compactMap(\.name).first ?? name
+        }
+        var displayDescription: String {
+            ExtensionAPI.translations(localizations, language: ExtensionAPI.language).compactMap(\.description).first ?? description
+        }
 
         func newer(than version: String) -> Bool {
             guard version.range(of: #"^[0-9]+\.[0-9]+\.[0-9]+$"#, options: .regularExpression) != nil else { return false }
@@ -39,12 +48,13 @@ enum ExtensionCatalog {
         let verifier = try Curve25519.Signing.PublicKey(rawRepresentation: publicKey)
         let data = Data(signed.dropFirst(64))
         guard verifier.isValidSignature(signed.prefix(64), for: data),
-              let list = try? JSONDecoder().decode(List.self, from: data), list.catalogVersion == 1,
+              let list = try? JSONDecoder().decode(List.self, from: data), list.catalogVersion == 2,
               Set(list.extensions.map(\.id)).count == list.extensions.count else { throw Failure.invalid }
-        return try list.extensions.filter { $0.apiVersion == 1 }.map { item in
+        return try list.extensions.map { item in
             try ExtensionAPI.validateMinimum(item.minimumAppVersion)
             guard item.id.range(of: #"^[a-z0-9.-]+$"#, options: .regularExpression) != nil,
                   item.version.range(of: #"^[0-9]+\.[0-9]+\.[0-9]+$"#, options: .regularExpression) != nil,
+                  item.sha256.range(of: #"^[0-9a-f]{64}$"#, options: .regularExpression) != nil,
                   item.downloadURL == base.appendingPathComponent("\(item.id)-\(item.version).zip")
             else { throw Failure.invalid }
             return item
@@ -143,7 +153,10 @@ enum ExtensionCatalog {
         let manifest = try ExtensionAPI.Package(folder).manifest
         if let error = ExtensionAPI.requirement(manifest.minimumAppVersion) { throw error }
         guard manifest.minimumAppVersion == entry.minimumAppVersion, manifest.id == entry.id, manifest.version == entry.version, manifest.entrypoint == entry.entrypoint,
-              manifest.name == entry.name, manifest.author == entry.author else { throw Failure.mismatch }
+              manifest.description == entry.description, manifest.icon == entry.icon,
+              manifest.name == entry.name, manifest.author == entry.author,
+              manifest.homepage == entry.homepage, manifest.repository == entry.repository,
+              manifest.license == entry.license, manifest.localizations == entry.localizations else { throw Failure.mismatch }
         return folder
     }
 }

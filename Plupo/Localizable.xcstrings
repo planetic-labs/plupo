@@ -1,6 +1,256 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "extensions.changed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extension files changed. Remove and reinstall to use this extension."
+          }
+        }
+      }
+    },
+    "extensions.cleanup.retry" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retry deleting data for %@"
+          }
+        }
+      }
+    },
+    "temporary.history" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In file history"
+          }
+        }
+      }
+    },
+    "status.clearAll" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clear All"
+          }
+        }
+      }
+    },
+    "status.recent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recent Files"
+          }
+        }
+      }
+    },
+    "status.all" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All Files"
+          }
+        }
+      }
+    },
+    "status.lowDisk" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Low disk space"
+          }
+        }
+      }
+    },
+    "status.lowDisk.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "File operations may fail. Review temporary files…"
+          }
+        }
+      }
+    },
+    "status.version" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version %@"
+          }
+        }
+      }
+    },
+    "temporary.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temporary Files"
+          }
+        }
+      }
+    },
+    "temporary.policy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plupo keeps files while they’re on the shelf, in file history, available to restore, or needed by an action. After that, shared files get five more minutes. Other unused files are removed automatically."
+          }
+        }
+      }
+    },
+    "temporary.manage" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manage Temporary Files…"
+          }
+        }
+      }
+    },
+    "temporary.busy" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In use"
+          }
+        }
+      }
+    },
+    "temporary.shelf" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On shelf"
+          }
+        }
+      }
+    },
+    "temporary.undo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Available to restore"
+          }
+        }
+      }
+    },
+    "temporary.waiting" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transfer grace period"
+          }
+        }
+      }
+    },
+    "temporary.inactive" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous session"
+          }
+        }
+      }
+    },
+    "temporary.unused" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unused"
+          }
+        }
+      }
+    },
+    "temporary.reveal" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show in Finder"
+          }
+        }
+      }
+    },
+    "temporary.delete" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete Permanently"
+          }
+        }
+      }
+    },
+    "temporary.refresh" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refresh"
+          }
+        }
+      }
+    },
+    "temporary.empty" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No temporary files"
+          }
+        }
+      }
+    },
+    "temporary.scope" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Includes earlier sessions. Originals and files saved permanently in Plupo are excluded."
+          }
+        }
+      }
+    },
+    "temporary.confirm" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permanently delete this temporary file?"
+          }
+        }
+      }
+    },
+    "temporary.warning" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This bypasses the Trash and removes all references to this file from the shelf, file history and Restore Last Removed. Other apps may still be reading it. This cannot be undone."
+          }
+        }
+      }
+    },
     "actions.folder.instructions" : {
       "localizations" : {
         "en" : {
@@ -128,7 +378,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copy the verified package into the Application Scripts folder in Finder to finish installation."
+            "value" : "Copy the verified package into Application Scripts, then select that copy with Install Extension."
           }
         }
       }
@@ -518,7 +768,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Plupo Extensions API v1"
+            "value" : "Plupo Extensions API"
           }
         }
       }
@@ -529,6 +779,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Read one JSON object from standard input. Each path points to an original file or folder, or a temporary export."
+          }
+        }
+      }
+    },
+    "extensions.api.manifestField" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check “%@” in manifest.json."
+          }
+        }
+      }
+    },
+    "extensions.api.resultField" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check “%@” in the extension’s JSON response."
+          }
+        }
+      }
+    },
+    "extensions.api.size" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The extension request or response exceeds 1 MiB."
           }
         }
       }
@@ -548,7 +828,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Write one JSON reply to standard output within 30 seconds. Return up to 100 text or file items (1 MiB total)."
+            "value" : "Write optional progress lines, then one JSON result before the timeout (30 seconds by default). Return up to 100 text, web link or file items (1 MiB total)."
           }
         }
       }
@@ -558,7 +838,27 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Create a .plupoextension folder with manifest.json and an executable shell, Python or Ruby script. Set apiVersion, id, name, version, entrypoint, accepts and output. Enable the package after installation."
+            "value" : "Create a .plupoextension folder with manifest.json and an executable shell, Python or Ruby script. Set id, name, version, execution.entrypoint, input.types and output.types. Enable the package after installation."
+          }
+        }
+      }
+    },
+    "extensions.api.interpreter" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not find an executable interpreter for this extension. Check “%@” and its path."
+          }
+        }
+      }
+    },
+    "extensions.api.launch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The extension could not start or exited with an error. Check its interpreter and required libraries."
           }
         }
       }
@@ -588,7 +888,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Plupo stopped waiting after 30 seconds. The script may still be running."
+            "value" : "The extension timed out. The script may still be running."
           }
         }
       }
@@ -599,16 +899,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Requires Plupo %@ or later."
-          }
-        }
-      }
-    },
-    "extensions.api.version" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This extension requires an unsupported API version."
           }
         }
       }
@@ -668,7 +958,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Install a .plupoextension folder with an API v1 manifest."
+            "value" : "Install a .plupoextension folder with a manifest.json file."
           }
         }
       }
@@ -688,7 +978,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can also copy the action into the scripts folder in Finder."
+            "value" : "You can also copy the package into Application Scripts and select that copy with Install Extension."
           }
         }
       }
@@ -1033,6 +1323,16 @@
         }
       }
     },
+    "extensions.run" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Run"
+          }
+        }
+      }
+    },
     "extensions.save" : {
       "localizations" : {
         "en" : {
@@ -1369,7 +1669,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Plupo can clean up temporary copies 24 hours after the last use. Save a copy to keep the file."
+            "value" : "Save a permanent copy before removing this temporary file from the shelf."
           }
         }
       }
@@ -3049,7 +3349,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Temporary imports, ZIPs, and transfer copies can stay on disk for at least 24 hours after the last use. Files you explicitly keep in Plupo are stored separately and stay on disk until you delete them."
+            "value" : "Manage temporary imports, ZIPs, and transfer copies under Temporary Files. Files you explicitly keep in Plupo are stored separately and stay on disk until you delete them."
           }
         }
       }

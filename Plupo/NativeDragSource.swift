@@ -211,17 +211,19 @@ struct NativeDragSource: NSViewRepresentable {
                                     (String(localized: "files.keep", defaultValue: "Keep Between Launches"), #selector(keepTemporaryFile))] {
                 if action == #selector(keepTemporaryFile) && !WindowManager.shared.savedShelf.isEnabled { continue }
                 let entry = actionItem(title, action)
-                entry.toolTip = String(localized: "files.temporary.help", defaultValue: "Plupo can clean up temporary copies 24 hours after the last use. Save a copy to keep the file.")
+                entry.toolTip = String(localized: "files.temporary.help", defaultValue: "Save a permanent copy before removing this temporary file from the shelf.")
                 menu.addItem(entry)
             }
         }
 
         @objc private func saveTemporaryFileAs() {
-            guard let item, let source = item.exportURL else { return }
+            guard let item, let source = try? item.exportSource?.prepare() else { return }
+            let access = ScopedFileAccess([source])
             let panel = NSSavePanel()
             panel.nameFieldStringValue = source.lastPathComponent
             guard panel.runModal() == .OK, let target = panel.url else { return }
             Task {
+                defer { withExtendedLifetime(access) {} }
                 do {
                     try await Task.detached(priority: .userInitiated) {
                         try PlupoTemporaryFiles.validateDestination(target, for: source)
@@ -233,8 +235,10 @@ struct NativeDragSource: NSViewRepresentable {
         }
 
         @objc private func keepTemporaryFile() {
-            guard let item, let source = item.exportURL, WindowManager.shared.savedShelf.isEnabled else { return }
+            guard let item, let source = try? item.exportSource?.prepare(), WindowManager.shared.savedShelf.isEnabled else { return }
+            let access = ScopedFileAccess([source])
             Task {
+                defer { withExtendedLifetime(access) {} }
                 do {
                     let target = try await Task.detached(priority: .userInitiated) {
                         try PlupoTemporaryFiles.keepFile(source)
@@ -507,8 +511,8 @@ struct NativeDragSource: NSViewRepresentable {
                     target.addItem(entry)
                 }
                 if case .plugin(let plugin) = action {
-                    if plugin.settings.pinnedToMenu { add(to: menu) }
-                    if quick || !plugin.settings.pinnedToMenu { add(to: submenu) }
+                    if plugin.isPinned { add(to: menu) }
+                    if quick || !plugin.isPinned { add(to: submenu) }
                 } else if quick { add(to: submenu) }
             }
             if !submenu.items.isEmpty { submenu.addItem(.separator()) }
@@ -539,7 +543,7 @@ struct NativeDragSource: NSViewRepresentable {
                 model.reportIncompleteExport(selection.filter { $0.exportSource == nil }, total: selection.count)
                 return
             }
-            model.operations.submit(action.job { selection })
+            model.operations.submit(action.job(holding: selection) { selection })
         }
 
         private enum ImageCommand: Int, CaseIterable {
@@ -624,7 +628,7 @@ struct NativeDragSource: NSViewRepresentable {
             let selection = contextItems
             guard let model = viewModel, !selection.isEmpty, selection.allSatisfy(ShelfImageAction.supports),
                   let command = ImageCommand(rawValue: sender.tag), let action = command.configuration() else { return }
-            model.operations.submit(.init(title: command.title, symbol: "photo") { [weak model] context in
+            model.operations.submit(.init(inputs: .init(selection), title: command.title, symbol: "photo") { [weak model] context in
                 let result = try await context.worker { try action.run(selection, context: context) }
                 try Task.checkCancellation()
                 let cards = result.files.map { ShelfItem(content: .file($0)) }
@@ -645,7 +649,7 @@ struct NativeDragSource: NSViewRepresentable {
         @objc private func createZIP() {
             let items = contextItems
             guard !items.isEmpty else { return }
-            viewModel?.operations.submit(QuickAction.zip.job { items })
+            viewModel?.operations.submit(QuickAction.zip.job(holding: items) { items })
         }
 
         @objc private func revealFiles() {
@@ -674,6 +678,7 @@ struct NativeDragSource: NSViewRepresentable {
         @objc private func transferFiles(_ sender: NSMenuItem) {
             let files = fileItems
             guard !files.isEmpty else { return }
+            let access = ScopedFileAccess(files.map(\.url))
             var destination: URL
             let recentFolder = sender.representedObject as? URL
             if let recent = recentFolder {
@@ -693,7 +698,7 @@ struct NativeDragSource: NSViewRepresentable {
             model.fileTransferCancelled = false
             model.fileTransferStatus = move ? String(localized: "files.move.preparing", defaultValue: "Preparing move…") : String(localized: "files.copy.preparing", defaultValue: "Preparing copy…")
             Task {
-                defer { model.fileTransferStatus = nil }
+                defer { model.fileTransferStatus = nil; withExtendedLifetime(access) {} }
                 var scopedFolders: [URL] = []
                 if destination.startAccessingSecurityScopedResource() { scopedFolders.append(destination) }
                 defer { scopedFolders.forEach { $0.stopAccessingSecurityScopedResource() } }
