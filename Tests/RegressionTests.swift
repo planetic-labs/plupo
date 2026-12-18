@@ -545,6 +545,53 @@ struct RegressionTests {
         expect(FileManager.default.fileExists(atPath: live.path) && FileManager.default.fileExists(atPath: recent.path)
                    && !FileManager.default.fileExists(atPath: expired.path) && FileManager.default.fileExists(atPath: savedArchive.path),
                "Cleanup must protect live sessions, recent handoffs, and saved archives")
+        do {
+            let shelf = ShelfViewModel()
+            let now = Date()
+            func sample() throws -> PlupoTemporaryFiles.TemporaryFile {
+                guard let url = PlupoTemporaryFiles.writeExport(Data([1,2,3]), itemID: UUID(), fileName: "Test.zip", kind: .archive),
+                      let file = PlupoTemporaryFiles.inventory(includeInactive: false).first(where: { $0.path == url.resolvingSymlinksInPath().path })
+                else { throw CocoaError(.fileNoSuchFile) }
+                return file
+            }
+            let zip = try sample()
+            let card = ShelfItem(content: .file(zip.url))
+            let other = ShelfItem(content: .text("Keep undo"))
+            shelf.addItems([card, other])
+            shelf.clearAll()
+            shelf.collectTemporaryFiles([zip], now: now)
+            expect(shelf.fileUse(zip) == .undo && FileManager.default.fileExists(atPath: zip.path), "Undo keeps the archive")
+            shelf.addItems([other.replacingContent(with: .text("Different"))])
+            shelf.clearAll()
+            expect(shelf.fileUse(zip) == .history, "History protects temporary archives after Undo changes")
+            shelf.collectTemporaryFiles([zip], now: now.addingTimeInterval(301))
+            shelf.addItems([ShelfItem(content: .file(zip.url))])
+            try shelf.deleteTemporaryFile(zip)
+            expect(shelf.fileHistory.isEmpty && !FileManager.default.fileExists(atPath: zip.path) && shelf.items.isEmpty && shelf.restoreLastRemoved()
+                && shelf.items.map(\.id) == [other.id], "Erase only matching references including duplicates in Undo")
+            let shared = try sample()
+            PlupoTemporaryFiles.handedOff(shared.url)
+            shelf.collectTemporaryFiles([shared], now: now)
+            shelf.collectTemporaryFiles([shared], now: now.addingTimeInterval(299))
+            expect(FileManager.default.fileExists(atPath: shared.path), "Retain shared files for five minutes")
+            shelf.collectTemporaryFiles([shared], now: now.addingTimeInterval(300))
+            expect(!FileManager.default.fileExists(atPath: shared.path), "Expire handoff after five minutes")
+            let busy = try sample()
+            do {
+                let access = ScopedFileAccess([busy.url])
+                defer { withExtendedLifetime(access) {} }
+                do { try shelf.deleteTemporaryFile(busy); fatalError("Must protect active transfer") } catch {}
+                expect(FileManager.default.fileExists(atPath: busy.path), "In-use file is protected")
+            }
+            shelf.collectTemporaryFiles([busy], now: now)
+            expect(!FileManager.default.fileExists(atPath: busy.path), "Immediately clean unused local files")
+            let replaced = try sample()
+            try Data([4,5]).write(to: replaced.url, options: .atomic)
+            do { try shelf.deleteTemporaryFile(replaced); fatalError("Must protect a replaced file") } catch {}
+            expect(FileManager.default.fileExists(atPath: replaced.path), "Stale file listings cannot delete replacements")
+            try FileManager.default.removeItem(at: replaced.url)
+            expect(PlupoTemporaryFiles.TemporaryFile(savedArchive) == nil, "Exclude files outside transfer sessions")
+        }
         let extracted = archiveRoot.appendingPathComponent("Extracted")
         let unzip = Process()
         unzip.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
@@ -814,7 +861,29 @@ struct RegressionTests {
         scopeShelf.removeItem(scopedCard)
         expect(scopeShelf.fileIDsNeedingAccess == [scopedCard.id], "Undo history must retain access to a removed file")
         scopeShelf.removeItem(otherCard)
-        expect(scopeShelf.fileIDsNeedingAccess.isEmpty, "Replacing undo history must release access to earlier files")
+        expect(scopeShelf.fileIDsNeedingAccess == [scopedCard.id], "File history retains access after Undo changes")
+        scopeShelf.clearFileHistory()
+        expect(scopeShelf.fileIDsNeedingAccess.isEmpty && scopeShelf.canRestoreLastRemoved, "Clear history releases access without clearing Undo")
+        do {
+            let history = ShelfViewModel()
+            let a = ShelfItem(content: .file(renamedURL))
+            let b = ShelfItem(content: .file(savedArchive))
+            history.addItems([a,b], asStack: true)
+            history.removeItem(a)
+            history.removeItem(b)
+            history.restoreHistory([a.id,b.id])
+            history.restoreHistory([a.id,b.id])
+            expect(history.items.map(\.id) == [a.id,b.id] && history.stacks.count == 1 && !history.canRestoreLastRemoved, "Restore once without duplicating cards or Undo")
+            history.removeItem(b)
+            history.restoreHistory([a.id,b.id])
+            expect(history.items.count == 2 && history.stacks.count == 1, "Restore only missing members")
+            history.clearAll()
+            history.clearFileHistory()
+            expect(history.restoreLastRemoved() && history.items.count == 2 && history.fileHistory.isEmpty, "Undo remains independent of cleared history")
+            let many = (0..<51).map { _ in ShelfItem(content: .file(savedArchive)) }
+            history.addItems(many)
+            expect(history.fileHistory.count == 50 && history.fileHistory.first?.id == many[1].id, "Bound history by recency")
+        }
         print("Passed \(checks) regression checks")
     }
 }

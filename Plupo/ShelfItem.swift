@@ -31,10 +31,17 @@ nonisolated enum FileBookmarkAccess {
 }
 
 final class ScopedFileAccess {
+    private struct Lease { weak var owner: ScopedFileAccess? }
+    private static var active: [Lease] = []
+    private let paths: Set<String>
+    static func uses(_ path: String) -> Bool { active.contains { $0.owner?.paths.contains(path) == true } }
     private let urls: [URL]
 
     init(_ urls: [URL]) {
         self.urls = Set(urls).filter { $0.startAccessingSecurityScopedResource() }
+        paths = Set(urls.filter(\.isFileURL).map { $0.standardizedFileURL.resolvingSymlinksInPath().path })
+        Self.active.removeAll { $0.owner == nil }
+        Self.active.append(Lease(owner: self))
     }
 
     deinit {
@@ -103,6 +110,13 @@ nonisolated struct ShelfItem: Identifiable, Sendable {
         return false
     }
 
+    var isHistoryFile: Bool {
+        switch content {
+        case .file, .image: true
+        default: false
+        }
+    }
+
     var isInTrash: Bool {
         if case .file(let url) = content { return Self.isInTrash(url) }
         return false
@@ -110,6 +124,7 @@ nonisolated struct ShelfItem: Identifiable, Sendable {
 
     let id: UUID
     let content: Content
+    var addedAt: Date?
     var isLocked = false
     var groupID: UUID?
     let title: String
@@ -209,6 +224,7 @@ nonisolated struct ShelfItem: Identifiable, Sendable {
 
     func replacingContent(with content: Content) -> ShelfItem {
         var item = ShelfItem(id: id, content: content)
+        item.addedAt = addedAt
         item.isLocked = isLocked
         item.groupID = groupID
         return item
@@ -273,7 +289,11 @@ nonisolated struct ShelfItem: Identifiable, Sendable {
         }
     }
 
-    var exportURL: URL? { try? exportSource?.prepare() }
+    var exportURL: URL? {
+        guard let url = try? exportSource?.prepare() else { return nil }
+        PlupoTemporaryFiles.handedOff(url)
+        return url
+    }
 
     func matchesFile(at url: URL) -> Bool {
         guard let fileIdentity else { return false }

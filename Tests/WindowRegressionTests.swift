@@ -18,12 +18,53 @@ struct WindowRegressionTests {
             checks += 1
             guard value() else { fatalError(message) }
         }
+        do {
+            let menu = NSMenu()
+            let anchor = NSMenuItem.separator()
+            menu.addItem(anchor)
+            let section = ShelfStatusMenu()
+            section.anchor = anchor
+            let shelf = ShelfViewModel()
+            let files = (1...4).map { ShelfItem(content: .file(URL(fileURLWithPath: "/tmp/example-\($0).txt"))) }
+            section.update(menu, items: [files[0]], availableBytes: nil)
+            expect(menu.items.compactMap(\.submenu).first?.items.count == 3, "All Files for one file includes a separator and Clear All")
+            expect(menu.items.first(where: { $0.representedObject != nil })?.image != nil, "Menu entries include file icons")
+            section.update(menu, items: files, availableBytes: nil)
+            expect(menu.items.compactMap { ($0.representedObject as? [UUID])?.first } == Array(files.reversed().prefix(3).map(\.id)), "Show three latest files")
+            shelf.addItems(files, asStack: true)
+            section.update(menu, items: shelf.items, availableBytes: 1)
+            expect(menu.items.first?.isSeparatorItem == true && menu.items[1].image != nil, "Low space shows a warning")
+            let submenus = menu.items.compactMap(\.submenu)
+            expect(submenus.count == 1 && submenus.first?.items.count == 3, "All Files includes one stack and Clear All")
+            let ids = submenus[0].items[0].representedObject as? [UUID] ?? []
+            expect(ids.count == 4 && submenus[0].items[0].action != nil, "A click restores the whole stack")
+            expect(submenus[0].items.last?.action != nil && submenus[0].items[1].isSeparatorItem, "Clear All ends the history menu")
+            shelf.clearAll()
+            section.update(menu, items: shelf.fileHistory, availableBytes: nil)
+            expect(menu.items.contains { ($0.representedObject as? [UUID]) == ids }, "Keep removed groups visible")
+            shelf.restoreHistory(Set(ids))
+            expect(shelf.selectedIDs == Set(ids) && shelf.stacks.count == 1 && shelf.items.count == 4, "Restore a stack")
+            shelf.clearFileHistory()
+            expect(shelf.fileHistory.isEmpty && shelf.items.count == 4, "Clear history without changing the shelf")
+            section.update(menu, items: [], availableBytes: 2_000_000_000)
+            expect(menu.items == [anchor], "Remove obsolete sections and extra separators")
+        }
         func settle() async throws { try await Task.sleep(for: .milliseconds(800)) }
         func waitForWindow(_ condition: () -> Bool) async throws {
             let clock = ContinuousClock()
             let deadline = clock.now + .seconds(2)
             while !condition() && clock.now < deadline { try await clock.sleep(for: .milliseconds(10)) }
         }
+        let parameter = try JSONDecoder().decode(ExtensionSettings.Field.self, from: Data(
+            #"{"key":"width","type":"number","label":"Width","default":120}"#.utf8))
+        let promptTitle = UUID().uuidString
+        let request = Task { try await ExtensionParameterPrompt.request(title: promptTitle, fields: [parameter]) }
+        try await waitForWindow { NSApp.windows.contains { $0.title == promptTitle && $0.isVisible } }
+        expect(NSApp.windows.contains { $0.title == promptTitle && $0.isVisible }, "Parameter panel appeared")
+        request.cancel()
+        do { _ = try await request.value; fatalError("Cancelled parameters returned") }
+        catch is CancellationError {}
+        expect(!NSApp.windows.contains { $0.title == promptTitle && $0.isVisible }, "Cancel closes parameter panel")
         manager.showShelfWindow()
         manager.hideShelfWindow() // Deliberately request hiding during the opening animation.
         try await settle()

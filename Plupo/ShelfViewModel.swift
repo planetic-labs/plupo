@@ -67,7 +67,15 @@ class ShelfViewModel: ObservableObject {
         set {
             let previous = contents
             let updated = Contents(items: newValue, reusing: previous)
+            if !fileHistory.isEmpty {
+                let current = Dictionary(uniqueKeysWithValues: newValue.map { ($0.id, $0) })
+                fileHistory = fileHistory.compactMap { old in
+                    let card = current[old.id] ?? old
+                    return card.isHistoryFile ? card : nil
+                }
+            }
             contents = updated
+            temporaryFilesDirty = true
             updateFileLocations(newValue)
             displayCache.removeAll()
             let survivingSelection = selectedIDs.intersection(updated.itemIDs)
@@ -117,6 +125,8 @@ class ShelfViewModel: ObservableObject {
     func splitStack(_ id: UUID) {
         // Undo restores cards, but must not undo an explicit split.
         lastRemoved?.detach(from: id)
+        for i in fileHistory.indices where fileHistory[i].groupID == id { fileHistory[i].groupID = nil }
+        trimHistory()
         guard items.contains(where: { $0.groupID == id }) else { return }
         items = items.map { item in
             var updated = item
@@ -211,9 +221,164 @@ class ShelfViewModel: ObservableObject {
         }
     }
 
-    private var lastRemoved: RemovedBatch?
+    // Session only. History is ordered by addition, independent of display sorting.
+    private(set) var fileHistory: [ShelfItem] = []
+    var onHistoryCleared: (() -> Void)?
+
+    private func recordHistory(_ incoming: [ShelfItem]) {
+        let files = incoming.filter(\.isHistoryFile)
+        guard !files.isEmpty else { return }
+        let ids = Set(files.map(\.id))
+        fileHistory.removeAll { ids.contains($0.id) }
+        fileHistory.append(contentsOf: files)
+        trimHistory()
+    }
+
+    private func trimHistory() {
+        // Evict entire groups, never just some members of a stack.
+        var costs: [UUID: Int] = [:]
+        for card in fileHistory {
+            if case .image(let data, _) = card.content { costs[card.groupID ?? card.id, default: 0] += data.count }
+        }
+        var keep = Set<UUID>()
+        var bytes = 64 * 1024 * 1024
+        for card in fileHistory.reversed() {
+            let key = card.groupID ?? card.id
+            if keep.contains(key) { continue }
+            let cost = costs[key] ?? 0
+            guard keep.count < 50, cost <= bytes else { continue }
+            bytes -= cost
+            keep.insert(key)
+        }
+        fileHistory.removeAll { !keep.contains($0.groupID ?? $0.id) }
+        temporaryFilesDirty = true
+    }
+
+    func clearFileHistory() {
+        fileHistory.removeAll()
+        temporaryFilesDirty = true
+        onHistoryCleared?()
+    }
+
+    func restoreHistory(_ ids: Set<UUID>) {
+        let cards = fileHistory.filter { ids.contains($0.id) }
+        guard let first = cards.first else { return }
+        let missing = cards.filter { !contents.itemIDs.contains($0.id) }
+        if !missing.isEmpty {
+            let restored = missing.map { card -> ShelfItem in
+                guard case .file(let url) = card.content, !card.matchesFile(at: url) else { return card }
+                // A different file at the old path must never become an action target.
+                return card.replacingContent(with: .unavailableFile(bookmark: nil, scoped: false, name: card.title))
+            }
+            if var batch = lastRemoved {
+                batch.entries.removeAll { ids.contains($0.item.id) }
+                lastRemoved = batch.entries.isEmpty ? nil : batch
+            }
+            items.append(contentsOf: restored)
+            onItemsChanged?()
+        }
+        isCollapsed = false
+        if let stack = stack(for: first) {
+            expandedStacks.remove(stack.id)
+            keyboardRowID = stack.id
+        } else {
+            keyboardRowID = first.id
+        }
+        selectedIDs = Set(cards.map(\.id))
+    }
+
+    private var lastRemoved: RemovedBatch? {
+        didSet { temporaryFilesDirty = true }
+    }
+    private var temporaryFilesDirty = false
+    private var checkingFiles = false
+    private var deadlines: [ShelfItem.FileIdentity: Date] = [:]
+    private var nextCleanup: Date?
+    typealias TemporaryFile = PlupoTemporaryFiles.TemporaryFile
+
+    enum FileUse { case busy, shelf, undo, history, waiting, inactive, unused }
+
+    private func references(_ card: ShelfItem, _ file: TemporaryFile) -> Bool {
+        guard case .file(let url) = card.content else { return false }
+        return card.fileIdentity?.path == file.path || url.path == file.path
+    }
+
+    private func holds(_ card: ShelfItem, _ file: TemporaryFile) -> Bool {
+        references(card, file) || (file.kind == .export && file.owner == card.id)
+    }
+
+    func fileUse(_ file: TemporaryFile) -> FileUse {
+        if ScopedFileAccess.uses(file.path) || operations.retainedInputs.contains(where: { holds($0, file) }) {
+            return .busy
+        }
+        if items.contains(where: { holds($0, file) }) { return .shelf }
+        if lastRemoved?.entries.contains(where: { holds($0.item, file) }) == true { return .undo }
+        if fileHistory.contains(where: { references($0, file) }) { return .history }
+        if !file.current { return .inactive }
+        if operations.running || isLoadingDrop { return .busy } // Unpublished output or provider copy.
+        return PlupoTemporaryFiles.wasShared(file.path) ? .waiting : .unused
+    }
+
+    func deleteTemporaryFile(_ file: TemporaryFile) throws {
+        guard fileUse(file) != .busy else { throw POSIXError(.EBUSY) }
+        try PlupoTemporaryFiles.erase(file)
+        deadlines[file.id] = nil
+        fileHistory.removeAll { references($0, file) }
+        // Discard only affected references after unlink succeeds. Never push a new Undo batch.
+        if var batch = lastRemoved, batch.entries.contains(where: { references($0.item, file) }) {
+            batch.entries.removeAll { references($0.item, file) }
+            lastRemoved = batch.entries.isEmpty ? nil : batch
+        }
+        if items.contains(where: { references($0, file) }) {
+            items.removeAll { references($0, file) }
+        }
+        onItemsChanged?()
+    }
+
+    func checkTemporaryFiles(now: Date = Date()) {
+        guard !checkingFiles, !isLoadingDrop, !operations.running,
+              temporaryFilesDirty || (nextCleanup.map { $0 <= now } ?? false) else { return }
+        temporaryFilesDirty = false
+        checkingFiles = true
+        Task {
+            let files = await Task.detached(priority: .utility) {
+                PlupoTemporaryFiles.inventory(includeInactive: false)
+            }.value
+            checkingFiles = false
+            collectTemporaryFiles(files, now: Date())
+        }
+    }
+
+    func collectTemporaryFiles(_ files: [TemporaryFile], now: Date) {
+        nextCleanup = nil
+        var waiting: [ShelfItem.FileIdentity: Date] = [:]
+        for file in files where file.current {
+            switch fileUse(file) {
+            case .shelf, .undo, .history, .inactive: continue
+            case .busy:
+                nextCleanup = now.addingTimeInterval(5)
+                continue
+            case .waiting:
+                let deadline = deadlines[file.id] ?? now.addingTimeInterval(300)
+                if deadline > now {
+                    waiting[file.id] = deadline
+                    nextCleanup = min(nextCleanup ?? deadline, deadline)
+                    continue
+                }
+            case .unused: break
+            }
+            do { try PlupoTemporaryFiles.erase(file) }
+            catch { nextCleanup = now.addingTimeInterval(30) }
+        }
+        deadlines = waiting
+    }
+
     var canRestoreLastRemoved: Bool { lastRemoved != nil }
-    var cardsNeedingAccess: [ShelfItem] { items + (lastRemoved?.entries.map(\.item) ?? []) }
+    var cardsNeedingAccess: [ShelfItem] {
+        let active = items + (lastRemoved?.entries.map(\.item) ?? [])
+        let ids = Set(active.map(\.id))
+        return active + fileHistory.filter { !ids.contains($0.id) }
+    }
     var fileIDsNeedingAccess: Set<UUID> {
         Set(cardsNeedingAccess.compactMap { item in
             if case .file = item.content { return item.id }
@@ -282,7 +447,10 @@ class ShelfViewModel: ObservableObject {
     init(importTimeout: TimeInterval = 2.5) {
         self.importTimeout = importTimeout
         operations.deliver = { [weak self] in self?.addItems($0) }
-        operations.changed = { [weak self] in self?.onItemsChanged?() }
+        operations.changed = { [weak self] in
+            self?.temporaryFilesDirty = true
+            self?.onItemsChanged?()
+        }
     }
     @Published var persistenceMessage: String? {
         didSet { if oldValue != persistenceMessage { onItemsChanged?() } }
@@ -314,6 +482,7 @@ class ShelfViewModel: ObservableObject {
                 incoming[i].groupID = nil
             }
         }
+        recordHistory(incoming)
         items.insert(contentsOf: incoming, at: 0)
         onItemsChanged?()
     }
@@ -339,9 +508,11 @@ class ShelfViewModel: ObservableObject {
         let incoming = newItems.compactMap { item -> ShelfItem? in
             guard reserved.insert(item.id).inserted else { return nil }
             var updated = item
+            updated.addedAt = Date()
             updated.groupID = groupID
             return updated
         }
+        recordHistory(incoming)
         items.append(contentsOf: incoming)
     }
 
@@ -594,6 +765,11 @@ class ShelfViewModel: ObservableObject {
     }
 
     private func updateRemovedFileReferences(_ updates: [ShelfItem.FileIdentity: ShelfItem.Content]) {
+        fileHistory = fileHistory.compactMap { card in
+            guard let identity = card.fileIdentity, let content = updates[identity] else { return card }
+            let updated = card.replacingContent(with: content)
+            return updated.isHistoryFile ? updated : nil
+        }
         guard let batch = lastRemoved else { return }
         lastRemoved = RemovedBatch(entries: batch.entries.map { entry in
             guard let identity = entry.item.fileIdentity, let content = updates[identity] else { return entry }

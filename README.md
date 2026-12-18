@@ -39,6 +39,7 @@ See the [latest stable release](https://github.com/planetic-labs/plupo/releases/
 
 - Collect files into expandable stacks, select multiple cards, and drag an entire stack or selection together.
 - Sort by name, type, size, or arrival order. Stacks stay together and Plupo remembers the sort order.
+- **Recent Files** shows the last three files, images or stacks. Choose an entry to bring it back to the shelf. **All Files → Clear All** clears file history without removing shelf items or changing Undo.
 - Lock, unlock, or remove individual cards or a selection. Clear all unlocked cards at once and recover the last removed batch through **Restore Last Removed**.
 - Restoring a removed card brings it back to Plupo. A file moved on disk stays at its new location.
 - Choose a card size or leave cards on the shelf after dragging them out so you can reuse them.
@@ -134,8 +135,8 @@ Cards show progress when available. Cancel a queued action or retry a failed one
 
 Open **Preferences → Extensions → Browse** to explore the [official catalog](https://github.com/planetic-labs/plupo-extensions). Try **Copy File Names** to copy names to the clipboard or **Create Path List** to put paths on the shelf.
 
-1. Click **Install** and confirm the Application Scripts folder the first time. Plupo saves a local access bookmark after a successful installation and reuses it for installs, updates and removal. If access expires, confirm the folder again. If macOS blocks the copy, finish it in Finder. To install a local package, choose **Install Extension…** and select its entire `.plupoextension` folder.
-2. Enable the extension under **Installed**. Use the gear to change its name, icon, input filter or results. Extensions can also provide their own fields here. Plupo stores password fields in macOS Keychain. The script receives their values when it runs, so share API keys only with trusted extensions. Click the pin to move a command directly into the context menu.
+1. Click **Install** and confirm the Application Scripts folder the first time. Plupo saves a local access bookmark after a successful installation and reuses it for installs, updates and removal. If access expires, confirm the folder again. If macOS blocks the copy, copy the package in Finder and select the copy with **Install Extension…**. To install a local package, choose **Install Extension…** and select its entire `.plupoextension` folder.
+2. Enable the extension under **Installed**. Use the gear to change its name, icon, input filter or results. Extensions can offer multiple commands with individual pins and result destinations. They can also ask for one-time parameters before each run. Plupo stores password fields in macOS Keychain. The script receives their values when it runs, so share API keys only with trusted extensions. Click the pin to move a command directly into the context menu.
 3. Right-click a card or stack and choose **Extensions** (or **Quick Actions** when enabled). Only actions matching the entire selection appear.
 4. **Browse** offers newer versions. Updates replace local edits to the package. Updating or disabling an extension preserves its settings. The trash button under **Installed** moves the package to the Trash and clears its settings. Reinstalling starts with the defaults.
 
@@ -144,6 +145,8 @@ Use **+** beside an installed extension to add a named profile. For example, con
 **Only install extensions you trust.** Plupo checks the catalog signature and package checksum. This verifies origin and integrity, not script behavior. Extensions run outside the app sandbox and can modify originals. Returned cards follow your usual privacy settings. Python or Ruby actions require the corresponding interpreter. Standalone scripts and Automator workflows are no longer listed. Existing files stay on disk.
 
 If an extension needs a newer Plupo version, Preferences shows the requirement. If the extension has saved data, removal also moves it to the Trash by default. Uncheck **Also delete extension data** to keep it for a future reinstall.
+
+Validate a local package with `scripts/test-extension.sh MyAction.plupoextension`. Add `--run README.md` to run a trusted file action without installing it.
 
 [Build your own extension](docs/extensions.md) · [Submit an extension](https://github.com/planetic-labs/plupo-extensions/blob/main/CONTRIBUTING.md)
 
@@ -159,7 +162,7 @@ If you upgrade from a version that saved text or images, Plupo keeps those copie
 
 If Plupo cannot read the snapshot, it pauses saving to protect the existing data. Open **Saved Shelf Recovery…** in the menu bar to locate the snapshot or retry. For an unavailable file, use **Reconnect File…** on its card.
 
-**Other local data.** The system clipboard is separate from the shelf snapshot. **Restore Last Removed** keeps the last removed batch in memory. Temporary files in inactive sessions are eligible for cleanup after 24 hours, so a recipient can read a file after a drag ends or Plupo quits. Locking a temporary card keeps it on the current shelf. **Save As…** or **Keep Between Launches** makes a lasting copy. Files explicitly kept in Plupo stay in **Managed Files** even if you delete their cards or the shelf snapshot. Use **Show in Finder** to locate and delete those copies. Recent destination folders are stored as separate local bookmarks. Opening or sharing an item passes it to the selected app or service.
+**Other local data.** The system clipboard is separate from the shelf snapshot. **Restore Last Removed** keeps the last removed batch in memory. File history stays in memory until you quit, with up to 50 entries and a 64 MiB limit for inline images. Each stack counts as one entry. During a session, Plupo removes temporary files once the shelf, file history, Restore Last Removed and pending actions no longer need them. Files handed to other apps get five extra minutes. Inactive sessions are eligible for cleanup at startup after 24 hours. **Preferences → General → Temporary Files** lists the largest files first. Permanently deleting a file also removes its cards, history and restore entries, and can interrupt another app reading it. Locking a temporary card keeps it on the current shelf. **Save As…** or **Keep Between Launches** makes a lasting copy. Files explicitly kept in Plupo stay in **Managed Files** even if you delete their cards or the shelf snapshot. Use **Show in Finder** to locate and delete those copies. Recent destination folders are stored as separate local bookmarks. Opening or sharing an item passes it to the selected app or service.
 
 **Network requests.** Plupo has no analytics. Update checks go to GitHub Pages and include standard connection information such as your IP address. They contain no shelf contents or file paths. Choose **Manually** in Preferences to disable automatic checks. Opening or refreshing **Browse** fetches the signed catalog from GitHub Pages. Installing or updating an extension downloads its archive. Plupo caches the last verified catalog locally.
 

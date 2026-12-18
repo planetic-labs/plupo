@@ -30,6 +30,7 @@ final class ShelfPersistence: ObservableObject {
         // Multi-card groups still use the original stacks format.
         var singletonGroupID: UUID?
         var fileIdentity: ShelfItem.FileIdentity?
+        var addedAt: Date?
 
         var containsInlineContent: Bool {
             switch content {
@@ -214,6 +215,7 @@ final class ShelfPersistence: ObservableObject {
         if isEnabled { loadResult = restore() }
         updateMessage()
         model.onReconnectFile = { [weak self] id in self?.promptToReconnect(id) }
+        model.onHistoryCleared = { [weak self] in self?.releaseUnusedScopes() }
         subscription = model.$contents
             .dropFirst()
             .handleEvents(receiveOutput: { [weak self] _ in self?.markDirty() })
@@ -418,7 +420,7 @@ final class ShelfPersistence: ObservableObject {
         case .image(let data, let title): content = .image(data, name: title)
         }
         return Entry(id: item.id, isLocked: item.isLocked, content: content, name: name, singletonGroupID: item.groupID,
-                     fileIdentity: item.fileIdentity ?? bookmarks[item.id]?.identity)
+                     fileIdentity: item.fileIdentity ?? bookmarks[item.id]?.identity, addedAt: item.addedAt)
     }
 
     private static func makeBookmark(for url: URL) throws -> Entry.Content {
@@ -528,6 +530,7 @@ final class ShelfPersistence: ObservableObject {
                 content = .image(image.data, name: name)
             }
             var item = ShelfItem(id: entry.id, content: content)
+            item.addedAt = entry.addedAt
             item.isLocked = entry.isLocked
             item.groupID = membership[entry.id]
             return item

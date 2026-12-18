@@ -28,6 +28,7 @@ enum PlupoTemporaryFiles {
     private nonisolated final class ExportStorage: @unchecked Sendable {
         let lock = NSLock()
         var bytes = 0
+        var shared = Set<String>()
     }
 
     nonisolated private static let exports = ExportStorage()
@@ -54,7 +55,6 @@ enum PlupoTemporaryFiles {
             retainForHandoff(url)
             return url
         }
-        if kind == .export && data.count > maximumExportBytes - exports.bytes { reclaimExpiredExports() }
         guard kind != .export || data.count <= maximumExportBytes - exports.bytes else { return nil }
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true,
@@ -65,6 +65,20 @@ enum PlupoTemporaryFiles {
             retainForHandoff(url)
             return url
         } catch { return nil }
+    }
+
+    nonisolated static func handedOff(_ url: URL) {
+        guard url.isFileURL, isInside(url, root: session) else { return }
+        exports.lock.lock()
+        defer { exports.lock.unlock() }
+        exports.shared.insert(canonicalPath(url))
+        retainForHandoff(url)
+    }
+
+    nonisolated static func wasShared(_ path: String) -> Bool {
+        exports.lock.lock()
+        defer { exports.lock.unlock() }
+        return exports.shared.contains(path)
     }
 
     static func cleanupExpiredSessions(in root: URL = directory, now: Date = Date()) {
@@ -93,20 +107,95 @@ enum PlupoTemporaryFiles {
         }
     }
 
-    nonisolated private static func reclaimExpiredExports() {
+    nonisolated struct TemporaryFile: Identifiable, Sendable {
+        let url: URL
+        let id: ShelfItem.FileIdentity
+        let size: Int64
+        let date: Date
+        let sessionURL: URL
+        let kind: Kind
+        let owner: UUID
+        var current: Bool { sessionURL.path == PlupoTemporaryFiles.session.resolvingSymlinksInPath().path }
+        var path: String { url.path }
+
+        init?(_ file: URL) {
+            let root = directory.resolvingSymlinksInPath()
+            let url = file.standardizedFileURL
+            let parts = url.pathComponents.dropFirst(root.pathComponents.count)
+            guard url.path.hasPrefix(root.path + "/"), parts.count >= 4,
+                  let kind = Kind(rawValue: parts[parts.startIndex+1]),
+                  [.archive, .imported, .export].contains(kind),
+                  let owner = UUID(uuidString: parts[parts.startIndex+2]),
+                  url.resolvingSymlinksInPath().path == url.path,
+                  let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey, .contentModificationDateKey]),
+                  values.isRegularFile == true, values.isSymbolicLink != true,
+                  let identity = ShelfItem.FileIdentity(url), let size = values.fileSize else { return nil }
+            self.url = url
+            self.kind = kind
+            self.owner = owner
+            self.sessionURL = root.appendingPathComponent(parts.first!, isDirectory: true)
+            self.id = identity
+            self.size = Int64(size)
+            self.date = values.contentModificationDate ?? .distantPast
+        }
+    }
+
+    nonisolated static func inactive(_ folder: URL) -> Bool {
+        let parts = folder.lastPathComponent.split(separator: "-", maxSplits: 2)
+        guard parts.count == 3, parts[0] == "session", let pid = Int32(parts[1]), pid > 0,
+              UUID(uuidString: String(parts[2])) != nil else { return false }
+        return kill(pid, 0) != 0 && errno == ESRCH
+    }
+
+    nonisolated static func inventory(includeInactive: Bool) -> [TemporaryFile] {
         let files = FileManager.default
-        let root = session.appendingPathComponent(Kind.export.rawValue)
-        guard let folders = try? files.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) else { return }
-        for folder in folders {
-            guard let urls = try? files.contentsOfDirectory(at: folder,
-                includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey]) else { continue }
-            for url in urls {
-                guard let values = try? url.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey]),
-                      let modified = values.contentModificationDate, let size = values.fileSize,
-                      Date().timeIntervalSince(modified) >= 24 * 60 * 60 else { continue }
-                if (try? files.removeItem(at: url)) != nil { exports.bytes = max(0, exports.bytes - size) }
+        let root = directory.resolvingSymlinksInPath()
+        let current = session.resolvingSymlinksInPath()
+        let folders = includeInactive ? (try? files.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? [] : [current]
+        var result: [TemporaryFile] = []
+        for folder in folders where folder.path == current.path || inactive(folder) {
+            guard folder.resolvingSymlinksInPath().path == folder.path,
+                  let entries = files.enumerator(at: folder, includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey]) else { continue }
+            for case let url as URL in entries {
+                let depth = url.pathComponents.count - folder.pathComponents.count
+                // ZIP staging copies are private to the compressor.
+                if depth == 3 && url.deletingLastPathComponent().deletingLastPathComponent().lastPathComponent == "archive"
+                    && url.lastPathComponent == "Contents" {
+                    entries.skipDescendants()
+                    continue
+                }
+                if let entry = TemporaryFile(url) { result.append(entry) }
             }
         }
+        return result.sorted { $0.size == $1.size ? $0.date > $1.date : $0.size > $1.size }
+    }
+
+    // Only unlink the inspected regular file. Never recursively remove a selected directory.
+    nonisolated static func erase(_ file: TemporaryFile) throws {
+        exports.lock.lock()
+        defer { exports.lock.unlock() }
+        guard file.current || inactive(file.sessionURL),
+              let fresh = TemporaryFile(URL(fileURLWithPath: file.path)), fresh.id == file.id else {
+            throw CocoaError(.fileNoSuchFile)
+        }
+        var fd = open(directory.resolvingSymlinksInPath().path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
+        guard fd >= 0 else { throw POSIXError(.EACCES) }
+        defer { close(fd) }
+        for part in file.url.pathComponents.dropFirst(directory.resolvingSymlinksInPath().pathComponents.count).dropLast() {
+            let child = openat(fd, part, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
+            guard child >= 0 else { throw POSIXError(.EACCES) }
+            close(fd)
+            fd = child
+        }
+        var info = stat()
+        guard fstatat(fd, file.url.lastPathComponent, &info, AT_SYMLINK_NOFOLLOW) == 0,
+              info.st_dev == file.id.device, info.st_ino == file.id.inode,
+              info.st_mode & S_IFMT == S_IFREG else { throw CocoaError(.fileNoSuchFile) }
+        guard unlinkat(fd, file.url.lastPathComponent, 0) == 0 else {
+            throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+        }
+        exports.shared.remove(file.path)
+        if file.current && file.kind == .export { exports.bytes = max(0, exports.bytes - Int(fresh.size)) }
     }
 
     nonisolated static func canonicalPath(_ url: URL) -> String {

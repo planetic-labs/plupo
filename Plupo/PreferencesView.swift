@@ -51,6 +51,9 @@ struct PreferencesView: View {
             .padding(16)
         }
         .frame(width: 580, height: 420)
+        .sheet(isPresented: $prefs.showingTemporaryFiles) {
+            TemporaryFileList(model: WindowManager.shared.shelfViewModel)
+        }
         .onAppear { prefs.refreshLoginStatus() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             prefs.refreshLoginStatus()

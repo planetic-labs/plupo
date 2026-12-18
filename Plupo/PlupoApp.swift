@@ -20,6 +20,7 @@ struct PlupoApp: App {
 class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     var statusItem: NSStatusItem?
     private var savedShelf: ShelfPersistence { WindowManager.shared.savedShelf }
+    private let shelfMenu = ShelfStatusMenu()
     private var menuShortcutSubscription: AnyCancellable?
     private var shelfPersistenceSubscription: AnyCancellable?
     
@@ -49,7 +50,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         ShelfShortcut.shared.start()
         ClipboardHistory.shared.start()
         trashLocationTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in
-            MainActor.assumeIsolated { WindowManager.shared.shelfViewModel.refreshTrashLocations() }
+            MainActor.assumeIsolated {
+                let model = WindowManager.shared.shelfViewModel
+                model.refreshTrashLocations()
+                model.checkTemporaryFiles()
+            }
         }
         trashLocationTimer?.tolerance = 0.5
         ScreenshotMonitor.shared.onLatestScreenshot = { latest in
@@ -127,15 +132,22 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         historyItem.submenu = historyMenu
         menu.addItem(historyItem)
         menu.addItem(NSMenuItem(title: String(localized: "shelf.restore", defaultValue: "Restore Last Removed"), action: #selector(restoreLastRemoved), keyEquivalent: ""))
+        let anchor = NSMenuItem.separator()
+        menu.addItem(anchor)
+        shelfMenu.anchor = anchor
+        menu.delegate = shelfMenu
         menu.addItem(NSMenuItem(title: String(localized: "persistence.remember", defaultValue: "Remember Shelf Between Launches"), action: #selector(toggleSavedShelf), keyEquivalent: ""))
         menu.addItem(NSMenuItem(title: String(localized: "persistence.recovery.action", defaultValue: "Saved Shelf Recovery…"), action: #selector(showSavedShelfRecovery), keyEquivalent: ""))
         menu.addItem(NSMenuItem.separator())
+        if let version = UpdateChecker.shared.installedVersion {
+            menu.addItem(.sectionHeader(title: String(localized: "status.version", defaultValue: "Version \(version)")))
+        }
         menu.addItem(NSMenuItem(title: String(localized: "updates.check", defaultValue: "Check for Updates…"), action: #selector(checkForUpdates), keyEquivalent: ""))
         addShortcutItem(.preferences)
         menu.addItem(NSMenuItem.separator())
         addShortcutItem(.quit)
         
-        for item in menu.items where !item.isSeparatorItem { item.target = self }
+        for item in menu.items where !item.isSeparatorItem && !item.isSectionHeader { item.target = self }
         statusItem?.menu = menu
         let shortcuts = ShelfShortcut.shared
         menuShortcutSubscription = shortcuts.$menuShortcuts.combineLatest(shortcuts.$disabledMenuShortcuts)

@@ -161,6 +161,7 @@ class PreferencesStore: ObservableObject {
         didSet { defaults.set(excludedDragApps, forKey: Key.excludedDragApps) }
     }
 
+    @Published var showingTemporaryFiles = false
     @Published var concurrentActions: Int {
         didSet { defaults.set(concurrentActions, forKey: "concurrentActions") }
     }

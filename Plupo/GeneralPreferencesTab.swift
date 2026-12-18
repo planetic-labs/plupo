@@ -11,6 +11,7 @@ struct GeneralPreferencesTab: View {
     var body: some View {
         if let persistence { ShelfPrivacySettings(persistence: persistence) }
         ClipboardHistorySettings()
+        TemporaryFileSettings(showing: $prefs.showingTemporaryFiles)
         GroupBox(label: Text("settings.system").font(.system(size: 11, weight: .bold))) {
             VStack(alignment: .leading, spacing: 10) {
                 Toggle("settings.login.enabled", isOn: Binding(get: { prefs.launchAtLogin }, set: { prefs.setLaunchAtLogin($0) }))
@@ -255,5 +256,121 @@ private struct IntegrationSettings: View {
         alert.messageText = title
         alert.informativeText = details
         alert.runModal()
+    }
+}
+
+private struct TemporaryFileSettings: View {
+    @Binding var showing: Bool
+
+    var body: some View {
+        GroupBox("temporary.title") {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("temporary.policy").font(.caption).foregroundStyle(.secondary)
+                Button("temporary.manage") { showing = true }
+            }.frame(maxWidth: .infinity, alignment: .leading).padding(6)
+        }
+
+    }
+}
+
+struct TemporaryFileList: View {
+    typealias File = PlupoTemporaryFiles.TemporaryFile
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject var model: ShelfViewModel
+    @State private var files: [File] = []
+    @State private var selected: File?
+    @State private var issue: String?
+    @State private var loading = true
+    @State private var refresh = UUID()
+
+    private func status(_ use: ShelfViewModel.FileUse) -> LocalizedStringKey {
+        switch use {
+        case .busy: "temporary.busy"
+        case .shelf: "temporary.shelf"
+        case .undo: "temporary.undo"
+        case .history: "temporary.history"
+        case .waiting: "temporary.waiting"
+        case .inactive: "temporary.inactive"
+        case .unused: "temporary.unused"
+        }
+    }
+
+    private func size(_ bytes: Int64) -> String {
+        ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+    }
+
+    private func row(_ file: File) -> some View {
+        let use = model.fileUse(file)
+        return HStack(spacing: 10) {
+            Image(systemName: file.kind == .archive ? "doc.zipper" : "doc")
+                .foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(verbatim: file.url.lastPathComponent).lineLimit(1).truncationMode(.middle)
+                HStack {
+                    Text(status(use))
+                    Text(file.date.formatted(date: .abbreviated, time: .standard))
+                }.font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            Text(verbatim: size(file.size)).monospacedDigit()
+            Button {
+                NSWorkspace.shared.activateFileViewerSelecting([file.url])
+            } label: { Label("temporary.reveal", systemImage: "magnifyingglass") }
+            .help("temporary.reveal")
+            Button(role: .destructive) { selected = file } label: {
+                Label("temporary.delete", systemImage: "trash")
+            }.disabled(use == .busy).help("temporary.delete")
+        }.labelStyle(.iconOnly).buttonStyle(.borderless).padding(.vertical, 4)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("temporary.title").font(.headline)
+                Spacer()
+                Text(verbatim: size(files.reduce(0) { $0 + $1.size })).monospacedDigit()
+                Button { refresh = UUID() } label: {
+                    Label("temporary.refresh", systemImage: "arrow.clockwise")
+                }.labelStyle(.iconOnly).help("temporary.refresh")
+            }
+            List(files) { file in row(file) }
+                .overlay {
+                    if loading { ProgressView() }
+                    else if files.isEmpty { Text("temporary.empty").foregroundStyle(.secondary) }
+                }
+            if let issue { Text(verbatim: issue).foregroundStyle(.red) }
+            HStack {
+                Text("temporary.scope").font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Button("common.done") { dismiss() }.keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20).frame(width: 560, height: 410)
+        .task(id: refresh) {
+            repeat {
+                let snapshot = await Task.detached(priority: .utility) {
+                    PlupoTemporaryFiles.inventory(includeInactive: true)
+                }.value
+                guard !Task.isCancelled else { return }
+                files = snapshot
+                loading = false
+                try? await Task.sleep(for: .seconds(5))
+            } while !Task.isCancelled
+        }
+        .alert("temporary.confirm", isPresented: Binding(get: { selected != nil }, set: {
+            if !$0 { selected = nil }
+        }), presenting: selected) { file in
+            Button("temporary.delete", role: .destructive) {
+                do {
+                    try model.deleteTemporaryFile(file)
+                    files.removeAll { $0.id == file.id }
+                    issue = nil
+                } catch { issue = error.localizedDescription }
+                refresh = UUID()
+            }
+            Button("common.cancel", role: .cancel) {}
+        } message: { file in
+            Text(verbatim: file.url.lastPathComponent + " (" + size(file.size) + ")\n\n" + String(localized: "temporary.warning"))
+        }
     }
 }

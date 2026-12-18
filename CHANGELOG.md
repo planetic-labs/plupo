@@ -4,16 +4,18 @@
 
 ### Added
 
+- **Menu bar.** Bring recent files, images and stacks back to the shelf with one click. Browse thumbnails in All Files and clear the session history independently of the shelf. When disk space runs low, open temporary file management directly from the warning.
+- **Temporary files.** Review temporary files by size in Preferences → General and permanently delete them to reclaim space. Plupo automatically removes unused files and allows five extra minutes for transfers.
 - **Action queue.** Run up to three actions at once by default, track progress on the shelf, cancel queued work and retry failed actions. Adjust the limit in Preferences → General → Performance.
 - **Quick Actions.** Enable the lightning bolt near the pointer to drop files directly onto actions. Run the same actions from the shelf’s context menu.
 - **Extension profiles.** Set up multiple actions from one extension, each with its own settings, credentials and result destination.
-- **Extensions (experimental).** Browse the signed catalog in Preferences, install or update actions, and pin favorites to the shelf menu. Send results to the shelf or clipboard. Configure extensions with custom fields and store API keys in Keychain. [Build your own extension](https://github.com/planetic-labs/plupo-extensions/blob/main/docs/extensions.md) with API v1.
+- **Extensions (experimental).** Browse the signed catalog in Preferences, install or update actions, and pin favorites to the shelf menu. Send results to the shelf or clipboard. Plupo checks for changes to installed scripts before sharing settings and lets you retry incomplete data removal. Long-running scripts can respond to cancellation. Configure extensions with custom fields and store API keys in Keychain. An extension can offer multiple actions, ask for parameters at launch, return web links and suggest a default result destination. [Build your own extension](https://github.com/planetic-labs/plupo-extensions/blob/main/docs/extensions.md) with JSON schemas for manifests, requests and responses, per-command selection limits and timeouts, field hints and localized names and settings.
 - **Choose when to check for updates.** Daily and weekly checks also run at launch. Choose **Only at launch** or **Manually** for fewer checks. Previously disabled checks stay off.
 - **Install future updates automatically.** Opt in from the update window or choose **Remind Me Later** when scheduled checks are enabled.
 
 ### Changed
 
-- **Standalone scripts and Automator workflows** no longer appear in the shelf menu. Existing files stay on disk. Custom actions now require an API v1 package.
+- **Standalone scripts and Automator workflows** no longer appear in the shelf menu. Existing files stay on disk. Custom actions now require a .plupoextension package.
 - **General** opens first in Preferences. Set up Finder, Mail, Alfred, and the Print dialog’s PDF menu under **General → Integrations**.
 
 ## 0.2.0
