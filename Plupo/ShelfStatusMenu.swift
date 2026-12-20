@@ -4,6 +4,7 @@ import QuickLookThumbnailing
 
 @MainActor final class ShelfStatusMenu: NSObject, NSMenuDelegate {
     weak var anchor: NSMenuItem?
+    var clipboardHistoryItem: (() -> NSMenuItem?)?
     private var dynamicItems: [NSMenuItem] = []
     private let formatter: DateFormatter = {
         let formatter = DateFormatter()
@@ -37,7 +38,7 @@ import QuickLookThumbnailing
             let help = String(localized: "status.lowDisk.help")
             if #available(macOS 14.4, *) { warning.subtitle = help }
             warning.toolTip = help
-            preferVisibleImage(warning)
+            warning.preferVisibleImage()
             insert(warning)
         }
 
@@ -46,6 +47,13 @@ import QuickLookThumbnailing
             switch $0.content {
             case .file, .image: true
             default: false
+            }
+        }
+        defer {
+            if let history = clipboardHistoryItem?() {
+                if files.isEmpty { insert(.separator()) }
+                history.preferVisibleImage()
+                insert(history)
             }
         }
         guard !files.isEmpty else { return }
@@ -64,24 +72,11 @@ import QuickLookThumbnailing
         submenu.addItem(.separator())
         let clear = NSMenuItem(title: String(localized: "status.clearAll"), action: #selector(clearHistory), keyEquivalent: "")
         clear.image = NSImage(systemSymbolName: "trash", accessibilityDescription: nil)
-        preferVisibleImage(clear)
+        clear.preferVisibleImage()
         clear.target = self
         submenu.addItem(clear)
         all.submenu = submenu
         insert(all)
-    }
-
-    private func preferVisibleImage(_ row: NSMenuItem) {
-        if #available(macOS 27, *) {
-            #if compiler(>=6.4)
-            row.preferredImageVisibility = .visible
-            #else
-            // The release builder uses the macOS 26 SDK.
-            if row.responds(to: NSSelectorFromString("setPreferredImageVisibility:")) {
-                row.setValue(1, forKey: "preferredImageVisibility")
-            }
-            #endif
-        }
     }
 
     private func entry(_ files: [ShelfItem]) -> NSMenuItem {
@@ -96,7 +91,7 @@ import QuickLookThumbnailing
         if #available(macOS 14.4, *) {
             row.subtitle = item.addedAt.map(formatter.string(from:)) ?? (grouped ? nil : item.subtitle)
         }
-        preferVisibleImage(row)
+        row.preferVisibleImage()
         setIcon(for: item, on: row, grouped: grouped)
         return row
     }
@@ -175,6 +170,22 @@ import QuickLookThumbnailing
 
     @objc private func manageFiles() {
         WindowManager.shared.showPreferencesWindow()
-        PreferencesStore.shared.showingTemporaryFiles = true
+        PreferencesStore.shared.showTemporaryDataFirst = true
+        PreferencesStore.shared.showingApplicationData = true
+    }
+}
+
+@MainActor extension NSMenuItem {
+    func preferVisibleImage() {
+        if #available(macOS 27, *) {
+            #if compiler(>=6.4)
+            preferredImageVisibility = .visible
+            #else
+            // The release builder uses the macOS 26 SDK.
+            if responds(to: NSSelectorFromString("setPreferredImageVisibility:")) {
+                setValue(1, forKey: "preferredImageVisibility")
+            }
+            #endif
+        }
     }
 }

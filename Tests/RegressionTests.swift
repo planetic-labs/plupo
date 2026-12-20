@@ -658,6 +658,14 @@ struct RegressionTests {
         let defaultsName = "Plupo.PersistenceTests.\(UUID())"
         let prefs = UserDefaults(suiteName: defaultsName)!
         defer { prefs.removePersistentDomain(forName: defaultsName) }
+        let iconPreferences = PreferencesStore(defaults: prefs)
+        expect(iconPreferences.showMenuBarIcon && !iconPreferences.showDockIcon, "Show only the menu bar icon by default")
+        iconPreferences.setMenuBarIconVisible(false)
+        expect(!iconPreferences.showMenuBarIcon && iconPreferences.showDockIcon, "Show the Dock when hiding the only menu bar entry")
+        let reopenedVisibility = PreferencesStore(defaults: prefs)
+        expect(!reopenedVisibility.showMenuBarIcon && reopenedVisibility.showDockIcon, "Restore the Dock-only appearance")
+        reopenedVisibility.setDockIconVisible(false)
+        expect(reopenedVisibility.showMenuBarIcon && !reopenedVisibility.showDockIcon, "Restore the menu bar when hiding the only Dock entry")
         prefs.set(true, forKey: "saveShelfContentBetweenLaunches")
         try StackRegressionTests.run(at: persistenceRoot.appendingPathComponent("Groups.plist"), defaults: prefs)
         let source = persistenceRoot.appendingPathComponent("External.txt")

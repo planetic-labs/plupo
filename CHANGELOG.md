@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Changed
+
+- **Shelf menus.** Open, reveal, and preview items from the top of the context menu. Find image tools, matching PDF extensions, and general commands in the Actions submenu.
+
+- **Menu bar.** Clipboard History appears below Recent Files once it has entries. Manage shelf restoration and recovery in Preferences → General → Application Data.
+
+- **Preferences.** Navigate settings from a sidebar, choose whether to show Plupo in the menu bar or Dock, and manage saved data, temporary files, and extension folders from General.
+
+- **Integrations.** Finder, Mail, and Print setup have their own section in Preferences. Removed the Alfred workflow installer and Raycast scripts.
+
+### Fixed
+
+- Text and image files offered in place keep their filenames and file actions when dropped onto the shelf.
+
 ## 0.2.1
 
 ### Added

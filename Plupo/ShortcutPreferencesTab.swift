@@ -5,7 +5,7 @@ struct ShortcutPreferencesTab: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            GroupBox("shortcuts.global") {
+            PreferencesCard("shortcuts.global", symbol: "globe") {
                 VStack(spacing: 6) {
                     bindingRow("shelf.toggle", primary: shelfShortcut.choice == .custom
                                ? shelfShortcut.customShelf?.title ?? String(localized: "common.off", defaultValue: "Off") : shelfShortcut.choice.displayTitle,
@@ -50,7 +50,7 @@ struct ShortcutPreferencesTab: View {
                 .padding(8)
             }
 
-            GroupBox("shortcuts.menu") {
+            PreferencesCard("shortcuts.menu", symbol: "list.bullet") {
                 VStack(spacing: 6) {
                     ForEach(MenuShortcutAction.allCases) { action in
                         let disabled = shelfShortcut.disabledMenuShortcuts.contains(action.rawValue)
@@ -78,7 +78,7 @@ struct ShortcutPreferencesTab: View {
                 .padding(8)
             }
 
-            GroupBox("shortcuts.gestures") {
+            PreferencesCard("shortcuts.gestures", symbol: "hand.tap") {
                 VStack(spacing: 6) {
                     fixedBindingRow("shortcuts.gesture.select.title", String(localized: "shortcuts.gesture.select.keys", defaultValue: "⌘-click"))
                     fixedBindingRow("shortcuts.gesture.move.title", String(localized: "shortcuts.gesture.move.keys", defaultValue: "⌘ during drag"))

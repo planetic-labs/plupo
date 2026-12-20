@@ -142,42 +142,88 @@ struct NativeDragSource: NSViewRepresentable {
             WindowManager.shared.dragDidEnd(source: .shelf)
         }
 
-        private func actionItem(_ title: String, _ action: Selector) -> NSMenuItem {
+        private func actionItem(_ title: String, _ action: Selector, symbol: String? = nil) -> NSMenuItem {
             let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
             item.target = self
+            let icon = symbol ?? actionSymbol(action)
+            item.image = NSImage(systemSymbolName: icon, accessibilityDescription: nil)
             return item
+        }
+
+        private func actionSymbol(_ action: Selector) -> String {
+            switch action {
+            case #selector(showPreview): "eye"
+            case #selector(revealFiles): "folder"
+            case #selector(copyPaths): "doc.on.doc"
+            case #selector(shareItems): "square.and.arrow.up"
+            case #selector(renameFile): "character.cursor.ibeam"
+            case #selector(createZIP): "doc.zipper"
+            case #selector(moveOriginalsToTrash): "trash"
+            case #selector(remove), #selector(removeSelected): "minus.circle"
+            case #selector(splitStack): "square.stack"
+            case #selector(toggleLock), #selector(lockSelected): "lock"
+            case #selector(unlockSelected): "lock.open"
+            case #selector(reconnectFile): "link"
+            case #selector(keepTemporaryFile): "archivebox"
+            case #selector(saveTemporaryFileAs): "square.and.arrow.down"
+            case #selector(openUserActionsFolder), #selector(transferFiles(_:)): "folder"
+            default: "ellipsis.circle"
+            }
+        }
+
+        private func addSection(_ title: String, items: NSMenu, to menu: NSMenu) {
+            guard !items.items.isEmpty else { return }
+            if !menu.items.isEmpty { menu.addItem(.separator()) }
+            menu.addItem(.sectionHeader(title: title))
+            while let entry = items.items.first {
+                items.removeItem(entry)
+                menu.addItem(entry)
+            }
         }
 
         override func menu(for event: NSEvent) -> NSMenu? {
             guard let item else { return nil }
             let menu = NSMenu()
-            if stack != nil {
-                let entry = actionItem(String(localized: "shelf.stack.split", defaultValue: "Split Stack"), #selector(splitStack))
-                menu.addItem(entry)
+            let general = NSMenu()
+            if stack == nil, case .file(let file) = item.content {
+                appendOpenWith(to: menu, file: file)
+            }
+            if !fileItems.isEmpty {
+                let reveal = actionItem(String(localized: "files.reveal", defaultValue: "Show in Finder"), #selector(revealFiles))
+                let workspace = NSWorkspace.shared
+                if let finder = workspace.urlForApplication(withBundleIdentifier: "com.apple.finder") {
+                    let icon = workspace.icon(forFile: finder.path)
+                    icon.size = NSSize(width: 16, height: 16)
+                    reveal.image = icon
+                }
+                menu.addItem(reveal)
+            }
+            if stack == nil {
+                menu.addItem(actionItem(String(localized: "preview.quickLook", defaultValue: "Quick Look"), #selector(showPreview)))
+            }
+
+            let needsReconnect: Bool
+            if case .unavailableFile = item.content { needsReconnect = stack == nil }
+            else { needsReconnect = false }
+            if needsReconnect {
+                menu.addItem(actionItem(String(localized: "files.reconnect.action", defaultValue: "Reconnect File…"), #selector(reconnectFile)))
+            } else {
+                if !menu.items.isEmpty { menu.addItem(.separator()) }
                 appendShareAction(to: menu)
-                appendFileActions(to: menu)
-                appendZIPAction(to: menu)
-                appendImageActions(to: menu)
-                appendUserActions(to: menu)
-                return menu
+                appendFileActions(to: menu, general: general)
+                appendZIPAction(to: general)
             }
-            for (title, action) in [(item.isLocked ? String(localized: "shelf.action.unlock", defaultValue: "Unlock Item") : String(localized: "shelf.action.lock", defaultValue: "Lock Item"), #selector(toggleLock)),
-                                    (String(localized: "preview.quickLook", defaultValue: "Quick Look"), #selector(showPreview)), (String(localized: "shelf.action.remove", defaultValue: "Remove"), #selector(remove))] {
-                let entry = actionItem(title, action)
-                menu.addItem(entry)
+
+            if stack != nil {
+                general.addItem(actionItem(String(localized: "shelf.stack.split", defaultValue: "Split Stack"), #selector(splitStack)))
+            } else {
+                let lockTitle = item.isLocked ? String(localized: "shelf.action.unlock", defaultValue: "Unlock Item")
+                                              : String(localized: "shelf.action.lock", defaultValue: "Lock Item")
+                general.addItem(actionItem(lockTitle, #selector(toggleLock), symbol: item.isLocked ? "lock.open" : "lock"))
+                general.addItem(actionItem(String(localized: "shelf.action.remove", defaultValue: "Remove"), #selector(remove)))
+                appendSelectionActions(to: general, clickedID: item.id)
             }
-            appendSelectionActions(to: menu, clickedID: item.id)
-            if case .unavailableFile = item.content {
-                let reconnect = actionItem(String(localized: "files.reconnect.action", defaultValue: "Reconnect File…"), #selector(reconnectFile))
-                menu.insertItem(reconnect, at: 1)
-                return menu
-            }
-            appendShareAction(to: menu)
-            appendFileActions(to: menu)
-            appendZIPAction(to: menu)
-            appendImageActions(to: menu)
-            appendUserActions(to: menu)
-            if case .text(let text) = item.content, let color = ShelfColor(text) {
+            if stack == nil, case .text(let text) = item.content, let color = ShelfColor(text) {
                 let submenu = NSMenu(title: String(localized: "color.copy", defaultValue: "Copy Color"))
                 for (label, value) in color.representations {
                     let entry = actionItem("\(label) · \(value)", #selector(copyColor(_:)))
@@ -186,17 +232,42 @@ struct NativeDragSource: NSViewRepresentable {
                 }
                 let colors = NSMenuItem(title: String(localized: "color.copy", defaultValue: "Copy Color"), action: nil, keyEquivalent: "")
                 colors.submenu = submenu
-                menu.addItem(colors)
+                colors.image = NSImage(systemSymbolName: "eyedropper", accessibilityDescription: nil)
+                general.addItem(colors)
             }
-            if case .file(let file) = item.content {
-                appendOpenWith(to: menu, file: file)
+            if stack == nil, case .file(let file) = item.content {
                 if [.imported, .archive].contains(PlupoTemporaryFiles.kind(of: file)) {
-                    appendTemporaryFileActions(to: menu)
+                    appendTemporaryFileActions(to: general)
                 }
                 let rename = actionItem(String(localized: "files.rename.action", defaultValue: "Rename…"), #selector(renameFile))
-                menu.insertItem(rename, at: 2)
+                general.insertItem(rename, at: 0)
             }
+            let images = NSMenu()
+            let pdf = NSMenu()
+            let extensions = NSMenu()
+            appendImageActions(to: images)
+            if !needsReconnect {
+                appendUserActions(to: menu, images: images, pdf: pdf, extensions: extensions)
+            }
+            let actions = NSMenu(title: String(localized: "shelf.menu.actions", defaultValue: "Actions"))
+            addSection(String(localized: "images.actions", defaultValue: "Image Actions"), items: images, to: actions)
+            addSection(String(localized: "shelf.menu.pdf", defaultValue: "PDF Actions"), items: pdf, to: actions)
+            addSection(String(localized: "actions.run.title", defaultValue: "Extensions"), items: extensions, to: actions)
+            addSection(String(localized: "shelf.menu.general", defaultValue: "General Actions"), items: general, to: actions)
+            let entry = NSMenuItem(title: actions.title, action: nil, keyEquivalent: "")
+            entry.image = NSImage(systemSymbolName: "ellipsis.circle", accessibilityDescription: nil)
+            entry.submenu = actions
+            if !menu.items.isEmpty { menu.addItem(.separator()) }
+            menu.addItem(entry)
+            showMenuImages(in: menu)
             return menu
+        }
+
+        private func showMenuImages(in menu: NSMenu) {
+            for entry in menu.items {
+                if entry.image != nil { entry.preferVisibleImage() }
+                if let submenu = entry.submenu { showMenuImages(in: submenu) }
+            }
         }
 
         @objc private func copyColor(_ sender: NSMenuItem) {
@@ -355,10 +426,14 @@ struct NativeDragSource: NSViewRepresentable {
         private func appendOpenWith(to menu: NSMenu, file: URL) {
             let workspace = NSWorkspace.shared
             let defaultApp = workspace.urlForApplication(toOpen: file)
+            func displayName(_ app: URL) -> String {
+                let name = FileManager.default.displayName(atPath: app.path)
+                return name.lowercased().hasSuffix(".app") ? String(name.dropLast(4)) : name
+            }
             let alternatives = workspace.urlsForApplications(toOpen: file).map { url in
-                (url: url, name: FileManager.default.displayName(atPath: url.path))
+                (url: url, name: displayName(url))
             }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-            let apps = (defaultApp.map { [(url: $0, name: FileManager.default.displayName(atPath: $0.path))] } ?? []) + alternatives
+            let apps = (defaultApp.map { [(url: $0, name: displayName($0))] } ?? []) + alternatives
             guard !apps.isEmpty else { return }
 
             let submenu = NSMenu(title: String(localized: "files.openWith.title", defaultValue: "Open With"))
@@ -375,7 +450,14 @@ struct NativeDragSource: NSViewRepresentable {
             }
             let entry = NSMenuItem(title: String(localized: "files.openWith.title", defaultValue: "Open With"), action: nil, keyEquivalent: "")
             entry.submenu = submenu
-            menu.insertItem(entry, at: 2)
+            if let defaultApp {
+                let icon = workspace.icon(forFile: defaultApp.path)
+                icon.size = NSSize(width: 16, height: 16)
+                entry.image = icon
+            } else {
+                entry.image = NSImage(systemSymbolName: "arrow.up.forward.app", accessibilityDescription: nil)
+            }
+            menu.addItem(entry)
         }
 
         @objc private func openWith(_ sender: NSMenuItem) {
@@ -464,15 +546,12 @@ struct NativeDragSource: NSViewRepresentable {
             }.value
         }
 
-        private func appendFileActions(to menu: NSMenu) {
+        private func appendFileActions(to menu: NSMenu, general: NSMenu) {
             guard !fileItems.isEmpty else { return }
             menu.addItem(.separator())
-            for (title, action) in [(String(localized: "files.reveal", defaultValue: "Show in Finder"), #selector(revealFiles)), (String(localized: "files.copyPath", defaultValue: "Copy Path"), #selector(copyPaths))] {
-                let entry = actionItem(title, action)
-                menu.addItem(entry)
-            }
+            general.addItem(actionItem(String(localized: "files.copyPath", defaultValue: "Copy Path"), #selector(copyPaths)))
             if !eligibleTrashItems.isEmpty {
-                menu.addItem(actionItem(String(localized: "files.trash.action", defaultValue: "Move Originals to Trash…"), #selector(moveOriginalsToTrash)))
+                general.addItem(actionItem(String(localized: "files.trash.action", defaultValue: "Move Originals to Trash…"), #selector(moveOriginalsToTrash)))
             }
             let recentFolders = RecentFileDestinations.folders()
             for (title, move) in [(String(localized: "files.copyTo", defaultValue: "Copy to"), false), (String(localized: "files.moveTo", defaultValue: "Move to"), true)] {
@@ -482,6 +561,7 @@ struct NativeDragSource: NSViewRepresentable {
                     entry.toolTip = url.path
                     entry.target = self
                     entry.representedObject = url
+                    entry.image = NSImage(systemSymbolName: "folder", accessibilityDescription: nil)
                     entry.tag = move ? 1 : 0
                     submenu.addItem(entry)
                 }
@@ -490,36 +570,40 @@ struct NativeDragSource: NSViewRepresentable {
                 choose.tag = move ? 1 : 0
                 submenu.addItem(choose)
                 let entry = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+                entry.image = NSImage(systemSymbolName: move ? "arrow.right.circle" : "plus.square.on.square",
+                                      accessibilityDescription: nil)
                 entry.submenu = submenu
                 menu.addItem(entry)
             }
         }
 
-        private func appendUserActions(to menu: NSMenu) {
+        private func appendUserActions(to menu: NSMenu, images: NSMenu, pdf: NSMenu, extensions: NSMenu) {
             let selection = contextItems
             guard !selection.isEmpty else { return }
             let quick = PreferencesStore.shared.showQuickActions
-            let title = quick ? String(localized: "quick.title", defaultValue: "Quick Actions")
-                              : String(localized: "actions.run.title", defaultValue: "Extensions")
-            let submenu = NSMenu(title: title)
             for action in QuickAction.available() where action.accepts(selection) {
                 func add(to target: NSMenu) {
-                    let entry = actionItem(action.title, #selector(runUserAction(_:)))
-                    entry.image = NSImage(systemSymbolName: action.symbol, accessibilityDescription: nil)
+                    let entry = actionItem(action.title, #selector(runUserAction(_:)), symbol: action.symbol)
                     entry.representedObject = action.id
                     if case .plugin(let plugin) = action { entry.toolTip = plugin.detail }
                     target.addItem(entry)
                 }
-                if case .plugin(let plugin) = action {
+                switch action {
+                case .plugin(let plugin):
                     if plugin.isPinned { add(to: menu) }
-                    if quick || !plugin.isPinned { add(to: submenu) }
-                } else if quick { add(to: submenu) }
+                    guard quick || !plugin.isPinned else { continue }
+                    if plugin.settings.filter == .pdf || plugin.selection.types == [.pdf] {
+                        add(to: pdf)
+                    } else if plugin.settings.filter == .images || plugin.selection.types == [.image] {
+                        add(to: images)
+                    } else {
+                        add(to: extensions)
+                    }
+                default:
+                    break
+                }
             }
-            if !submenu.items.isEmpty { submenu.addItem(.separator()) }
-            submenu.addItem(actionItem(String(localized: "actions.folder.open", defaultValue: "Open Scripts Folder…"), #selector(openUserActionsFolder)))
-            let item = NSMenuItem(title: submenu.title, action: nil, keyEquivalent: "")
-            item.submenu = submenu
-            menu.addItem(item)
+            extensions.addItem(actionItem(String(localized: "actions.folder.open", defaultValue: "Open Scripts Folder…"), #selector(openUserActionsFolder)))
         }
 
         @objc private func openUserActionsFolder() {
@@ -613,15 +697,19 @@ struct NativeDragSource: NSViewRepresentable {
         private func appendImageActions(to menu: NSMenu) {
             let selection = contextItems
             guard !selection.isEmpty, selection.allSatisfy(ShelfImageAction.supports) else { return }
-            let submenu = NSMenu(title: String(localized: "images.actions", defaultValue: "Image Actions"))
             for command in ImageCommand.allCases where command != .stitch || selection.count > 1 {
-                let entry = actionItem(command.title, #selector(runImageAction(_:)))
+                let symbol: String = switch command {
+                case .resize: "arrow.up.left.and.arrow.down.right"
+                case .convert: "arrow.triangle.2.circlepath"
+                case .compress: "arrow.down.right.and.arrow.up.left"
+                case .stripMetadata: "tag.slash"
+                case .stitch: "rectangle.split.2x1"
+                case .pdf: "doc.richtext"
+                }
+                let entry = actionItem(command.title, #selector(runImageAction(_:)), symbol: symbol)
                 entry.tag = command.rawValue
-                submenu.addItem(entry)
+                menu.addItem(entry)
             }
-            let entry = NSMenuItem(title: submenu.title, action: nil, keyEquivalent: "")
-            entry.submenu = submenu
-            menu.addItem(entry)
         }
 
         @objc private func runImageAction(_ sender: NSMenuItem) {

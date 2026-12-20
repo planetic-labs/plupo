@@ -31,7 +31,7 @@ Plupo is distributed without Apple Developer ID signing or notarization. See the
 - **Organize and reuse.** Stack, sort, lock, and preview items. Bring files and stacks back from **Recent Files**.
 - **Work from the shelf.** Create a ZIP, turn images into a PDF, copy file paths, or share a selection.
 - **Collect automatically.** Watch folders and add new screenshots to the shelf.
-- **Save clicks.** Use keyboard shortcuts, Quick Actions near the pointer, and integrations with Finder, Shortcuts, Alfred, Mail, and Print.
+- **Save clicks.** Use keyboard shortcuts, Quick Actions near the pointer, and integrations with Finder, Shortcuts, Mail, and Print.
 
 [Read the user guide](docs/USING-PLUPO.md) for setup and more ways to use the shelf.
 

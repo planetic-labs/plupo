@@ -22,7 +22,7 @@ See the [latest stable release](https://github.com/planetic-labs/plupo/releases/
 - Drag files, folders, links, plain text, or images from apps that provide a supported format. Drop onto the shelf, the Plupo menu bar icon, or the area below the camera notch on supported MacBooks.
 - Use **Add from Clipboard** in the menu bar or a configured global shortcut.
 - In Finder, select files or folders and use **Share → Add to Plupo**. If the action is hidden, enable it under **More…** in the Share menu.
-- For **Quick Actions → Add to Plupo**, choose **Install Finder Quick Action…** once in **Preferences → General → Integrations**.
+- For **Quick Actions → Add to Plupo**, choose **Install Finder Quick Action…** once in **Preferences → Integrations**.
 - From Terminal, send files or folders to the shelf with `open -a Plupo -- "./report.pdf" "./Exports"`.
 
 ### Organize and reuse shelf items
@@ -30,7 +30,7 @@ See the [latest stable release](https://github.com/planetic-labs/plupo/releases/
 - Collect files into expandable stacks, select multiple cards, and drag an entire stack or selection together.
 - Sort by name, type, size, or arrival order. Stacks stay together and Plupo remembers the sort order.
 - **Recent Files** shows the last three files, images or stacks. Choose an entry to bring it back to the shelf. **All Files → Clear All** clears file history without removing shelf items or changing Undo.
-- Lock, unlock, or remove individual cards or a selection. Clear all unlocked cards at once and recover the last removed batch through **Restore Last Removed**.
+- Lock, unlock, or remove individual cards or a selection. Clear all unlocked cards at once and recover the last removed batch with the **Restore Last Removed** shortcut configured in Preferences.
 - Restoring a removed card brings it back to Plupo. A file moved on disk stays at its new location.
 - Choose a card size or leave cards on the shelf after dragging them out so you can reuse them.
 
@@ -82,9 +82,9 @@ If you trust the download, try opening Plupo once, then use **System Settings �
 
 ### Update Plupo
 
-Find your installed version in **Preferences → General → Updates**. Choose **Daily** (the default), **Weekly**, **Only at launch**, or **Manually**. Daily and weekly schedules also check each time Plupo starts. If you previously turned off launch checks, Plupo keeps checks manual.
+Find your installed version at the bottom of the Preferences sidebar. In **General**, choose **Daily** (the default), **Weekly**, **Only at launch**, or **Manually**. Daily and weekly schedules also check each time Plupo starts. If you previously turned off launch checks, Plupo keeps checks manual.
 
-Choose **Check for Updates…** at any time. When an update is available, you can install it or opt in to automatic downloads and installation of future updates. Turn automatic installation off in **Preferences → General → Updates**. With daily or weekly checks, choose **Remind Me Later** to defer a regular update. If an update is ready to install, you may see **Install on Quit** instead.
+Choose **Check for Updates…** from the Plupo menu bar icon at any time. When an update is available, you can install it or opt in to automatic downloads and installation of future updates. With daily or weekly checks, choose **Remind Me Later** to defer a regular update. If an update is ready to install, you may see **Install on Quit** instead.
 
 **Do I need to clear quarantine again?** Usually, no. After the first successful launch, you can normally update from within Plupo without repeating the approval steps. If you replace Plupo manually from a new DMG, macOS may ask for [first-launch approval](#if-macos-blocks-first-launch) again.
 
@@ -92,20 +92,18 @@ Choose **Check for Updates…** at any time. When an update is available, you ca
 
 Install the latest preview DMG from [GitHub Releases](https://github.com/planetic-labs/plupo/releases) if your current copy has no channel setting. Beta builds default to **Include preview updates** in **Preferences → General**, and stable builds default to stable updates only. An explicit choice persists across updates. Turning previews off does not downgrade your current installation.
 
-### Import from Alfred, Raycast, Mail, and Print
+### Import from Mail and Print
 
 These integrations are optional. Install Plupo in Applications and launch it once before setting them up.
 
 | Source | Setup and use |
 | --- | --- |
-| Alfred | Choose **Install Alfred Workflow…** in **Preferences → General → Integrations** and confirm the import in Alfred with Powerpack. Select one or more files or folders in Alfred and choose **Add to Plupo** from Universal Actions. If you installed Plupo outside Applications, change the destination application in the workflow. |
-| Raycast | Add the [Raycast scripts directory](../integrations/raycast) under **Raycast Settings → Extensions → Script Commands → Add Directories**. Run **Add Finder Selection to Plupo** after selecting files in Finder. Allow Finder automation if macOS asks. For **Add Clipboard to Plupo**, create a shortcut named **Plupo Clipboard Import** containing Plupo’s **Add Clipboard to Plupo** action. |
-| Mail | Choose **Install Mail Attachments Quick Action…** in **Preferences → General → Integrations** and confirm installation. In Mail, select one or more messages and choose **Mail → Services → Add Mail Attachments to Plupo**. Automator saves the attachments to Downloads and passes those files to Plupo. |
-| Print | Choose **Add Plupo to the PDF Menu…** in **Preferences → General → Integrations** and confirm the **PDF Services** folder. If it is missing, create it inside **Library** when prompted. Reopen the Print dialog and choose **PDF → Add PDF to Plupo**. Use **Save As…** or drag the resulting temporary PDF to a folder to keep a permanent copy. To remove the menu entry, delete the link in `~/Library/PDF Services`. |
+| Mail | Choose **Install Mail Attachments Quick Action…** in **Preferences → Integrations** and confirm installation. In Mail, select one or more messages and choose **Mail → Services → Add Mail Attachments to Plupo**. Automator saves the attachments to Downloads and passes those files to Plupo. |
+| Print | Choose **Add Plupo to the PDF Menu…** in **Preferences → Integrations** and confirm the **PDF Services** folder. If it is missing, create it inside **Library** when prompted. Reopen the Print dialog and choose **PDF → Add PDF to Plupo**. Use **Save As…** or drag the resulting temporary PDF to a folder to keep a permanent copy. To remove the menu entry, delete the link in `~/Library/PDF Services`. |
 
 ### Quick Actions
 
-Enable **Show Quick Actions** in **Preferences → Shelf** and choose a trigger for the pointer shelf. While dragging, hover over the lightning bolt for a quarter of a second. Drop onto a tile to run it directly or onto the square to park the items. The strip opens above the square near the bottom edge. Right-click a card, stack or selection to use **Quick Actions** with items already on the shelf.
+Enable **Show Quick Actions** in **Preferences → Shelf** and choose a trigger for the pointer shelf. While dragging, hover over the lightning bolt for a quarter of a second. Drop onto a tile to run it directly or onto the square to park the items. The strip opens above the square near the bottom edge. Right-click a card, stack or selection and open **Actions** to work with items already on the shelf.
 
 Create a ZIP, copy file paths, make a PDF from images or run an enabled extension. Plupo checks the entire selection before running the action. If only some items load, the action does not run.
 
@@ -119,7 +117,7 @@ Open **Preferences → Extensions → Browse** to explore the [official catalog]
 
 1. Click **Install** and confirm the Application Scripts folder the first time. Plupo saves a local access bookmark after a successful installation and reuses it for installs, updates and removal. If access expires, confirm the folder again. If macOS blocks the copy, copy the package in Finder and select the copy with **Install Extension…**. To install a local package, choose **Install Extension…** and select its entire `.plupoextension` folder.
 2. Enable the extension under **Installed**. Use the gear to change its name, icon, input filter or results. Extensions can offer multiple commands with individual pins and result destinations. They can also ask for one-time parameters before each run. Plupo stores password fields in macOS Keychain. The script receives their values when it runs, so share API keys only with trusted extensions. Click the pin to move a command directly into the context menu.
-3. Right-click a card or stack and choose **Extensions** (or **Quick Actions** when enabled). Only actions matching the entire selection appear.
+3. Right-click a card or stack and open **Actions** to find your extension. Only actions matching the entire selection appear.
 4. **Browse** offers newer versions. Updates replace local edits to the package. Updating or disabling an extension preserves its settings. The trash button under **Installed** moves the package to the Trash and clears its settings. Reinstalling starts with the defaults.
 
 Use **+** beside an installed extension to add a named profile. For example, configure two destinations for the same upload script. Each profile is a separate action with its own fields, secrets, icon, filter and result destination. Deleting a profile leaves the package and other profiles in place. Removing the package removes all its actions.

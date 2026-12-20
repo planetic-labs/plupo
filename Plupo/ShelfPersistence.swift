@@ -385,7 +385,7 @@ final class ShelfPersistence: ObservableObject {
 
     private func updateMessage() {
         if loadResult == .failed {
-            model.persistenceMessage = String(localized: "persistence.error.read", defaultValue: "The saved shelf could not be read. Saving is paused. Use Saved Shelf Recovery in the menu bar.")
+            model.persistenceMessage = String(localized: "persistence.error.read", defaultValue: "The saved shelf could not be read. Saving is paused. Open Saved Shelf Recovery in Preferences → General → Application Data → Manage….")
         } else {
             model.persistenceMessage = writeError
         }

@@ -6,7 +6,7 @@ struct ShelfPreferencesTab: View {
     @ObservedObject var shelfShortcut: ShelfShortcut
 
     var body: some View {
-        GroupBox(label: Text("settings.side.title").font(.system(size: 11, weight: .bold))) {
+        PreferencesCard("settings.side.title", symbol: "sidebar.right") {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     Text("settings.shelf.edge")
@@ -52,7 +52,7 @@ struct ShelfPreferencesTab: View {
             .padding(.horizontal, 4)
         }
         pointerPlacementSettings
-        GroupBox("settings.exclusions.title") {
+        PreferencesCard("settings.exclusions.title", symbol: "app.badge") {
             VStack(alignment: .leading, spacing: 8) {
                 Text("settings.exclusions.help")
                     .font(.caption).foregroundStyle(.secondary)
@@ -73,7 +73,7 @@ struct ShelfPreferencesTab: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(8)
         }
-        GroupBox(label: Text("settings.drag.title").font(.system(size: 11, weight: .bold))) {
+        PreferencesCard("settings.drag.title", symbol: "hand.draw") {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     Text("settings.cardSize")
@@ -101,7 +101,7 @@ struct ShelfPreferencesTab: View {
 
     private var pointerPlacementSettings: some View {
         let distance = PreferencesStore.pointerShelfPresetDistance
-        return GroupBox("settings.pointer.title") {
+        return PreferencesCard("settings.pointer.title", symbol: "cursorarrow") {
             VStack(alignment: .leading, spacing: 8) {
                 Toggle("settings.shelf.dragStart", isOn: $prefs.showPointerOnDragStart)
                     .disabled(prefs.showBehavior != .dragStarts)

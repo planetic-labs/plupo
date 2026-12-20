@@ -7,7 +7,7 @@ struct MonitoringPreferencesTab: View {
     @ObservedObject var screenshots: ScreenshotMonitor
 
     var body: some View {
-        GroupBox(label: Text("monitoring.screenshots.title").font(.system(size: 11, weight: .bold))) {
+        PreferencesCard("monitoring.screenshots.title", symbol: "camera.viewfinder") {
             VStack(alignment: .leading, spacing: 10) {
                 Toggle("monitoring.screenshots.enabled", isOn: Binding(
                     get: { screenshots.isMonitoring },
@@ -43,7 +43,7 @@ struct MonitoringPreferencesTab: View {
             }
             .padding(8)
         }
-        GroupBox(label: Text("monitoring.folder.title").font(.system(size: 11, weight: .bold))) {
+        PreferencesCard("monitoring.folder.title", symbol: "folder.badge.gearshape") {
             VStack(alignment: .leading, spacing: 10) {
                 if legacyFolder.folder != nil || legacyFolder.errorMessage != nil {
                     MonitoredFolderSettings(monitor: legacyFolder, folders: monitoredFolders)

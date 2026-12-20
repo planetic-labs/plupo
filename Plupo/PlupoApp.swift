@@ -17,10 +17,11 @@ struct PlupoApp: App {
     }
 }
 
-class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
+class AppDelegate: NSObject, NSApplicationDelegate {
     var statusItem: NSStatusItem?
     private var savedShelf: ShelfPersistence { WindowManager.shared.savedShelf }
     private let shelfMenu = ShelfStatusMenu()
+    private var appVisibilitySubscription: AnyCancellable?
     private var menuShortcutSubscription: AnyCancellable?
     private var shelfPersistenceSubscription: AnyCancellable?
     
@@ -29,14 +30,17 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     func applicationDidFinishLaunching(_ notification: Notification) {
         PlupoTemporaryFiles.cleanupExpiredSessions()
 
-        // Set app as accessory (hides from Dock, acts as background agent)
-        NSApp.setActivationPolicy(.accessory)
-        
         // Start monitoring system drag events
         DragDetector.shared.startMonitoring()
         
         // Setup Menu Bar Icon
         setupStatusItem()
+        let prefs = PreferencesStore.shared
+        appVisibilitySubscription = prefs.$showMenuBarIcon.combineLatest(prefs.$showDockIcon)
+            .sink { [weak self] menuBar, dock in
+                self?.statusItem?.isVisible = menuBar
+                NSApp.setActivationPolicy(dock ? .regular : .accessory)
+            }
         
         // Initialize visibility subscriptions, including the saved mode.
         let manager = WindowManager.shared
@@ -83,6 +87,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         WindowManager.shared.addOpenedDocuments(urls)
     }
 
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        WindowManager.shared.showPreferencesWindow()
+        return false
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         trashLocationTimer?.invalidate()
         FolderMonitors.shared.stop()
@@ -126,19 +135,21 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         }
         addShortcutItem(.toggleShelf)
         menu.addItem(NSMenuItem(title: String(localized: "clipboard.add", defaultValue: "Add from Clipboard"), action: #selector(addFromClipboard), keyEquivalent: ""))
-        let historyItem = NSMenuItem(title: String(localized: "clipboard.history.title", defaultValue: "Clipboard History"), action: nil, keyEquivalent: "")
-        let historyMenu = NSMenu(title: String(localized: "clipboard.history.title", defaultValue: "Clipboard History"))
-        historyMenu.delegate = ClipboardHistory.shared
-        historyItem.submenu = historyMenu
-        menu.addItem(historyItem)
-        menu.addItem(NSMenuItem(title: String(localized: "shelf.restore", defaultValue: "Restore Last Removed"), action: #selector(restoreLastRemoved), keyEquivalent: ""))
         let anchor = NSMenuItem.separator()
         menu.addItem(anchor)
         shelfMenu.anchor = anchor
+        shelfMenu.clipboardHistoryItem = {
+            let history = ClipboardHistory.shared
+            guard history.enabled, !history.entries.isEmpty else { return nil }
+            let title = String(localized: "clipboard.history.title", defaultValue: "Clipboard History")
+            let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            let submenu = NSMenu(title: title)
+            submenu.delegate = history
+            item.submenu = submenu
+            item.image = NSImage(systemSymbolName: "list.clipboard", accessibilityDescription: nil)
+            return item
+        }
         menu.delegate = shelfMenu
-        menu.addItem(NSMenuItem(title: String(localized: "persistence.remember", defaultValue: "Remember Shelf Between Launches"), action: #selector(toggleSavedShelf), keyEquivalent: ""))
-        menu.addItem(NSMenuItem(title: String(localized: "persistence.recovery.action", defaultValue: "Saved Shelf Recovery…"), action: #selector(showSavedShelfRecovery), keyEquivalent: ""))
-        menu.addItem(NSMenuItem.separator())
         if let version = UpdateChecker.shared.installedVersion {
             menu.addItem(.sectionHeader(title: String(localized: "status.version", defaultValue: "Version \(version)")))
         }
@@ -189,25 +200,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         }
     }
 
-    @objc private func toggleSavedShelf() {
-        if savedShelf.isEnabled && savedShelf.loadResult == .failed {
-            let alert = NSAlert()
-            alert.messageText = String(localized: "persistence.removeUnreadable", defaultValue: "Remove the unreadable saved shelf?")
-            alert.informativeText = String(localized: "persistence.removeUnreadableHelp", defaultValue: "Turning off shelf saving deletes the saved snapshot. Use Saved Shelf Recovery to locate it first.")
-            alert.addButton(withTitle: String(localized: "persistence.keepSnapshot", defaultValue: "Keep Saved Shelf"))
-            alert.addButton(withTitle: String(localized: "persistence.removeSnapshot", defaultValue: "Remove Saved Shelf"))
-            guard alert.runModal() == .alertSecondButtonReturn else { return }
-        }
-        do {
-            try savedShelf.setEnabled(!savedShelf.isEnabled)
-        } catch {
-            let alert = NSAlert()
-            alert.messageText = String(localized: "persistence.error.remove", defaultValue: "Could not remove the saved shelf")
-            alert.informativeText = String(localized: "persistence.stillEnabled", defaultValue: "Shelf saving is still enabled.")
-            alert.runModal()
-        }
-    }
-
     private func reviewLegacyShelfContent() {
         guard savedShelf.hasLegacyContent else { return }
         let alert = NSAlert()
@@ -221,47 +213,6 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         case .alertThirdButtonReturn: savedShelf.setSaveInlineContent(true)
         default: break
         }
-    }
-
-    @objc private func showSavedShelfRecovery() {
-        let alert = NSAlert()
-        alert.messageText = String(localized: "persistence.recovery.title", defaultValue: "Saved Shelf Recovery")
-        if savedShelf.loadResult == .failed {
-            alert.informativeText = String(localized: "persistence.recovery.instructions", defaultValue: "The original snapshot is still in place. If you have a compatible copy, locate the snapshot in Finder, replace it, then choose Retry.")
-        } else {
-            alert.informativeText = savedShelf.message ?? String(localized: "persistence.recovery.help", defaultValue: "You can locate the saved shelf or retry saving.")
-        }
-        alert.addButton(withTitle: String(localized: "common.retry", defaultValue: "Retry"))
-        alert.addButton(withTitle: String(localized: "files.reveal", defaultValue: "Show in Finder"))
-        alert.addButton(withTitle: String(localized: "common.close", defaultValue: "Close"))
-        switch alert.runModal() {
-        case .alertFirstButtonReturn:
-            savedShelf.retry()
-            if let message = savedShelf.message {
-                let failure = NSAlert()
-                failure.messageText = String(localized: "persistence.recovery.error", defaultValue: "Shelf recovery needs attention")
-                failure.informativeText = message
-                failure.runModal()
-            }
-        case .alertSecondButtonReturn:
-            NSWorkspace.shared.activateFileViewerSelecting([savedShelf.location])
-        default:
-            break
-        }
-    }
-
-    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
-        if menuItem.action == #selector(toggleSavedShelf) {
-            menuItem.state = savedShelf.isEnabled ? .on : .off
-        }
-        if menuItem.action == #selector(restoreLastRemoved) {
-            return WindowManager.shared.shelfViewModel.canRestoreLastRemoved
-        }
-        return true
-    }
-
-    @objc func restoreLastRemoved() {
-        WindowManager.shared.restoreLastRemoved()
     }
 
     @objc func showPreferences() {

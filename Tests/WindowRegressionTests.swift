@@ -48,6 +48,16 @@ struct WindowRegressionTests {
             expect(shelf.fileHistory.isEmpty && shelf.items.count == 4, "Clear history without changing the shelf")
             section.update(menu, items: [], availableBytes: 2_000_000_000)
             expect(menu.items == [anchor], "Remove obsolete sections and extra separators")
+            let clipboard = NSMenuItem(title: "Clipboard History", action: nil, keyEquivalent: "")
+            section.clipboardHistoryItem = { clipboard }
+            section.update(menu, items: files, availableBytes: nil)
+            expect(menu.items.dropLast().last === clipboard && menu.items[menu.index(of: clipboard) - 1].submenu != nil,
+                   "Clipboard History follows All Files")
+            section.update(menu, items: [], availableBytes: nil)
+            expect(menu.items.count == 3 && menu.items[1] === clipboard, "Clipboard History works without Recent Files")
+            section.clipboardHistoryItem = { nil }
+            section.update(menu, items: [], availableBytes: nil)
+            expect(menu.items == [anchor], "Clearing clipboard history hides its menu item and separator")
         }
         func settle() async throws { try await Task.sleep(for: .milliseconds(800)) }
         func waitForWindow(_ condition: () -> Bool) async throws {
@@ -143,13 +153,28 @@ struct WindowRegressionTests {
         view.viewModel = model
         let event = NSEvent.mouseEvent(with: .rightMouseDown, location: .zero, modifierFlags: [], timestamp: 0,
                                       windowNumber: 0, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
-        expect(view.menu(for: event)?.items.first?.title == "Lock Item", "Unlocked menu label must offer locking")
+        expect(view.menu(for: event)?.items.last?.submenu?.items.contains(where: { $0.title == "Lock Item" && $0.image != nil }) == true, "Unlocked menu label must offer locking")
         var locked = item
         locked.isLocked = true
         view.item = locked
         let menu = view.menu(for: event)!
-        expect(menu.items.first?.title == "Unlock Item", "Locked menu label must offer unlocking")
-        expect(menu.items.first?.action == NSSelectorFromString("toggleLock"), "Unlock must invoke the real toggle action")
+        expect(menu.items.first?.title == "Quick Look" && menu.items.first?.image != nil, "Quick Look leads the text card menu")
+        let actions = menu.items.last?.submenu
+        expect(actions?.items.contains(where: { $0.isSectionHeader && $0.title == "General Actions" }) == true, "General actions have their own section")
+        let unlock = actions?.items.first(where: { $0.title == "Unlock Item" })
+        expect(unlock?.action == NSSelectorFromString("toggleLock"), "Unlock must invoke the real toggle action")
+        #if compiler(>=6.4)
+        if #available(macOS 27, *) {
+            expect(menu.items.first?.preferredImageVisibility == .visible, "Context menu requests visible icons")
+            expect(unlock?.preferredImageVisibility == .visible, "Nested actions request visible icons")
+        }
+        #endif
+        let image = ShelfItem(content: .image(Data(), name: "Test.png"))
+        let imageModel = ShelfViewModel()
+        imageModel.addItems([image])
+        view.viewModel = imageModel
+        view.item = image
+        expect(view.menu(for: event)?.items.last?.submenu?.items.first?.title == "Image Actions", "Image actions lead for an image selection")
         let statusPasteboard = NSPasteboard.withUniqueName()
         defer { statusPasteboard.releaseGlobally() }
         let statusFile = FileManager.default.temporaryDirectory.appendingPathComponent("Menu Bar File.pdf")

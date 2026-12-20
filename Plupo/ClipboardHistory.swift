@@ -158,7 +158,7 @@ struct ClipboardHistorySettings: View {
     @ObservedObject var history = ClipboardHistory.shared
 
     var body: some View {
-        GroupBox("clipboard.history.title") {
+        PreferencesCard("clipboard.history.title", symbol: "list.clipboard") {
             VStack(alignment: .leading, spacing: 8) {
                 Toggle("clipboard.history.record", isOn: $history.enabled)
                 Text("clipboard.history.retention")

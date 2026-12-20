@@ -526,12 +526,13 @@ class WindowManager: NSObject {
     
     private func createPreferencesWindow() {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 450, height: 350),
-            styleMask: [.titled, .closable, .miniaturizable],
+            contentRect: NSRect(x: 0, y: 0, width: 800, height: 580),
+            styleMask: [.titled, .closable, .miniaturizable, .resizable],
             backing: .buffered,
             defer: false
         )
         
+        window.contentMinSize = NSSize(width: 740, height: 490)
         window.title = String(localized: "settings.title", defaultValue: "Plupo Preferences")
         window.isReleasedWhenClosed = false
         

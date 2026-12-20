@@ -1,6 +1,136 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "settings.data.application" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plupo"
+          }
+        }
+      }
+    },
+    "settings.data.extensions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Extension Data"
+          }
+        }
+      }
+    },
+    "settings.data.extensions.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the data folder for an extension or profile. Credentials are managed in Extensions settings."
+          }
+        }
+      }
+    },
+    "settings.data.managed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Managed Files"
+          }
+        }
+      }
+    },
+    "settings.data.managed.help" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Files you chose to keep between launches."
+          }
+        }
+      }
+    },
+    "settings.data.title" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Application Data"
+          }
+        }
+      }
+    },
+    "settings.dock.visible" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show in Dock"
+          }
+        }
+      }
+    },
+    "settings.menuBar.icon" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menu Bar Icon"
+          }
+        }
+      }
+    },
+    "settings.menuBar.icon.pending" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default · More styles in development"
+          }
+        }
+      }
+    },
+    "settings.menuBar.visible" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show in Menu Bar"
+          }
+        }
+      }
+    },
+    "shelf.menu.actions" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actions"
+          }
+        }
+      }
+    },
+    "shelf.menu.general" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "General Actions"
+          }
+        }
+      }
+    },
+    "shelf.menu.pdf" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF Actions"
+          }
+        }
+      }
+    },
     "extensions.changed" : {
       "localizations" : {
         "en" : {
@@ -116,7 +246,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Manage Temporary Files…"
+            "value" : "Manage…"
           }
         }
       }
@@ -2284,66 +2414,6 @@
         }
       }
     },
-    "integrations.alfred.help" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Send selected files and folders from Alfred to the Plupo shelf."
-          }
-        }
-      }
-    },
-    "integrations.alfred.install" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Install Alfred Workflow…"
-          }
-        }
-      }
-    },
-    "integrations.alfred.openError" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Could Not Open the Alfred Workflow"
-          }
-        }
-      }
-    },
-    "integrations.alfred.required" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alfred Is Required"
-          }
-        }
-      }
-    },
-    "integrations.alfred.requirements" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Install Alfred with Powerpack, then choose Install Alfred Workflow again."
-          }
-        }
-      }
-    },
-    "integrations.alfred.retry" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open Alfred and try installing the workflow again."
-          }
-        }
-      }
-    },
     "integrations.finder.help" : {
       "localizations" : {
         "en" : {
@@ -2999,7 +3069,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The saved shelf could not be read. Saving is paused. Use Saved Shelf Recovery in the menu bar."
+            "value" : "The saved shelf could not be read. Saving is paused. Open Saved Shelf Recovery in Preferences → General → Application Data → Manage…."
           }
         }
       }
@@ -3429,7 +3499,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hold a dragged item over the lightning bolt, then drop it on an action. You can also right-click shelf items and choose Quick Actions."
+            "value" : "Hold a dragged item over the lightning bolt, then drop it on an action. You can also right-click shelf items and open Actions."
           }
         }
       }

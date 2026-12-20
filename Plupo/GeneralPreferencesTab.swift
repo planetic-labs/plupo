@@ -4,18 +4,27 @@ import ServiceManagement
 struct GeneralPreferencesTab: View {
     @ObservedObject var prefs: PreferencesStore
     @ObservedObject var updates: UpdateChecker
-    // Share the native update dialog's preference so users can revoke it here.
-    @AppStorage("SUAutomaticallyUpdate") private var automaticInstall = false
-    let persistence: ShelfPersistence?
-
     var body: some View {
-        if let persistence { ShelfPrivacySettings(persistence: persistence) }
-        ClipboardHistorySettings()
-        TemporaryFileSettings(showing: $prefs.showingTemporaryFiles)
-        GroupBox(label: Text("settings.system").font(.system(size: 11, weight: .bold))) {
+        PreferencesCard {
+            toggleRow("settings.menuBar.visible", symbol: "menubar.rectangle",
+                      isOn: Binding(get: { prefs.showMenuBarIcon }, set: prefs.setMenuBarIconVisible))
+            Divider()
+            HStack {
+                Label("settings.menuBar.icon", systemImage: "square.and.arrow.down")
+                Spacer()
+                Picker("settings.menuBar.icon", selection: .constant(0)) {
+                    Text("settings.menuBar.icon.pending").tag(0)
+                }
+                .labelsHidden()
+                .controlSize(.small)
+                .fixedSize()
+                .disabled(true)
+            }
+        }
+        PreferencesCard {
             VStack(alignment: .leading, spacing: 10) {
-                Toggle("settings.login.enabled", isOn: Binding(get: { prefs.launchAtLogin }, set: { prefs.setLaunchAtLogin($0) }))
-                    .font(.system(size: 11))
+                toggleRow("settings.login.enabled", symbol: "person.crop.circle",
+                          isOn: Binding(get: { prefs.launchAtLogin }, set: prefs.setLaunchAtLogin))
 
                 if prefs.loginRequiresApproval {
                     Button("settings.login.allow") {
@@ -26,55 +35,64 @@ struct GeneralPreferencesTab: View {
                     Text(error).font(.caption).foregroundStyle(.red)
                 }
 
-                Text("settings.login.help")
-                    .font(.system(size: 10))
-                    .foregroundColor(.secondary)
-                    .padding(.leading, 18)
+                Divider()
+                toggleRow("settings.dock.visible", symbol: "dock.rectangle",
+                          isOn: Binding(get: { prefs.showDockIcon }, set: prefs.setDockIconVisible))
             }
-            .padding(.vertical, 8)
-            .padding(.horizontal, 4)
         }
-        GroupBox("operations.performance") {
+        PreferencesCard {
+            HStack {
+                Label("settings.data.title", systemImage: "externaldrive")
+                Spacer()
+                Button("temporary.manage") {
+                    prefs.showTemporaryDataFirst = false
+                    prefs.showingApplicationData = true
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+            }
+        }
+        PreferencesCard {
             Stepper(value: $prefs.concurrentActions, in: 1...8) {
                 HStack {
-                    Text("operations.limit")
+                    Label("operations.limit", systemImage: "gauge")
                     Spacer()
                     Text(verbatim: String(prefs.concurrentActions)).monospacedDigit()
                 }
-            }.padding(6)
+            }
+            .controlSize(.small)
         }
-        IntegrationSettings()
-        GroupBox(label: Text("settings.updates.title").font(.system(size: 11, weight: .bold))) {
-            VStack(alignment: .leading, spacing: 10) {
+        PreferencesCard {
+            HStack {
+                Label("settings.updates.frequency", systemImage: "arrow.down.circle")
+                Spacer()
                 Picker("settings.updates.frequency", selection: $updates.schedule) {
                     Text("settings.updates.daily").tag(UpdateChecker.Schedule.daily)
                     Text("settings.updates.weekly").tag(UpdateChecker.Schedule.weekly)
                     Text("settings.updates.launch").tag(UpdateChecker.Schedule.launch)
                     Text("settings.updates.manual").tag(UpdateChecker.Schedule.manual)
                 }
-                if updates.schedule.interval != nil {
-                    Text("settings.updates.help")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-                if automaticInstall {
-                    Toggle("settings.updates.install", isOn: $automaticInstall)
-                }
-                Toggle("settings.updates.preview", isOn: $updates.previewEnabled)
-                Text("settings.updates.previewHelp")
-                    .font(.caption).foregroundStyle(.secondary)
-                HStack {
-                    Button("updates.check") { updates.check() }
-                    Spacer()
-                    if let version = updates.installedVersion {
-                        Text(String(localized: "settings.updates.installedVersion", defaultValue: "Installed version: \(version)"))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                }
+                .labelsHidden()
+                .controlSize(.small)
+                .fixedSize()
             }
-            .padding(8)
+            Divider()
+            toggleRow("settings.updates.preview", symbol: "testtube.2", isOn: $updates.previewEnabled)
         }
     }
+
+    private func toggleRow(_ title: LocalizedStringKey, symbol: String, isOn: Binding<Bool>) -> some View {
+        HStack {
+            Label(title, systemImage: symbol)
+            Spacer()
+            Toggle(title, isOn: isOn)
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .controlSize(.mini)
+                .fixedSize()
+        }
+    }
+
 }
 
 private struct ShelfPrivacySettings: View {
@@ -83,7 +101,7 @@ private struct ShelfPrivacySettings: View {
     @State private var error: String?
 
     var body: some View {
-        GroupBox("privacy.title") {
+        PreferencesCard("privacy.title", symbol: "lock.shield") {
             VStack(alignment: .leading, spacing: 8) {
                 Toggle("privacy.files.enabled", isOn: Binding(
                     get: { persistence.isEnabled },
@@ -110,6 +128,7 @@ private struct ShelfPrivacySettings: View {
                 }
                 Button("privacy.delete.action") { confirmRemoval = true }
                     .disabled(!persistence.isEnabled)
+                Button("persistence.recovery.action") { showSavedShelfRecovery() }
                 DisclosureGroup("privacy.other") {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("privacy.clipboard.help")
@@ -135,6 +154,33 @@ private struct ShelfPrivacySettings: View {
         }
     }
 
+    private func showSavedShelfRecovery() {
+        let alert = NSAlert()
+        alert.messageText = String(localized: "persistence.recovery.title", defaultValue: "Saved Shelf Recovery")
+        if persistence.loadResult == .failed {
+            alert.informativeText = String(localized: "persistence.recovery.instructions", defaultValue: "The original snapshot is still in place. If you have a compatible copy, locate the snapshot in Finder, replace it, then choose Retry.")
+        } else {
+            alert.informativeText = persistence.message ?? String(localized: "persistence.recovery.help", defaultValue: "You can locate the saved shelf or retry saving.")
+        }
+        alert.addButton(withTitle: String(localized: "common.retry", defaultValue: "Retry"))
+        alert.addButton(withTitle: String(localized: "files.reveal", defaultValue: "Show in Finder"))
+        alert.addButton(withTitle: String(localized: "common.close", defaultValue: "Close"))
+        switch alert.runModal() {
+        case .alertFirstButtonReturn:
+            persistence.retry()
+            if let message = persistence.message {
+                let failure = NSAlert()
+                failure.messageText = String(localized: "persistence.recovery.error", defaultValue: "Shelf recovery needs attention")
+                failure.informativeText = message
+                failure.runModal()
+            }
+        case .alertSecondButtonReturn:
+            NSWorkspace.shared.activateFileViewerSelecting([persistence.location])
+        default:
+            break
+        }
+    }
+
     private func changeShelfSaving(_ enabled: Bool) {
         do {
             try persistence.setEnabled(enabled)
@@ -145,16 +191,14 @@ private struct ShelfPrivacySettings: View {
     }
 }
 
-private struct IntegrationSettings: View {
+struct IntegrationSettings: View {
     var body: some View {
-        GroupBox(label: Text("settings.integrations.title").font(.system(size: 11, weight: .bold))) {
+        PreferencesCard("settings.integrations.title", symbol: "link") {
             VStack(alignment: .leading, spacing: 10) {
                 Button("integrations.finder.install") { installQuickAction(named: "Add to Plupo") }
                     .help("integrations.finder.help")
                 Button("integrations.mail.install") { installQuickAction(named: "Add Mail Attachments to Plupo") }
                     .help("integrations.mail.help")
-                Button("integrations.alfred.install", action: installAlfredWorkflow)
-                    .help("integrations.alfred.help")
                 Button("integrations.pdf.install", action: installPDFService)
                     .help("integrations.pdf.help")
             }
@@ -184,31 +228,6 @@ private struct IntegrationSettings: View {
 
     private func showQuickActionInstallError(details: String) {
         showIntegrationMessage(String(localized: "integrations.quickAction.installError", defaultValue: "Could not open the Quick Action installer"), details: details)
-    }
-
-    private func installAlfredWorkflow() {
-        guard let alfred = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.runningwithcrayons.Alfred") else {
-            showIntegrationMessage(
-                String(localized: "integrations.alfred.required", defaultValue: "Alfred Is Required"),
-                details: String(localized: "integrations.alfred.requirements", defaultValue: "Install Alfred with Powerpack, then choose Install Alfred Workflow again.")
-            )
-            return
-        }
-        guard let workflow = Bundle.main.url(forResource: "Add-to-Plupo", withExtension: "alfredworkflow") else {
-            showAlfredWorkflowOpenError()
-            return
-        }
-        NSWorkspace.shared.open([workflow], withApplicationAt: alfred, configuration: .init()) { _, error in
-            guard error != nil else { return }
-            Task { @MainActor in self.showAlfredWorkflowOpenError() }
-        }
-    }
-
-    private func showAlfredWorkflowOpenError() {
-        showIntegrationMessage(
-            String(localized: "integrations.alfred.openError", defaultValue: "Could Not Open the Alfred Workflow"),
-            details: String(localized: "integrations.alfred.retry", defaultValue: "Open Alfred and try installing the workflow again.")
-        )
     }
 
     private func installPDFService() {
@@ -259,23 +278,82 @@ private struct IntegrationSettings: View {
     }
 }
 
-private struct TemporaryFileSettings: View {
-    @Binding var showing: Bool
+struct ApplicationDataView: View {
+    private enum Page: Hashable { case application, temporary, extensions }
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject var model: ShelfViewModel
+    let persistence: ShelfPersistence?
+    @State private var page: Page
+
+    init(model: ShelfViewModel, persistence: ShelfPersistence?, showTemporaryFirst: Bool) {
+        self.model = model
+        self.persistence = persistence
+        _page = State(initialValue: showTemporaryFirst ? .temporary : .application)
+    }
 
     var body: some View {
-        GroupBox("temporary.title") {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("temporary.policy").font(.caption).foregroundStyle(.secondary)
-                Button("temporary.manage") { showing = true }
-            }.frame(maxWidth: .infinity, alignment: .leading).padding(6)
-        }
+        VStack(alignment: .leading, spacing: 14) {
+            Text("settings.data.title").font(.title2.weight(.semibold))
+            Picker("settings.data.title", selection: $page) {
+                Text("settings.data.application").tag(Page.application)
+                Text("temporary.title").tag(Page.temporary)
+                Text("settings.tab.extensions").tag(Page.extensions)
+            }.pickerStyle(.segmented).labelsHidden()
 
+            switch page {
+            case .temporary:
+                TemporaryFileList(model: model)
+            case .application:
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        if let persistence { ShelfPrivacySettings(persistence: persistence) }
+                        ClipboardHistorySettings()
+                        PreferencesCard("settings.data.managed", symbol: "folder") {
+                            Text("settings.data.managed.help").font(.caption).foregroundStyle(.secondary)
+                            revealButton(PlupoTemporaryFiles.managed)
+                        }
+                    }
+                }
+            case .extensions:
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        PreferencesCard("settings.data.extensions", symbol: "puzzlepiece.extension") {
+                            Text("settings.data.extensions.help").font(.caption).foregroundStyle(.secondary)
+                            revealButton(ExtensionAPI.defaultDataRoot)
+                        }
+                        ForEach(ShelfExtension.catalog()) { extensionProfile in
+                            let folder = ExtensionAPI.dataURL(for: extensionProfile.storageID, in: ExtensionAPI.defaultDataRoot)
+                            if FileManager.default.fileExists(atPath: folder.path) {
+                                HStack {
+                                    Label { Text(verbatim: extensionProfile.name) } icon: { Image(systemName: "folder") }
+                                    Spacer()
+                                    revealButton(folder)
+                                }.padding(10)
+                            }
+                        }
+                    }
+                }
+            }
+            Divider()
+            HStack {
+                Spacer()
+                Button("common.done") { dismiss() }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20)
+        .frame(width: 600, height: 465)
+    }
+
+    private func revealButton(_ folder: URL) -> some View {
+        Button("files.reveal") { NSWorkspace.shared.activateFileViewerSelecting([folder]) }
+            .disabled(!FileManager.default.fileExists(atPath: folder.path))
     }
 }
 
 struct TemporaryFileList: View {
     typealias File = PlupoTemporaryFiles.TemporaryFile
-    @Environment(\.dismiss) private var dismiss
     @ObservedObject var model: ShelfViewModel
     @State private var files: [File] = []
     @State private var selected: File?
@@ -339,13 +417,8 @@ struct TemporaryFileList: View {
                     else if files.isEmpty { Text("temporary.empty").foregroundStyle(.secondary) }
                 }
             if let issue { Text(verbatim: issue).foregroundStyle(.red) }
-            HStack {
-                Text("temporary.scope").font(.caption).foregroundStyle(.secondary)
-                Spacer()
-                Button("common.done") { dismiss() }.keyboardShortcut(.defaultAction)
-            }
+            Text("temporary.scope").font(.caption).foregroundStyle(.secondary)
         }
-        .padding(20).frame(width: 560, height: 410)
         .task(id: refresh) {
             repeat {
                 let snapshot = await Task.detached(priority: .utility) {

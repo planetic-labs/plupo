@@ -161,7 +161,25 @@ class PreferencesStore: ObservableObject {
         didSet { defaults.set(excludedDragApps, forKey: Key.excludedDragApps) }
     }
 
-    @Published var showingTemporaryFiles = false
+    @Published private(set) var showMenuBarIcon: Bool {
+        didSet { defaults.set(showMenuBarIcon, forKey: "showMenuBarIcon") }
+    }
+    @Published private(set) var showDockIcon: Bool {
+        didSet { defaults.set(showDockIcon, forKey: "showDockIcon") }
+    }
+    @Published var showingApplicationData = false
+    @Published var showTemporaryDataFirst = false
+
+    func setMenuBarIconVisible(_ visible: Bool) {
+        if !visible && !showDockIcon { showDockIcon = true }
+        showMenuBarIcon = visible
+    }
+
+    func setDockIconVisible(_ visible: Bool) {
+        if !visible && !showMenuBarIcon { showMenuBarIcon = true }
+        showDockIcon = visible
+    }
+
     @Published var concurrentActions: Int {
         didSet { defaults.set(concurrentActions, forKey: "concurrentActions") }
     }
@@ -234,6 +252,9 @@ class PreferencesStore: ObservableObject {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        let dockVisible = defaults.bool(forKey: "showDockIcon")
+        self.showDockIcon = dockVisible
+        self.showMenuBarIcon = !dockVisible || (defaults.object(forKey: "showMenuBarIcon") as? Bool ?? true)
         self.copyNewScreenshots = defaults.bool(forKey: Key.copyNewScreenshots)
         self.shelfSortOrder = defaults.string(forKey: Key.shelfSortOrder)
             .flatMap(ShelfSortOrder.init(rawValue:)) ?? .oldestFirst
