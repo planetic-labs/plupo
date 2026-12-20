@@ -115,6 +115,14 @@ class PagesRetryTests(unittest.TestCase):
         self.assertEqual(self.waits, [30, 60])
         self.assertEqual(self.posts, ['repos/planetic-labs/plupo/actions/runs/42/rerun-failed-jobs'] * 2)
 
+    def test_only_current_attempt_artifact_is_retried(self):
+        self.message = self.message.replace("github-pages", "github-pages-attempt-2")
+        self.check()
+        self.assertEqual(self.posts, [])
+        self.run["run_attempt"] = 2
+        self.check(attempt=2)
+        self.assertEqual(len(self.posts), 1)
+
     def test_other_runs_are_ignored(self):
         for change in (dict(path='.github/workflows/build.yml'), dict(head_branch='other'),
                        dict(head_repository=None), dict(conclusion='cancelled'), dict(status='queued'),

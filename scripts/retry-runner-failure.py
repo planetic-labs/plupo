@@ -77,9 +77,6 @@ def retry(repo, run_id, dry_run=False, get=api, send=post):
     return f'Requested attempt {attempt + 1}/{MAX_ATTEMPTS} for release {run["head_branch"]}, run {run_id}.'
 
 
-MISSING_ARTIFACT = 'No artifacts named "github-pages" were found for this workflow run.'
-
-
 def retry_pages(repo, run_id, attempt, dry_run=False, get=api, send=post, wait=time.sleep):
     base = f'repos/{repo}/actions/runs/{run_id}'
 
@@ -101,7 +98,10 @@ def retry_pages(repo, run_id, attempt, dry_run=False, get=api, send=post, wait=t
             or [s.get('name') for s in steps if s.get('conclusion') == 'failure'] != ['Deploy website']):
         return 'Skipped: expected successful upload followed by failed deployment.'
     annotations = pages(get, f'repos/{repo}/check-runs/{jobs[0]["id"]}/annotations')
-    if not any(a.get('annotation_level') == 'failure' and MISSING_ARTIFACT in a.get('message', '')
+    missing_artifacts = tuple(f'No artifacts named "{name}" were found for this workflow run.'
+                              for name in ('github-pages', f'github-pages-attempt-{attempt}'))
+    if not any(a.get('annotation_level') == 'failure'
+               and any(message in a.get('message', '') for message in missing_artifacts)
                for a in annotations):
         return 'Skipped: no missing Pages artifact error.'
     if dry_run:
