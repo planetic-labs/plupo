@@ -938,17 +938,23 @@ class ShelfViewModel: ObservableObject {
                     }
                 }
                 if type.conforms(to: .image) || type.conforms(to: .text) {
-                    return provider.loadFileRepresentation(forTypeIdentifier: identifier) { url, error in
+                    return provider.loadInPlaceFileRepresentation(forTypeIdentifier: identifier) { url, inPlace, error in
                         guard !gate.isCancelled else { return }
+                        // A named original can be advertised solely as text or image content.
+                        let original = error == nil && inPlace && url.map(ShelfItem.isLocalFileURL) == true ? url : nil
                         let limit = type.conforms(to: .image) ? PlupoTemporaryFiles.maximumImportBytes : 256 * 1024
-                        let data = error == nil ? url.flatMap { PlupoTemporaryFiles.readImportData($0, limit: limit) } : nil
+                        let data = error == nil && original == nil
+                            ? url.flatMap { PlupoTemporaryFiles.readImportData($0, limit: limit) }
+                            : nil
                         DispatchQueue.main.async {
                             guard !gate.isCancelled else { return }
-                            guard let data, let content = Self.decode(data as NSData, type: identifier, name: name) else {
+                            if let original {
+                                finish(Imported(content: .file(original), cost: 0))
+                            } else if let data, let content = Self.decode(data as NSData, type: identifier, name: name) {
+                                finish(Imported(content: content, cost: data.count))
+                            } else {
                                 finish(nil)
-                                return
                             }
-                            finish(Imported(content: content, cost: data.count))
                         }
                     }
                 }

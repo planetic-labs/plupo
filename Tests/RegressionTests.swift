@@ -285,6 +285,23 @@ struct RegressionTests {
             }
         }
 
+        let textURL = archiveURL.deletingLastPathComponent().appendingPathComponent("mY3x.txt")
+        try Data("Example contents".utf8).write(to: textURL)
+        let textFile = NSItemProvider()
+        textFile.registerFileRepresentation(forTypeIdentifier: UTType.plainText.identifier,
+                                            fileOptions: .openInPlace, visibility: .all) { done in
+            done(textURL, true, nil)
+            return nil
+        }
+        let textFileModel = ShelfViewModel()
+        let acceptedTextFile = await load(textFileModel, [textFile])
+        expect(acceptedTextFile && textFileModel.items.first?.title == "mY3x.txt",
+               "A named text file advertised as text keeps its filename")
+        guard case .file(let importedTextURL) = textFileModel.items.first?.content else {
+            fatalError("A text file offered in place must stay a file")
+        }
+        expect(importedTextURL == textURL, "A text file offered in place keeps its original URL")
+
         let messageURL = archiveURL.deletingLastPathComponent().appendingPathComponent("Message.eml")
         let messageData = Data("Subject: Regression check\r\n\r\nMessage body.".utf8)
         try messageData.write(to: messageURL)
