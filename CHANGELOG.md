@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.2
+
 ### Changed
 
 - **Shelf menus.** Open, reveal, and preview items from the top of the context menu. Find image tools, matching PDF extensions, and general commands in the Actions submenu.
