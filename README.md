@@ -11,6 +11,14 @@ A free, open-source drag-and-drop shelf for macOS. Drop files, links, text, and 
 
 ## Install
 
+### Homebrew
+
+```sh
+brew install --cask planetic-labs/tap/plupo
+```
+
+### DMG
+
 1. Download the [DMG](https://github.com/planetic-labs/plupo/releases/latest/download/Plupo-universal.dmg).
 2. Open it, drag **Plupo** into **Applications**, and launch it from there.
 3. Start dragging a file or choose **Toggle Shelf** from the Plupo menu bar icon.
