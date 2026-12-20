@@ -3,7 +3,7 @@
 A free, open-source drag-and-drop shelf for macOS. Drop files, links, text, and images at the edge of your screen or near your pointer. Pick them up when you need them.
 
 
-⭐ [Star us on GitHub](https://github.com/planetic-labs/plupo): your support motivates us a lot! 🙏😊
+⭐ Star us on GitHub: your support motivates us a lot! 🙏😊
 
 [Install](#install) · [Features](#features) · [Extensions](#extensions) · [Privacy](#privacy) · [Contribute](#contribute) · [**Download Plupo for Mac**](https://github.com/planetic-labs/plupo/releases/latest/download/Plupo-universal.dmg) · [Website](https://planetic-labs.github.io/plupo/) · [Release notes](https://github.com/planetic-labs/plupo/releases/latest)
 
