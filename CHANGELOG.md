@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.2.3
+
 ### Changed
 
 - **Extensions.** Plupo stays more responsive when scripts send frequent progress updates and pinpoints invalid fields in returned items.
