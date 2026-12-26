@@ -259,74 +259,148 @@ enum ExtensionAPI {
         }
     }
 
-    struct Reply: Decodable {
-        enum Status: String, Decodable { case progress, success, error }
-        let status: Status
-        let progress: Double?
-        let message, code: String?
-        let retryable: Bool?
-        let items: [Item]?
-        struct Item: Decodable {
+    enum Reply {
+        case success([Item]?)
+        case error(message: String, code: String?, retryable: Bool)
+
+        enum Item: Decodable {
             enum Kind: String, Decodable { case text, file, link }
-            let type: Kind
-            let text, path, url, title: String?
+            case text(String)
+            case file(String)
+            case link(String, title: String?)
+
+            var type: Kind {
+                switch self {
+                case .text: .text
+                case .file: .file
+                case .link: .link
+                }
+            }
+
+            init(from decoder: Decoder) throws {
+                let fields = try Fields(decoder)
+                switch try fields.read("type", as: Kind.self) {
+                case .text:
+                    try fields.check(["type", "text"])
+                    self = .text(try fields.read("text"))
+                case .file:
+                    try fields.check(["type", "path"])
+                    self = .file(try fields.read("path"))
+                case .link:
+                    try fields.check(["type", "url", "title"])
+                    self = .link(try fields.read("url"), title: try fields.optional("title"))
+                }
+            }
+        }
+    }
+
+    // Dynamic keys keep unknown fields visible. Only omitted fields are optional.
+    private struct Fields {
+        struct Key: CodingKey {
+            let stringValue: String
+            var intValue: Int? { nil }
+            init(stringValue: String) { self.stringValue = stringValue }
+            init?(intValue: Int) { nil }
+        }
+        let values: KeyedDecodingContainer<Key>
+        let prefix: String
+
+        init(_ decoder: Decoder) throws {
+            values = try decoder.container(keyedBy: Key.self)
+            prefix = decoder.codingPath.last?.intValue.map { "items[\($0)]." } ?? ""
+        }
+
+        func check(_ allowed: Set<String>) throws {
+            for key in values.allKeys where !allowed.contains(key.stringValue) {
+                throw Failure.result(prefix + key.stringValue)
+            }
+        }
+
+        func read<T: Decodable>(_ name: String, as: T.Type = T.self) throws -> T {
+            do { return try values.decode(T.self, forKey: Key(stringValue: name)) }
+            catch is DecodingError { throw Failure.result(prefix + name) }
+        }
+
+        func optional<T: Decodable>(_ name: String) throws -> T? {
+            guard values.contains(Key(stringValue: name)) else { return nil }
+            return try read(name, as: T.self)
+        }
+    }
+
+    private enum Event: Decodable {
+        case progress(Double?, String?)
+        case final(Reply)
+
+        init(from decoder: Decoder) throws {
+            let fields = try Fields(decoder)
+            switch try fields.read("status", as: String.self) {
+            case "progress":
+                try fields.check(["status", "progress", "message"])
+                let fraction: Double? = try fields.optional("progress")
+                if let fraction, !(0...1).contains(fraction) { throw Failure.result("progress") }
+                self = .progress(fraction, try fields.optional("message"))
+            case "error":
+                try fields.check(["status", "code", "message", "retryable"])
+                let message: String = try fields.read("message")
+                guard !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                else { throw Failure.result("message") }
+                let code: String? = try fields.optional("code")
+                if let code, code.range(of: #"\A[A-Za-z0-9_.-]{1,64}\z"#, options: .regularExpression) == nil {
+                    throw Failure.result("code")
+                }
+                self = .final(.error(message: String(message.prefix(512)), code: code,
+                                     retryable: try fields.optional("retryable") ?? true))
+            case "success":
+                try fields.check(["status", "items"])
+                let key = Fields.Key(stringValue: "items")
+                guard fields.values.contains(key) else {
+                    self = .final(.success(nil))
+                    return
+                }
+                var array = try fields.values.nestedUnkeyedContainer(forKey: key)
+                guard (array.count ?? 0) <= maxItems else { throw Failure.result("items") }
+                var items: [Reply.Item] = []
+                while !array.isAtEnd {
+                    guard items.count < maxItems else { throw Failure.result("items") }
+                    items.append(try array.decode(Reply.Item.self))
+                }
+                self = .final(.success(items))
+            default: throw Failure.result("status")
+            }
         }
     }
 
     // One decoder for every line, including a final line without a trailing LF.
     struct ResponseStream {
+        private let decoder = JSONDecoder()
         private var pending = Data()
         private var received = 0
         private var final: Reply?
 
         mutating func append(_ bytes: Data, context: ActionContext? = nil) throws {
+            guard bytes.count <= limit - received else { throw Failure.size }
             received += bytes.count
-            guard received <= limit else { throw Failure.size }
             var start = bytes.startIndex
-            for index in bytes.indices where bytes[index] == 10 {
-                pending.append(bytes[start..<index])
+            while let index = bytes[start...].firstIndex(of: 10) {
+                if start < index { pending.append(bytes[start..<index]) }
                 try consume(context)
                 start = bytes.index(after: index)
             }
-            pending.append(bytes[start...])
+            if start < bytes.endIndex { pending.append(bytes[start...]) }
         }
 
         private mutating func consume(_ context: ActionContext?) throws {
             defer { pending.removeAll(keepingCapacity: true) }
             guard !pending.allSatisfy({ $0 == 32 || $0 == 13 || $0 == 9 }) else { return }
             guard final == nil else { throw Failure.response }
-            let event: Reply
-            do { event = try JSONDecoder().decode(Reply.self, from: pending) }
+            let event: Event
+            do { event = try decoder.decode(Event.self, from: pending) }
             catch let error as DecodingError { throw Failure.result(fieldPath(error)) }
-            guard let object = try JSONSerialization.jsonObject(with: pending) as? [String: Any] else { throw Failure.response }
-            func check(_ fields: [String: Any], _ allowed: Set<String>, prefix: String = "") throws {
-                for (key, value) in fields where !allowed.contains(key) || value is NSNull {
-                    throw Failure.result(prefix + key)
-                }
-            }
-            switch event.status {
-            case .error: try check(object, ["status", "code", "message", "retryable"])
-            case .progress: try check(object, ["status", "progress", "message"])
-            case .success:
-                try check(object, ["status", "items"])
-                if let items = object["items"] as? [[String: Any]], let decoded = event.items {
-                    guard items.count <= maxItems else { throw Failure.result("items") }
-                    for (index, item) in items.enumerated() {
-                        let keys: Set<String> = switch decoded[index].type {
-                        case .text: ["type", "text"]
-                        case .file: ["type", "path"]
-                        case .link: ["type", "url", "title"]
-                        }
-                        try check(item, keys, prefix: "items[\(index)].")
-                    }
-                }
-            }
-            switch event.status {
-            case .progress:
-                if let value = event.progress, !(0...1).contains(value) { throw Failure.result("progress") }
-                context?.report(event.progress, event.message.map { String($0.prefix(160)) })
-            case .success, .error:
-                final = event
+            switch event {
+            case .progress(let value, let message):
+                context?.report(value, message.map { String($0.prefix(160)) })
+            case .final(let reply):
+                final = reply
             }
         }
 

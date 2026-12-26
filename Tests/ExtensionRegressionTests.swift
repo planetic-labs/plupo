@@ -238,7 +238,8 @@ struct ExtensionRegressionTests {
             let events = "{\"status\":\"progress\",\"progress\":0.25}\n{\"status\":\"progress\",\"progress\":0.75}\n"
             for byte in (events + reply).utf8 { try stream.append(Data([byte]), context: progress) }
             let terminal = try stream.finish()
-            expect(updates == [0.25, 0.75] && terminal.status == .success && terminal.items?.isEmpty == true, "Read final JSON after fragmented progress")
+            guard case .success(let items?) = terminal else { fatalError("Missing items") }
+            expect(updates == [0.25, 0.75] && items.isEmpty, "Read final JSON after fragmented progress")
             do {
                 var multiline = ExtensionAPI.ResponseStream()
                 try multiline.append(Data("{\n\"status\":\"success\"}\n".utf8), context: progress)
@@ -260,7 +261,7 @@ struct ExtensionRegressionTests {
             var unterminated = ExtensionAPI.ResponseStream()
             try unterminated.append(Data((events + reply.dropLast()).utf8))
             let resultAtEOF = try unterminated.finish()
-            expect(resultAtEOF.status == .success, "Accept the last event at end of stdout")
+            guard case .success = resultAtEOF else { fatalError("Missing final event at EOF") }
             let examples = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
                 .appendingPathComponent("Tests/Fixtures/Extensions")
             for (name, expected) in [("Count", "1"), ("Names", installed.lastPathComponent), ("Paths", installed.path)] {
@@ -643,6 +644,25 @@ struct ExtensionRegressionTests {
             for bad in [#"{"status":"success","items":[{"type":"text","text":"ok","path":"x"}]}"#,
                         #"{"status":"success","progress":1}"#, #"{"status":"success","items":null}"#] {
                 expect((try? decode(Data(bad.utf8), output: [.text])) == nil, "Reject mismatched event fields")
+            }
+            for (json, field) in [
+                (#"{"status":"progress","message":null}"#, "message"),
+                (#"{"status":"error","message":"Oops","retryable":null}"#, "retryable"),
+                (#"{"status":"success","items":[{"type":"link","url":"https://example.org","title":null}]}"#, "items[0].title"),
+                (#"{"status":"success","items":[{"type":"text","text":"ok","extra":42}]}"#, "items[0].extra")
+            ] {
+                do { _ = try decode(Data(json.utf8), output: [.text, .link]); fatalError("Invalid field accepted") }
+                catch ExtensionAPI.Failure.result(let path) { expect(path == field, "Identify invalid field: " + field) }
+            }
+            let entries = Array(repeating: #"{"type":"text","text":"🍏"}"#, count: ExtensionAPI.maxItems)
+            let batch = entries.joined(separator: ",")
+            let full = try decode(Data(#"{"status":"success","items":[\#(batch)]}"#.utf8), output: [.text])
+            expect(full.count == ExtensionAPI.maxItems, "Accept exactly 100 items")
+            do {
+                _ = try decode(Data(#"{"status":"success","items":[\#(batch),{}]}"#.utf8), output: [.text])
+                fatalError("Oversized item array accepted")
+            } catch ExtensionAPI.Failure.result(let path) {
+                expect(path == "items", "Reject oversized arrays before decoding their elements")
             }
             let validText = Data(#"{"status":"success","items":[{"type":"text","text":"ok"}]}"#.utf8)
             expect((try? decode(validText, output: [.file])) == nil, "Enforce output contract")

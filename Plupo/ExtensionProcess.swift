@@ -78,12 +78,14 @@ extension ExtensionAPI {
         try Task.checkCancellation()
         start(task, completion: completion)
         var stream = ResponseStream()
-        var bytes = [UInt8](repeating: 0, count: 65536)
+        // Bound work per main-actor turn even when stdout is continuously readable.
+        var bytes = Data(count: 8192)
         while ContinuousClock.now < deadline {
             try Task.checkCancellation()
-            let count = read(fd, &bytes, bytes.count)
+            let count = bytes.withUnsafeMutableBytes { read(fd, $0.baseAddress, $0.count) }
             if count > 0 {
-                try stream.append(Data(bytes.prefix(count)), context: context)
+                try stream.append(bytes.prefix(count), context: context)
+                await Task.yield()
             } else if count < 0 && errno != EAGAIN && errno != EINTR {
                 throw CocoaError(.fileReadUnknown)
             } else if let status = completion.result {

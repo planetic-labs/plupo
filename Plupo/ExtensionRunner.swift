@@ -47,32 +47,28 @@ extension ExtensionAPI {
     }
 
     static func cards(from reply: Reply, output: Output) throws -> [ShelfItem] {
-        switch reply.status {
-        case .error:
-            guard let message = reply.message, !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            else { throw Failure.result("message") }
-            if let code = reply.code, code.range(of: #"\A[A-Za-z0-9_.-]{1,64}\z"#, options: .regularExpression) == nil {
-                throw Failure.result("code")
-            }
-            throw Failure.reported(String(message.prefix(512)), code: reply.code, retryable: reply.retryable ?? true)
-        case .success: break
-        case .progress: throw Failure.response
+        let items: [Reply.Item]
+        switch reply {
+        case .error(let message, let code, let retryable):
+            throw Failure.reported(message, code: code, retryable: retryable)
+        case .success(let results):
+            if output.types.isEmpty && results == nil { return [] }
+            guard let results else { throw Failure.result("items") }
+            items = results
         }
-        if output.types.isEmpty && reply.items == nil { return [] }
-        guard let items = reply.items, items.count <= maxItems else { throw Failure.result("items") }
         return try items.enumerated().map { index, item in
             let key = "items[\(index)]"
             guard output.types.contains(item.type) else { throw Failure.result(key + ".type") }
-            switch item.type {
-            case .text:
-                guard let text = item.text, !text.isEmpty else { throw Failure.result(key + ".text") }
+            switch item {
+            case .text(let text):
+                guard !text.isEmpty else { throw Failure.result(key + ".text") }
                 return ShelfItem(content: .text(text))
-            case .link:
-                guard let value = item.url, let url = URL(string: value, encodingInvalidCharacters: false),
+            case .link(let value, let title):
+                guard let url = URL(string: value, encodingInvalidCharacters: false),
                       ShelfItem.isWebLink(url), let host = url.host, !host.isEmpty else { throw Failure.result(key + ".url") }
-                return ShelfItem(content: .link(url, title: item.title))
-            case .file:
-                guard let path = item.path, path.hasPrefix("/"), !path.contains("\0") else { throw Failure.result(key + ".path") }
+                return ShelfItem(content: .link(url, title: title))
+            case .file(let path):
+                guard path.hasPrefix("/"), !path.contains("\0") else { throw Failure.result(key + ".path") }
                 let url = URL(fileURLWithPath: path)
                 guard FileManager.default.isReadableFile(atPath: path),
                       (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true
